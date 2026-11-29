@@ -12,7 +12,7 @@ for f in deflate_decompress zlib_decompress adler32 utils arm/cpu_features x86/c
   $CC $CFLAGS -w -I"$TP/libdeflate" -c "$TP/libdeflate/lib/$f.c" -o "$OUT/tp/ld_$n.o"
 done
 $AR rcs "$OUT/libdeflate.a" "$OUT"/tp/ld_*.o
-for f in inflate inftrees inffast adler32 crc32 zutil; do
+for f in inflate inftrees inffast adler32 crc32 zutil uncompr; do
   $CC $CFLAGS -w -I"$TP/zlib" -c "$TP/zlib/$f.c" -o "$OUT/tp/z_$f.o"
 done
 $AR rcs "$OUT/libz.a" "$OUT"/tp/z_*.o

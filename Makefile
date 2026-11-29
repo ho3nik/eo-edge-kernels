@@ -41,8 +41,10 @@ src/network.h: tools/gen_network.py
 # $(1) = output dir, $(2) = compiler, $(3) = tuning flags, $(4) = extra link
 # flags, $(5) = archiver
 define BUILD
-$(1)/bench: src/bench.c src/sysinfo.c src/k2_scalar.c $(KSRC) $(HDR) | $(1)
-	$(2) $(OPT) $(3) $(WARN) $(FP) $(NOVEC) -c src/k2_scalar.c -o $(1)/k2_scalar.o
+$(1)/k2_scalar.o: src/k2_scalar.c src/network.h | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) $(NOVEC) -c src/k2_scalar.c -o $$@
+
+$(1)/bench: src/bench.c src/sysinfo.c $(1)/k2_scalar.o $(KSRC) $(HDR) | $(1)
 	$(2) $(OPT) $(3) $(WARN) $(FP) -DEOK_CC='"$(shell $(2) --version 2>/dev/null | head -1 | tr -d '"()' | cut -c1-60)"' \
 	    -o $$@ src/bench.c src/sysinfo.c $(KSRC) $(1)/k2_scalar.o $(4) -lpthread -lm
 
@@ -52,9 +54,10 @@ $(1)/ceilings: src/ceilings.c src/sysinfo.c src/simd.h src/par.h src/sysinfo.h |
 $(1)/libdeflate.a $(1)/libz.a: tools/build_thirdparty.sh | $(1)
 	sh tools/build_thirdparty.sh "$(2)" "$(OPT) $(3) $(FP)" $(1) $(5)
 
-$(1)/e2e: src/e2e.c src/sysinfo.c $(KSRC) $(HDR) $(1)/libdeflate.a $(1)/libz.a | $(1)
-	$(2) $(OPT) $(3) $(WARN) $(FP) -I$(LIBDEFLATE) -I$(ZLIB) -o $$@ src/e2e.c src/sysinfo.c $(KSRC) \
-	    $(1)/libdeflate.a $(1)/libz.a $(4) -lpthread -lm
+$(1)/e2e: src/e2e.c src/sysinfo.c $(1)/k2_scalar.o $(KSRC) $(HDR) $(1)/libdeflate.a $(1)/libz.a | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) -I$(LIBDEFLATE) -I$(ZLIB) \
+	    -DEOK_CC='"$(shell $(2) --version 2>/dev/null | head -1 | tr -d '"()' | cut -c1-60)"' \
+	    -o $$@ src/e2e.c src/sysinfo.c $(KSRC) $(1)/k2_scalar.o $(1)/libdeflate.a $(1)/libz.a $(4) -lpthread -lm
 
 $(1):
 	mkdir -p $(1)

@@ -650,8 +650,10 @@ int main(int argc, char **argv) {
         c.raw.H = 2;
         c.raw.W = c.pool_groups * 32;
         c.raw.pf = 0;
-        c.iters = 1;
-        npx = (size_t)c.pool_groups * G * (size_t)o.threads;
+        /* passes over the pool per call: ~4 M pixels per thread, so thread
+         * start-up is noise */
+        c.iters = (long)(4000000 / ((size_t)c.pool_groups * G)) + 1;
+        npx = (size_t)c.pool_groups * G * (size_t)o.threads * (size_t)c.iters;
         fn = call_incore;
         ref = NULL;
         snprintf(lay, sizeof lay, "incore");

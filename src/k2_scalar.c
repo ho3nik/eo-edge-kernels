@@ -7,8 +7,11 @@
  *                  written with a branch; pivot = median of three elements at
  *                  hashed positions (a function of the pixel and the range,
  *                  never of the values, so input order cannot change the work)
- *   qs_branchless  the same algorithm and pivot with conditional selects:
- *                  compaction by conditional increment, partition by selects.
+ *   qs_branchless  the same algorithm and pivot without data-dependent
+ *                  branches in the inner loops: compaction by conditional
+ *                  increment, and the standard branch-free Lomuto step (swap
+ *                  a[i] and a[j] unconditionally, then i += a[j] < x), which
+ *                  leaves the compiler no select to turn back into a branch.
  *                  The data-dependent branches left are the O(log n) "which
  *                  side holds rank k" decisions
  *   net_scalar     the median network one pixel at a time
@@ -28,6 +31,24 @@
 #define G 64
 #define INFF (__builtin_inff())
 #define AI static inline __attribute__((always_inline))
+/* scalar min/max as single branch-free instructions (no NaN reaches them);
+ * NAN2INF maps NaN to +inf without a branch */
+#if defined(__aarch64__)
+#define SMIN(a, b) __builtin_fminf(a, b)     /* FMINNM */
+#define SMAX(a, b) __builtin_fmaxf(a, b)     /* FMAXNM */
+#define NAN2INF(v) __builtin_fminf(v, INFF)
+#else
+#define SMIN(a, b) ((a) < (b) ? (a) : (b))  /* minss/maxss operand order */
+#define SMAX(a, b) ((a) < (b) ? (b) : (a))
+#if defined(__SSE__)
+#include <immintrin.h>
+/* minss returns its second operand when the first is NaN */
+#define NAN2INF(v) _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(v), _mm_set_ss(INFF)))
+#else
+#define NAN2INF(v) ((v) == (v) ? (v) : INFF)
+#endif
+#endif
+
 
 /* ------------------------------------------------------------- Wirth */
 static int compact_branchy(const float *x, size_t ts, int T, float *buf) {
@@ -80,16 +101,14 @@ static inline uint64_t mix64(uint64_t x) {
     return x ^ (x >> 31);
 }
 
-static inline float fsel(int c, float a, float b) { return c ? a : b; }
-
-/* index (one of i0, i1, i2) holding the median of their values; the same
- * select-only code for both variants */
+/* index (one of i0, i1, i2) holding the median of their values, by
+ * arithmetic on 0/1 flags so no compiler turns it into branches; the same
+ * code for both variants */
 AI int med3_index(const float *a, int i0, int i1, int i2) {
     float v0 = a[i0], v1 = a[i1], v2 = a[i2];
     int c01 = v0 < v1, c12 = v1 < v2, c02 = v0 < v2;
-    int mid1 = c01 == c12, mid0 = c01 != c02;
-    int im = mid0 ? i0 : i2;
-    return mid1 ? i1 : im;
+    int m1 = c01 == c12, m0 = (c01 != c02) & !m1, m2 = 1 - m1 - m0;
+    return m1 * i1 + m0 * i0 + m2 * i2;
 }
 
 /* k-th smallest of a[0..n-1]. branchy/count are compile-time constants at
@@ -117,13 +136,15 @@ AI float lomuto_select(float *a, int n, int k, uint64_t seed, int branchy, int c
                 }
             }
         } else {
+            /* invariant a[l..i-1] < x <= a[i..j-1]; the unconditional swap
+             * either moves v below the boundary (i advances) or exchanges two
+             * elements >= x (i stays), so no select is needed */
             for (int j = l; j < r; j++) {
-                float v = a[j], ai = a[i];
-                int lt = v < x;
-                a[j] = fsel(lt, ai, v);
-                a[i] = fsel(lt, v, ai);
-                i += lt;
-                if (count) { (*ncmp)++; *nswp += lt; }
+                float v = a[j];
+                a[j] = a[i];
+                a[i] = v;
+                i += v < x;
+                if (count) { (*ncmp)++; (*nswp)++; }
             }
         }
         a[r] = a[i];
@@ -167,7 +188,7 @@ AI float qs_pixel(const float *x, size_t ts, int T, uint64_t seed, int branchy, 
         for (int q = lo + 2; q < k; q++) {
             if (count) (*ncmp)++;
             if (branchy) { if (buf[q] < c) c = buf[q]; }
-            else c = fsel(buf[q] < c, buf[q], c);
+            else c = SMIN(buf[q], c);
         }
     }
     return 0.5f * (a + c);
@@ -199,13 +220,6 @@ void k2s_qs_count(int branchy, const float *x, size_t ts, size_t gstride, int T,
 }
 
 /* ------------------------------------------------------------ network */
-#if defined(__aarch64__)
-#define SMIN(a, b) __builtin_fminf(a, b)     /* FMINNM: one instruction */
-#define SMAX(a, b) __builtin_fmaxf(a, b)
-#else
-#define SMIN(a, b) ((a) < (b) ? (a) : (b))  /* minss/maxss operand order */
-#define SMAX(a, b) ((a) < (b) ? (b) : (a))
-#endif
 #define CMPS(i, j) { float a_ = w[i], b_ = w[j]; w[i] = SMIN(a_, b_); w[j] = SMAX(a_, b_); }
 
 void k2s_net_scalar(const void *bv, size_t ts, int T, size_t gid, float *out) {
@@ -216,9 +230,8 @@ void k2s_net_scalar(const void *bv, size_t ts, int T, size_t gid, float *out) {
         int k = 0;
         for (int t = 0; t < NET_T; t++) {
             float v = b[(size_t)t * ts + l];
-            int ok = v == v;
-            w[t] = ok ? v : INFF;
-            k += ok;
+            w[t] = NAN2INF(v);
+            k += v == v;
         }
         NET_UNROLLED(CMPS)
         for (int r = 0; r <= NET_R; r++) s[r] = w[NET_OUT[r]];
