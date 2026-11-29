@@ -8,7 +8,16 @@
   ],
   "dn_offset": 0,
   "datetime": "2025-04-22T06:59:40.894000Z",
-  "cloud_cover": 1.05929
+  "cloud_cover": 1.05929,
+  "proj_transform": [
+   10,
+   0,
+   699960,
+   0,
+   -10,
+   4100040
+  ],
+  "proj_epsg": 32640
  },
  "stack": {
   "ids": [

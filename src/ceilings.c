@@ -114,41 +114,39 @@ static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
     const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k, pfd = c->pfd;
     const char *base = c->buf + (size_t)tid * span;
     const size_t nvis = k * (span / g);
-    vf32 a0 = vf32_set1(0), a1 = a0, a2 = a0, a3 = a0;
+    /* 16-byte loads only, so a visit of g bytes touches exactly g bytes */
+    v128f a0 = v128_zero(), a1 = a0, a2 = a0, a3 = a0;
     for (long rep = 0; rep < c->passes; rep++) {
         size_t i = 0, off = 0;
         const char *cur = base;
         if (pfd) {                         /* software prefetch: once per line per stream */
             for (size_t v = 0; v < nvis; v++) {
                 PFLINE(cur, off);
-                for (size_t u = 0; u < g; u += 16) a0 = vf32_add(a0, vf32_load((const float *)(cur + u)));
+                for (size_t u = 0; u < g; u += 16) a0 = v128_add(a0, v128_load(cur + u));
                 VISIT_STEP
             }
         } else if (g == 16) {
             size_t v = 0;
             for (; v + 4 <= nvis; v += 4) {
-                a0 = vf32_add(a0, vf32_load((const float *)cur)); VISIT_STEP
-                a1 = vf32_add(a1, vf32_load((const float *)cur)); VISIT_STEP
-                a2 = vf32_add(a2, vf32_load((const float *)cur)); VISIT_STEP
-                a3 = vf32_add(a3, vf32_load((const float *)cur)); VISIT_STEP
+                a0 = v128_add(a0, v128_load(cur)); VISIT_STEP
+                a1 = v128_add(a1, v128_load(cur)); VISIT_STEP
+                a2 = v128_add(a2, v128_load(cur)); VISIT_STEP
+                a3 = v128_add(a3, v128_load(cur)); VISIT_STEP
             }
-            for (; v < nvis; v++) { a0 = vf32_add(a0, vf32_load((const float *)cur)); VISIT_STEP }
+            for (; v < nvis; v++) { a0 = v128_add(a0, v128_load(cur)); VISIT_STEP }
         } else {
             for (size_t v = 0; v < nvis; v++) {
                 for (size_t u = 0; u < g; u += 64) {
-                    const float *q = (const float *)(cur + u);
-                    a0 = vf32_add(a0, vf32_load(q));
-                    a1 = vf32_add(a1, vf32_load(q + 4));
-                    a2 = vf32_add(a2, vf32_load(q + 8));
-                    a3 = vf32_add(a3, vf32_load(q + 12));
+                    a0 = v128_add(a0, v128_load(cur + u));
+                    a1 = v128_add(a1, v128_load(cur + u + 16));
+                    a2 = v128_add(a2, v128_load(cur + u + 32));
+                    a3 = v128_add(a3, v128_load(cur + u + 48));
                 }
                 VISIT_STEP
             }
         }
     }
-    float tmp[64];
-    vf32_store(tmp, vf32_add(vf32_add(a0, a1), vf32_add(a2, a3)));
-    c->sink[tid] += tmp[0];
+    c->sink[tid] += v128_first(v128_add(v128_add(a0, a1), v128_add(a2, a3)));
 }
 
 /* --------------------------------------------------------- throughput */
@@ -259,6 +257,8 @@ static void branch_fn(size_t lo, size_t hi, int tid, void *p) {
 /* ------------------------------------------------------------- driver */
 typedef struct {
     double best, med;
+    double t[64];
+    int n;
 } stat2;
 
 static stat2 timeit(int team, eok_range_fn fn, ctx_t *c, size_t n, int nt, size_t grain, int reps,
@@ -273,9 +273,26 @@ static stat2 timeit(int team, eok_range_fn fn, ctx_t *c, size_t n, int nt, size_
         t[r] = eok_now() - t0;
     }
     if (pmu) eok_pmu_stop(pmu);
+    stat2 s;
+    memcpy(s.t, t, sizeof(double) * (size_t)reps);
+    s.n = reps;
     qsort(t, (size_t)reps, sizeof(double), cmpd);
-    stat2 s = {t[0], t[reps / 2]};
+    s.best = t[0];
+    s.med = t[reps / 2];
     return s;
+}
+
+/* huge-page backing of this process (Linux), to tell which page size the
+ * k-stream buffer really got */
+static long anon_huge_kb(void) {
+    FILE *f = fopen("/proc/self/smaps_rollup", "r");
+    if (!f) return -1;
+    char line[256];
+    long v = -1;
+    while (fgets(line, sizeof line, f))
+        if (!strncmp(line, "AnonHugePages:", 14)) { v = strtol(line + 14, NULL, 10); break; }
+    fclose(f);
+    return v;
 }
 
 static int has(const char *list, const char *name) {
@@ -288,8 +305,10 @@ static int has(const char *list, const char *name) {
 static void emit(const char *test, int nt, const char *unit, double work, stat2 s, const char *extra) {
     printf("{\"test\":\"%s\",\"isa\":\"%s\",\"threads\":%d,\"cpus\":\"", test, EOK_ISA, nt);
     for (int i = 0; i < eok_ncpus && i < nt; i++) printf("%s%d", i ? "," : "", eok_cpus[i]);
-    printf("\",\"unit\":\"%s\",\"best\":%.4f,\"median\":%.4f%s}\n", unit, work / s.best / 1e9,
-           work / s.med / 1e9, extra ? extra : "");
+    printf("\",\"unit\":\"%s\",\"best\":%.4f,\"median\":%.4f,\"reps\":[", unit, work / s.best / 1e9,
+           work / s.med / 1e9);
+    for (int i = 0; i < s.n; i++) printf("%s%.4f", i ? "," : "", work / s.t[i] / 1e9);
+    printf("]%s}\n", extra ? extra : "");
     fflush(stdout);
 }
 
@@ -388,7 +407,9 @@ int main(int argc, char **argv) {
                            (tt[1] - tt[0]) / 0.5 * 1e9);
         FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
         if (mf) { eok_pmu_json(mf, &pm[0]); fputs(",\"pmu_random\":", mf); eok_pmu_json(mf, &pm[1]); fclose(mf); }
-        stat2 b = {tt[1], tt[1]};
+        stat2 b;
+        memset(&b, 0, sizeof b);
+        b.best = b.med = tt[1];
         emit("branch", nt, "Gbranch/s", 1.0, b, extra);
         eok_pmu_close(&pm[0]);
         eok_pmu_close(&pm[1]);
@@ -427,8 +448,8 @@ int main(int argc, char **argv) {
                     char extra[1024];
                     int len = snprintf(extra, sizeof extra,
                                        ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pf_bytes\":%zu,\"plane_bytes\":%zu,"
-                                       "\"bytes_per_rep\":%.0f,\"pmu_reps\":%d,\"pmu\":",
-                                       k, c.g, pd ? "pad" : "pow2", c.pfd, S, work, reps < 5 ? reps : 5);
+                                       "\"bytes_per_rep\":%.0f,\"anon_huge_kb\":%ld,\"pmu_reps\":%d,\"pmu\":",
+                                       k, c.g, pd ? "pad" : "pow2", c.pfd, S, work, anon_huge_kb(), reps < 5 ? reps : 5);
                     FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
                     if (mf) { eok_pmu_json(mf, &pmu); fclose(mf); }
                     eok_pmu_close(&pmu);

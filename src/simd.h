@@ -209,4 +209,27 @@ static inline vk16 vk16_count_lt(vk16 k, vi16 v, vi16 lim) { return (vk16)(k + (
 static inline void vk16_store(int16_t *p, vk16 k) { *p = k; }
 #endif
 
+/* exactly 16-byte loads on every ISA, for the k-stream microbenchmark: a
+ * visit of g bytes must touch g bytes, whatever the vector width */
+#if defined(__ARM_NEON) || defined(__aarch64__)
+typedef float32x4_t v128f;
+static inline v128f v128_zero(void) { return vdupq_n_f32(0); }
+static inline v128f v128_load(const void *p) { return vld1q_f32((const float *)p); }
+static inline v128f v128_add(v128f a, v128f b) { return vaddq_f32(a, b); }
+static inline float v128_first(v128f a) { return vgetq_lane_f32(a, 0); }
+#elif defined(__SSE__)
+#include <immintrin.h>
+typedef __m128 v128f;
+static inline v128f v128_zero(void) { return _mm_setzero_ps(); }
+static inline v128f v128_load(const void *p) { return _mm_loadu_ps((const float *)p); }
+static inline v128f v128_add(v128f a, v128f b) { return _mm_add_ps(a, b); }
+static inline float v128_first(v128f a) { return _mm_cvtss_f32(a); }
+#else
+typedef struct { float x[4]; } v128f;
+static inline v128f v128_zero(void) { v128f a = {{0, 0, 0, 0}}; return a; }
+static inline v128f v128_load(const void *p) { v128f a; memcpy(a.x, p, 16); return a; }
+static inline v128f v128_add(v128f a, v128f b) { for (int i = 0; i < 4; i++) a.x[i] += b.x[i]; return a; }
+static inline float v128_first(v128f a) { return a.x[0]; }
+#endif
+
 #endif /* EOK_SIMD_H */

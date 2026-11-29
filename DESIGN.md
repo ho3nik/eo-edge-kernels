@@ -49,6 +49,11 @@ Two contrasts carry the attribution:
 | A76 L1D | 4 if it takes index bits 12–13 from the virtual address, at both page sizes; otherwise 16 with 4 KB pages |
 
 - **Pre-registered knees.** Refills per data line should jump once k exceeds a level's capacity in this table. Bandwidth should drop only where the level serving the refetches cannot keep up.
+  - **Dev host (x86, Emerald Rapids).** L1D is 48 KB, 12-way, with all index bits inside the 4 KB page offset, so 12 same-offset lines coexist at any page size. L2 is 2 MB, 16-way: about 512 lines with 4 KB pages, but 16 with 2 MB transparent huge pages, because then the planes are physically aligned.
+  - Predicted for the dev host:
+    - the pow2 / pad bandwidth gap opens above k ≈ 12;
+    - with THP `always`, the gap at k ≥ 24 is larger than with THP `never`, while the padded curve barely moves.
+  - The dev host has no counters, so this is a bandwidth-only test. It was written down before the corrected k-stream harness (16-byte loads on every ISA) was run.
   - A short pow2 sweep tests this: k ∈ {2, 4, 8, 12, 16, 24, 32, 64, 96}, g = 16 B, 1 thread, cache counter group, on all clusters and at both Pi 5 page sizes.
   - The A76 L1D knee (k ≈ 4 or ≈ 16) settles whether that cache indexes with virtual-address bits.
   - The result is a predicted-vs-measured knee plot per cluster and page size.

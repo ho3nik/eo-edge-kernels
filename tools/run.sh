@@ -120,7 +120,9 @@ SAVED=""
 save_file() {   # remember a sysfs value once, to restore on exit
   [ -w "$1" ] || return 0
   case "$SAVED" in *"|$1="*) return 0 ;; esac
-  SAVED="$SAVED|$1=$(cat "$1")"
+  v=$(cat "$1")
+  case $v in *"["*"]"*) v=$(echo "$v" | sed 's/.*\[\([^]]*\)\].*/\1/') ;; esac   # THP: "always [madvise] never"
+  SAVED="$SAVED|$1=$v"
 }
 restore_all() {
   echo "$SAVED" | tr '|' '\n' | while IFS='=' read -r f v; do

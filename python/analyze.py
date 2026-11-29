@@ -1,0 +1,577 @@
+#!/usr/bin/env python3
+"""Turn results/*/runs.jsonl into the study's tables, figures and verdicts.
+
+    python python/analyze.py results/            all clusters found
+    python python/analyze.py results/ --out results/analysis
+
+Writes <out>/summary.md (tables and the verdict table), <out>/verdicts.json and
+figures <out>/fig_*.png. Decision rules are DESIGN.md §2: a cutoff is met when
+the whole bootstrap 95% CI lies beyond it; the bootstrap resamples boots, then
+runs within boots. Clauses that need data a run did not produce (counters,
+DVFS) are reported as "not tested", never guessed.
+"""
+import argparse
+import collections
+import glob
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+RNG = np.random.default_rng(20261129)
+NBOOT = 2000
+INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+C1, C2, C3, C4 = "#257de0", "#f47230", "#00b894", "#f2a600"   # validated categorical slots 1-4
+
+
+# ------------------------------------------------------------------ loading
+def load(paths):
+    recs = []
+    for p in paths:
+        for f in sorted(glob.glob(os.path.join(p, "**", "runs.jsonl"), recursive=True)):
+            for line in open(f):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                r["_dir"] = os.path.dirname(f)
+                recs.append(r)
+    return recs
+
+
+def is_counter_pass(res):
+    """a run made with --events (its timing is not used)"""
+    return bool(res.get("pmu"))
+
+
+def has_counters(res):
+    """counters were actually read (not only reported unavailable)"""
+    return any(k != "_unavailable" for k in (res.get("pmu") or {}))
+
+
+def throttled(res):
+    sysd = res.get("sys") or {}
+    return any(f.get("top_share", 1) < 0.99 for f in sysd.get("freq", []) if f.get("seconds", 0) > 0.5)
+
+
+# ------------------------------------------------------------- statistics
+def boot_stat(groups, fn=np.median, n=NBOOT):
+    """hierarchical bootstrap: resample boots, then values within each boot"""
+    groups = [np.asarray(g, float) for g in groups if len(g)]
+    if not groups:
+        return None
+    out = np.empty(n)
+    for i in range(n):
+        bs = RNG.integers(0, len(groups), len(groups))
+        vals = np.concatenate([RNG.choice(groups[b], len(groups[b])) for b in bs])
+        out[i] = fn(vals)
+    return out
+
+
+def ratio_ci(ga, gb, invert=False):
+    """CI of median(a) / median(b) (independent resampling); invert: b / a"""
+    a, b = boot_stat(ga), boot_stat(gb)
+    if a is None or b is None:
+        return None
+    r = (b / a) if invert else (a / b)
+    pa, pb = np.median(np.concatenate([np.asarray(g) for g in ga])), np.median(np.concatenate([np.asarray(g) for g in gb]))
+    point = (pb / pa) if invert else (pa / pb)
+    return {"ratio": float(point), "lo": float(np.percentile(r, 2.5)), "hi": float(np.percentile(r, 97.5)),
+            "boots": len(ga)}
+
+
+def verdict_ge(ci, support, refute):
+    """'larger is the effect' rules: supported if CI >= support, refuted if CI < refute"""
+    if ci is None:
+        return "not tested"
+    if ci["lo"] >= support:
+        return "supported"
+    if ci["hi"] < refute:
+        return "refuted"
+    return "inconclusive"
+
+
+def verdict_le(ci, support, refute):
+    """'smaller supports' rules: supported if CI <= support, refuted if CI >= refute"""
+    if ci is None:
+        return "not tested"
+    if ci["hi"] <= support:
+        return "supported"
+    if ci["lo"] >= refute:
+        return "refuted"
+    return "inconclusive"
+
+
+def fmt_ci(ci, digits=2):
+    if ci is None:
+        return "–"
+    return f"{ci['ratio']:.{digits}f} [{ci['lo']:.{digits}f}, {ci['hi']:.{digits}f}]"
+
+
+# -------------------------------------------------------------- indexing
+class Cluster:
+    def __init__(self, name):
+        self.name = name
+        self.kernels = collections.defaultdict(lambda: collections.defaultdict(list))  # key -> boot -> [s]
+        self.kcount = collections.defaultdict(lambda: collections.defaultdict(list))   # key -> boot -> [pmu]
+        self.kmeta = {}
+        self.kstream = collections.defaultdict(lambda: collections.defaultdict(list))  # key -> boot -> [GB/s]
+        self.kspmu = collections.defaultdict(list)
+        self.ceil = collections.defaultdict(lambda: collections.defaultdict(list))
+        self.branch = []
+        self.e2e = collections.defaultdict(list)
+        self.e2e_cold = []
+        self.discarded = 0
+        self.threads = set()
+        self.isa = None
+        self.page = None
+
+
+def index(recs):
+    cl = {}
+    for r in recs:
+        res = r.get("result")
+        if not res:
+            continue
+        name = r["cluster"]
+        c = cl.setdefault(name, Cluster(name))
+        boot = r.get("boot", "?")
+        freq = "lo" if r.get("section") == "dvfs" else "hi"
+        if "kernel" in res and res["kernel"] != "e2e":
+            if throttled(res):
+                c.discarded += 1
+                continue
+            c.isa = res.get("isa", c.isa)
+            c.page = res.get("page", c.page)
+            c.threads.add(res["threads"])
+            key = (res["kernel"], res["variant"], res["layout"], res.get("order", "real"),
+                   res.get("mask", "real"), res["threads"], freq)
+            if is_counter_pass(res):
+                if has_counters(res):
+                    c.kcount[key][boot].append(res)
+            else:
+                c.kernels[key][boot].extend(res["runs"])
+                c.kmeta[key] = res
+        elif res.get("kernel") == "e2e":
+            if r.get("section") == "e2e_cold":
+                c.e2e_cold.append(res)
+            else:
+                c.e2e[(res["decoder"], res["mode"], res["threads"])].append(res)
+        elif res.get("test") == "kstream":
+            key = (res["k"], res["g"], res["pitch"], res.get("pf_bytes", 0), res["threads"], freq)
+            if res.get("pmu"):
+                if has_counters(res):
+                    c.kspmu[key].append(res)
+            else:
+                c.kstream[key][boot].extend(res.get("reps") or [res["median"]])
+        elif res.get("test") == "branch":
+            c.branch.append(res)
+        elif "test" in res:
+            c.ceil[(res["test"], res["threads"], freq)][boot].extend(res.get("reps") or [res["median"]])
+    return cl
+
+
+def groups(d):
+    return [v for v in d.values() if v]
+
+
+def med(d):
+    g = groups(d)
+    return float(np.median(np.concatenate(g))) if g else None
+
+
+# ---------------------------------------------------------------- analysis
+def analyze_cluster(c, out, figs):
+    V = []          # verdict rows
+    T = []          # markdown sections
+    nts = sorted(c.threads) or [1]
+    ntall = max(nts)
+    thr_name = {1: "1 thread", ntall: f"all ({ntall}) threads"}
+
+    # ---- ceilings
+    rows = []
+    for th in sorted({k[1] for k in c.ceil}):
+        r = [th]
+        for t in ("read", "copy", "triad", "fma", "minmax_f32", "minmax_i16", "minmax_scalar", "div_f32", "add_f32"):
+            m = med(c.ceil.get((t, th, "hi"), {}))
+            r.append(f"{m:.1f}" if m is not None else "–")
+        rows.append(r)
+    if rows:
+        T.append("### Ceilings\n\nBandwidth in GB/s (STREAM convention), throughput in Gop/s, medians over repetitions.\n\n"
+                 "| threads | read | copy | triad | fma | minmax f32 | minmax i16 | minmax scalar | div f32 | add f32 |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|\n" +
+                 "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    if c.branch:
+        b = c.branch[0]
+        T.append(f"Branch penalty microbenchmark: {b.get('ns_per_branch_const', 0):.2f} ns per predictable branch, "
+                 f"{b.get('ns_per_branch_random', 0):.2f} ns per random branch, so a mispredict costs about "
+                 f"{b.get('penalty_ns_at_half', 0):.2f} ns.")
+
+    # ---- RQ1: k-stream mechanisms
+    def ks(k, g, pitch, pf, th, freq="hi"):
+        return groups(c.kstream.get((k, g, pitch, pf, th, freq), {}))
+
+    pfs = sorted({k[3] for k in c.kstream if k[3] > 0})
+    pfb = pfs[0] if pfs else None
+    rows = []
+    valid1 = {}
+    for th in nts:
+        b1, rd = med(c.kstream.get((1, 16, "pad", 0, th, "hi"), {})), med(c.ceil.get(("read", th, "hi"), {}))
+        valid1[th] = (b1 / rd) if (b1 and rd) else None
+    for th in nts:
+        bw1 = ks(1, 16, "pad", 0, th)
+        for k in (47, 141):
+            al = ratio_ci(ks(k, 16, "pad", 0, th), ks(k, 16, "pow2", 0, th)) if ks(k, 16, "pow2", 0, th) else None
+            pf = ratio_ci(ks(k, 16, "pad", pfb, th), ks(k, 16, "pad", 0, th)) if pfb and ks(k, 16, "pad", pfb, th) else None
+            rs = ratio_ci(ks(k, 16, "pad", pfb, th), bw1) if pfb and bw1 and ks(k, 16, "pad", pfb, th) else None
+            cnt = bool(c.kspmu)
+            va = verdict_ge(al, 1.25, 1.1)
+            vp = verdict_ge(pf, 1.15, 1.05)
+            vr = verdict_le(rs, 0.85, 0.95)
+            if valid1.get(th) is not None and valid1[th] < 0.9:
+                vr = f"invalid: BW(k=1) is {valid1[th]:.2f} x STREAM read"
+            rows.append([thr_name.get(th, th), k, fmt_ci(al), va, fmt_ci(pf), vp, fmt_ci(rs), vr])
+            note = "" if cnt else " (refill clause not tested: no counters)"
+            V.append(("RQ1 aliasing", f"k={k}, {thr_name.get(th, th)}", fmt_ci(al), va + note))
+            V.append(("RQ1 prefetch coverage/MLP", f"k={k}, {thr_name.get(th, th)}", fmt_ci(pf), vp))
+            V.append(("RQ1 residual at compulsory traffic", f"k={k}, {thr_name.get(th, th)}", fmt_ci(rs),
+                      vr + ("" if cnt else " (traffic clause not tested)")))
+        V.append(("RQ1 TLB pressure", thr_name.get(th, th), "–", "not tested" if not c.kspmu else "see counters"))
+    if rows:
+        T.append("### RQ1: k-stream mechanisms (g = 16 B)\n\nRatios of median bandwidth with bootstrap 95% CIs. "
+                 "Aliasing = pad / pow2; prefetch = pad+pf / pad; residual = pad+pf / BW(k = 1)."
+                 f" Software prefetch distance: {pfb} B.\n\n"
+                 "| threads | k | aliasing | verdict | prefetch | verdict | residual | verdict |\n|---|---|---|---|---|---|---|---|\n" +
+                 "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    # knee and sweep table
+    sweep = {}
+    for th in nts:
+        b1 = med(c.kstream.get((1, 16, "pad", 0, th, "hi"), {}))
+        pts = []
+        for k in sorted({k[0] for k in c.kstream if k[1] == 16 and k[2] == "pad" and k[3] == 0 and k[4] == th}):
+            m = med(c.kstream[(k, 16, "pad", 0, th, "hi")])
+            pts.append((k, m))
+        knee = next((k for k, m in pts if b1 and m <= 0.9 * b1), None)
+        sweep[th] = (pts, b1, knee)
+        pow2 = [(k, med(c.kstream[(k, 16, "pow2", 0, th, "hi")]))
+                for k in sorted({k[0] for k in c.kstream if k[1] == 16 and k[2] == "pow2" and k[3] == 0 and k[4] == th})]
+        sweep[th] = (pts, b1, knee, pow2)
+    if any(v[0] for v in sweep.values()):
+        lines = []
+        for th, (pts, b1, knee, pow2) in sweep.items():
+            v = valid1.get(th)
+            lines.append(f"- {thr_name.get(th, th)}: BW(k=1) = {b1:.1f} GB/s"
+                         + (f" ({v:.2f} × STREAM read; the harness check needs ≥ 0.9)" if v else "")
+                         + f"; knee (first k with padded BW ≤ 0.9 × BW(1)): {knee if knee else 'none up to 141'}.")
+        T.append("**Padded sweep.**\n\n" + "\n".join(lines))
+        fig_kstream(c, sweep, pfb, figs)
+
+    # ---- RQ2: kernel ladder
+    def kt(kernel, variant, layout, th, order="real", freq="hi"):
+        return groups(c.kernels.get((kernel, variant, layout, order, "real", th, freq), {}))
+
+    rows = []
+    ladder = {}
+    for kern, var in (("k2", "net_i16"), ("fused", "fused_i16")):
+        for th in nts:
+            t = {l: kt(kern, var, l, th) for l in ("pow2", "pow2pf", "pad", "pf", "blk")}
+            if not all(t.values()):
+                continue
+            px = c.kmeta[(kern, var, "blk", "real", "real", th, "hi")]["pixels"]
+            bpp = c.kmeta[(kern, var, "blk", "real", "real", th, "hi")]["bytes_per_px"]
+            steps = {"aliasing pow2→pad": ratio_ci(t["pow2"], t["pad"]),
+                     "prefetch pad→pf": ratio_ci(t["pad"], t["pf"]),
+                     "residual pf→blk": ratio_ci(t["pf"], t["blk"]),
+                     "order check pow2→pow2pf": ratio_ci(t["pow2"], t["pow2pf"]),
+                     "total pow2→blk": ratio_ci(t["pow2"], t["blk"])}
+            mpx = {l: px / np.median(np.concatenate(v)) / 1e6 for l, v in t.items()}
+            ladder[(var, th)] = (mpx, steps, t, px)
+            read = med(c.ceil.get(("read", th, "hi"), {}))
+            frac = (mpx["blk"] * 1e6 * bpp / 1e9 / read) if read else None
+            rows.append([var, thr_name.get(th, th)] + [f"{mpx[l]:.0f}" for l in ("pow2", "pow2pf", "pad", "pf", "blk")] +
+                        [fmt_ci(steps[s]) for s in ("aliasing pow2→pad", "prefetch pad→pf", "residual pf→blk", "total pow2→blk")] +
+                        [f"{frac:.2f}" if frac else "–"])
+    if rows:
+        T.append("### RQ2: cost in the kernel (layout ladder)\n\nMpx/s per layout; step ratios are speedups (time before / time after) "
+                 "with bootstrap 95% CIs. Last column: blocked compulsory traffic as a share of STREAM read at the same thread count.\n\n"
+                 "| variant | threads | pow2 | pow2+pf | pad | pad+pf | blk | aliasing step | prefetch step | residual step | total | blk / STREAM |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|---|---|\n" +
+                 "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+        fig_ladder(c, ladder, figs)
+
+    # ---- in-core ceilings
+    inc = {}
+    for key, d in c.kernels.items():
+        if key[2] == "incore":
+            m = c.kmeta[key]
+            inc[(key[1], key[5])] = m["pixels"] / np.median(np.concatenate(groups(d))) / 1e6
+    if inc:
+        T.append("### In-core ceilings (pool of distinct blocked groups, half of L2 per thread)\n\n| variant | threads | Mpx/s |\n|---|---|---|\n" +
+                 "\n".join(f"| {v} | {th} | {x:.1f} |" for (v, th), x in sorted(inc.items())))
+
+    # RQ2 judgement where RQ5 is unavailable: judge a step when rate <= 0.8 C
+    rq5 = any(k[6] == "lo" for k in c.kernels)
+    for (var, th), (mpx, steps, t, px) in ladder.items():
+        C = inc.get((var, th))
+        for s, ci in steps.items():
+            if s.startswith("total") or s.startswith("order"):
+                continue
+            start = {"aliasing pow2→pad": "pow2", "prefetch pad→pf": "pad", "residual pf→blk": "pf"}[s]
+            judged = rq5 or (C is not None and mpx[start] <= 0.8 * C)
+            v = verdict_ge(ci, 1.05, 1.0) if judged else "not applicable (start may be in-core-bound; no DVFS)"
+            if judged and v == "supported":
+                v = "step helps"
+            V.append((f"RQ2 {s}", f"{var}, {thr_name.get(th, th)}", fmt_ci(ci), v))
+
+    # ---- RQ3 ladder
+    lad = {}
+    for v in ("qs_wirth", "qs_branchy", "qs_branchless", "net_scalar", "net_f32"):
+        for o in ("real", "shuf25", "shuf50", "shuf75", "shuffled", "sorted"):
+            g = kt("k2", v, "blk", 1, order=o)
+            if g:
+                lad[(v, o)] = g
+    if lad:
+        px = next(c.kmeta[k]["pixels"] for k in c.kmeta if k[0] == "k2")
+        orders = ("real", "shuf25", "shuf50", "shuf75", "shuffled", "sorted")
+        rows = []
+        for v in ("qs_wirth", "qs_branchy", "qs_branchless", "net_scalar", "net_f32"):
+            rows.append([v] + [f"{px / np.median(np.concatenate(lad[(v, o)])) / 1e6:.2f}" if (v, o) in lad else "–" for o in orders])
+        work = []
+        for v in ("qs_branchy", "qs_branchless"):
+            for o in orders:
+                m = c.kmeta.get(("k2", v, "blk", o, "real", 1, "hi"))
+                if m and "cmp_per_px" in m:
+                    work.append((v, o, m["cmp_per_px"], m["swaps_per_px"]))
+        T.append("### RQ3: branches → algorithm → SIMD (blocked float32 stack, 1 thread)\n\nMpx/s by input order.\n\n"
+                 "| variant | " + " | ".join(orders) + " |\n|---|" + "---|" * len(orders) + "\n" +
+                 "\n".join("| " + " | ".join(r) + " |" for r in rows))
+        if work:
+            T.append("Work per pixel (instrumented, untimed): " + "; ".join(
+                f"{v} {o}: {cm:.1f} comparisons, {sw:.1f} swaps" for v, o, cm, sw in work if o in ("real", "shuffled", "sorted")))
+        if ("qs_branchy", "real") in lad and ("qs_branchless", "real") in lad:
+            a = ratio_ci(lad[("qs_branchy", "real")], lad[("qs_branchless", "real")])
+            V.append(("RQ3 (a) select vs branch, real order", "1 thread", fmt_ci(a), verdict_ge(a, 1.3, 1.1)))
+        if ("qs_branchy", "real") in lad and ("qs_branchy", "shuffled") in lad:
+            b = ratio_ci(lad[("qs_branchy", "shuffled")], lad[("qs_branchy", "real")])
+            wr = {o: cm for v, o, cm, sw in work if v == "qs_branchy"}
+            ok = "real" in wr and "shuffled" in wr and abs(wr["real"] / wr["shuffled"] - 1) <= 0.03
+            vb = verdict_ge(b, 1.10, 1.03) if ok else "not tested (work differs)"
+            V.append(("RQ3 (b) real vs shuffled, branch variant", "1 thread", fmt_ci(b), vb + (" (equal work checked)" if ok else "")))
+        steps = [("qs_branchless", "net_scalar", "algorithm: branchless QS → scalar network"),
+                 ("net_scalar", "net_f32", "data parallelism: scalar → SIMD network")]
+        for a_, b_, name in steps:
+            if (a_, "real") in lad and (b_, "real") in lad:
+                V.append((f"RQ3 ladder, {name}", "1 thread", fmt_ci(ratio_ci(lad[(a_, "real")], lad[(b_, "real")])), "reported"))
+        V.append(("RQ3 (c) misprediction stall share", "1 thread", "–",
+                  "not tested (no counters)" if not any(k[0] == "k2" for k in c.kcount) else "see counters"))
+
+    # ---- RQ4
+    def speed(a, b, th):
+        ga, gb = kt(*a, th), kt(*b, th)
+        return ratio_ci(ga, gb) if ga and gb else None
+    for th in nts:
+        f = speed(("unfused", "net_i16", "blk"), ("fused", "fused_i16", "blk"), th)
+        n = speed(("k2", "net_f32_i16", "blk"), ("k2", "net_i16", "blk"), th)
+        cls = "" if rq5 else " (class needs RQ5; not applicable)"
+        if f:
+            V.append(("RQ4a fusion (unfused / fused time)", thr_name.get(th, th), fmt_ci(f), "reported" + cls))
+        if n:
+            V.append(("RQ4b narrowing (f32-on-i16 / i16 time)", thr_name.get(th, th), fmt_ci(n), "reported" + cls))
+    V.append(("RQ5 boundedness (DVFS)", "all", "–", "tested" if rq5 else "not tested (no frequency control on this host)"))
+
+    # ---- RQ6 e2e
+    erow = []
+    for (dec, mode, th), lst in sorted(c.e2e.items()):
+        st = lst[0]["stages_runs"]
+        dec_s = [a + b for a, b in zip(st["inflate"], st["predictor"])] if mode == "separate" else st["decode_fused"]
+        ci = ratio_ci([dec_s], [st["median"]])
+        erow.append([dec, mode, th] + [f"{np.median(st[s]) * 1e3:.1f}" for s in
+                                       ("read", "inflate", "predictor", "layout", "decode_fused", "median", "gistar")] + [fmt_ci(ci)])
+        if dec == "libdeflate" and mode == "separate":
+            V.append(("RQ6 decode / median", f"{dec}, {thr_name.get(th, th)}", fmt_ci(ci), verdict_ge(ci, 3.0, 1.5)))
+    if erow:
+        cold = ""
+        if c.e2e_cold:
+            rd = [r["stages_med"]["read"] for r in c.e2e_cold]
+            cold = f"\n\nCold-cache read of the compressed tiles: median {np.median(rd) * 1e3:.0f} ms over {len(rd)} runs."
+        T.append("### RQ6: end to end (ms per stage, medians)\n\n| decoder | mode | threads | read | inflate | predictor | layout | decode (fused) | median | Gi* | decode / median |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|---|\n" +
+                 "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in erow) + cold)
+        fig_e2e(c, figs)
+    if inc and ladder:
+        fig_roofline(c, ladder, inc, sweep, figs)
+    return T, V
+
+
+# ---------------------------------------------------------------- figures
+def _style(ax, title, xlabel, ylabel):
+    ax.set_title(title, color=INK, fontsize=11, loc="left")
+    ax.set_xlabel(xlabel, color=INK2, fontsize=9)
+    ax.set_ylabel(ylabel, color=INK2, fontsize=9)
+    ax.tick_params(colors=INK2, labelsize=8)
+    ax.grid(True, color=GRID, linewidth=0.6)
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(GRID)
+
+
+def _plt():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    return plt
+
+
+def fig_kstream(c, sweep, pfb, figs):
+    plt = _plt()
+    ths = sorted(sweep)
+    fig, axes = plt.subplots(1, len(ths), figsize=(5.2 * len(ths), 3.6), squeeze=False)
+    for ax, th in zip(axes[0], ths):
+        pts, b1, knee, pow2 = sweep[th]
+        if pts:
+            ax.plot([k for k, _ in pts], [m for _, m in pts], color=C1, lw=1.5, marker="o", ms=5, label="padded pitch")
+            ax.annotate("padded", (pts[-1][0], pts[-1][1]), textcoords="offset points", xytext=(4, 4), color=INK, fontsize=8)
+        if pow2:
+            ax.plot([k for k, _ in pow2], [m for _, m in pow2], color=C2, lw=1.5, marker="s", ms=5, label="power-of-two pitch")
+            ax.annotate("power-of-two", (pow2[-1][0], pow2[-1][1]), textcoords="offset points", xytext=(4, -10), color=INK, fontsize=8)
+        if pfb:
+            pf = [(k, med(c.kstream[(k, 16, "pad", pfb, th, "hi")])) for k in (47, 141) if (k, 16, "pad", pfb, th, "hi") in c.kstream]
+            if pf:
+                ax.plot([k for k, _ in pf], [m for _, m in pf], ls="none", color=C3, marker="D", ms=6, label="padded + prefetch")
+        ax.set_xscale("log", base=2)
+        ax.set_ylim(bottom=0)
+        _style(ax, f"{c.name}: read bandwidth vs streams, {th} thread{'s' if th > 1 else ''}",
+               "concurrent streams k (16-byte visits)", "GB/s")
+        ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+    fig.tight_layout()
+    p = f"fig_kstream_{c.name}.png"
+    fig.savefig(os.path.join(figs, p), dpi=150)
+    plt.close(fig)
+
+
+def fig_ladder(c, ladder, figs):
+    plt = _plt()
+    ths = sorted({th for _, th in ladder})
+    lays = ("pow2", "pow2pf", "pad", "pf", "blk")
+    names = ("pow2", "pow2+pf", "pad", "pad+pf", "blk")
+    fig, axes = plt.subplots(1, len(ths), figsize=(5.2 * len(ths), 3.6), squeeze=False)
+    for ax, th in zip(axes[0], ths):
+        x = np.arange(len(lays))
+        for j, (var, col) in enumerate((("net_i16", C1), ("fused_i16", C2))):
+            if (var, th) not in ladder:
+                continue
+            mpx, steps, t, px = ladder[(var, th)]
+            ys, lo, hi = [], [], []
+            for l in lays:
+                b = boot_stat(t[l])
+                ys.append(px / np.median(np.concatenate(t[l])) / 1e6)
+                lo.append(ys[-1] - px / np.percentile(b, 97.5) / 1e6)
+                hi.append(px / np.percentile(b, 2.5) / 1e6 - ys[-1])
+            ax.bar(x + (j - 0.5) * 0.38, ys, width=0.36, color=col, label=var.replace("_", " "),
+                   yerr=[lo, hi], error_kw={"ecolor": INK2, "elinewidth": 0.8, "capsize": 2})
+        ax.set_xticks(x)
+        ax.set_xticklabels(names)
+        _style(ax, f"{c.name}: median kernels by layout, {th} thread{'s' if th > 1 else ''}", "layout", "Mpx/s (95% CI)")
+        ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+    fig.tight_layout()
+    fig.savefig(os.path.join(figs, f"fig_ladder_{c.name}.png"), dpi=150)
+    plt.close(fig)
+
+
+def fig_e2e(c, figs):
+    plt = _plt()
+    stages = ("read", "inflate", "predictor", "layout", "decode_fused", "median", "gistar")
+    cols = {"read": "#9c9c9c", "inflate": C1, "predictor": "#84b9f3", "layout": C3, "decode_fused": C1,
+            "median": C2, "gistar": C4}
+    items = sorted(c.e2e.items())
+    fig, ax = plt.subplots(figsize=(8, 0.6 + 0.55 * len(items)))
+    for i, ((dec, mode, th), lst) in enumerate(items):
+        st = lst[0]["stages_med"]
+        left = 0
+        for s in stages:
+            w = st.get(s, 0) * 1e3
+            if w <= 0:
+                continue
+            ax.barh(i, w, left=left, color=cols[s], edgecolor="white", linewidth=1.5, height=0.6)
+            if w > 0.06 * sum(v for v in st.values()) * 1e3:
+                ax.text(left + w / 2, i, s.replace("_fused", " (fused)"), ha="center", va="center", fontsize=7, color="white")
+            left += w
+    ax.set_yticks(range(len(items)))
+    ax.set_yticklabels([f"{d} {m}, {t} thr" for (d, m, t), _ in items])
+    _style(ax, f"{c.name}: end-to-end time per stage (median)", "ms for the 47-scene study block", "")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    fig.savefig(os.path.join(figs, f"fig_e2e_{c.name}.png"), dpi=150)
+    plt.close(fig)
+
+
+def fig_roofline(c, ladder, inc, sweep, figs):
+    plt = _plt()
+    th = max(th for _, th in ladder)
+    read = med(c.ceil.get(("read", th, "hi"), {}))
+    k47 = med(c.kstream.get((47, 16, "pow2", 0, th, "hi"), {}))
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    xs = np.logspace(-3, -1.5, 50)                       # pixels per byte
+    if read:
+        ax.plot(xs, read * 1e3 * xs, color=INK2, lw=1.2)
+        ax.annotate(f"STREAM read {read:.0f} GB/s", (xs[-1], read * 1e3 * xs[-1]), textcoords="offset points",
+                    xytext=(-120, 6), fontsize=8, color=INK2)
+    if k47:
+        ax.plot(xs, k47 * 1e3 * xs, color=C2, lw=1.2, ls="--")
+        ax.annotate(f"47 power-of-two streams {k47:.1f} GB/s", (xs[-1], k47 * 1e3 * xs[-1]), textcoords="offset points",
+                    xytext=(-150, -12), fontsize=8, color=INK2)
+    for (var, col) in (("net_i16", C1), ("fused_i16", C3)):
+        if (var, th) not in ladder:
+            continue
+        mpx, steps, t, px = ladder[(var, th)]
+        bpp = c.kmeta[("k2" if var == "net_i16" else "fused", var, "blk", "real", "real", th, "hi")]["bytes_per_px"]
+        for l, mk in (("pow2", "s"), ("pad", "^"), ("blk", "o")):
+            ax.plot([1 / bpp], [mpx[l]], marker=mk, ms=7, color=col, ls="none")
+            ax.annotate(f"{var} {l}", (1 / bpp, mpx[l]), textcoords="offset points", xytext=(6, -3), fontsize=7, color=INK)
+        if (var, th) in inc:
+            ax.axhline(inc[(var, th)], color=col, lw=1.0, ls=":")
+            ax.annotate(f"in-core {var}", (xs[0], inc[(var, th)]), textcoords="offset points", xytext=(2, 3), fontsize=7, color=INK2)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    _style(ax, f"{c.name}: pixel roofline, {th} threads", "pixels per compulsory byte", "Mpx/s")
+    fig.tight_layout()
+    fig.savefig(os.path.join(figs, f"fig_roofline_{c.name}.png"), dpi=150)
+    plt.close(fig)
+
+
+# -------------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("paths", nargs="*", default=["results"])
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args()
+    recs = load(args.paths)
+    if not recs:
+        sys.exit("no runs.jsonl found")
+    out = args.out or os.path.join(args.paths[0], "analysis")
+    os.makedirs(out, exist_ok=True)
+    cl = index(recs)
+    md, allv = [], {}
+    for name in sorted(cl):
+        c = cl[name]
+        T, V = analyze_cluster(c, out, out)
+        allv[name] = [{"question": q, "where": w, "ratio_ci": r, "verdict": v} for q, w, r, v in V]
+        md.append(f"## {name}\n\nISA {c.isa}, page size {c.page} B, threads {sorted(c.threads)}; "
+                  f"{c.discarded} throttled runs discarded.\n\n" + "\n\n".join(T) +
+                  "\n\n### Verdicts\n\n| question | where | ratio [95% CI] | verdict |\n|---|---|---|---|\n" +
+                  "\n".join(f"| {q} | {w} | {r} | {v} |" for q, w, r, v in V))
+    open(os.path.join(out, "summary.md"), "w").write(
+        "# Results summary (generated by python/analyze.py)\n\n" + "\n\n".join(md) + "\n")
+    json.dump(allv, open(os.path.join(out, "verdicts.json"), "w"), indent=1)
+    print(f"wrote {out}/summary.md, verdicts.json and figures for {', '.join(sorted(cl))}")
+
+
+if __name__ == "__main__":
+    main()

@@ -16,7 +16,7 @@ The result is written as a C header: a list of (i, j) pairs applied in order.
 It is verified here on random inputs with random sentinel counts against a
 full sort, and by the 0-1 principle on every input of a smaller instance.
 
-Usage:  python tools/gen_network.py --T 47 > src/network_t47.h
+Usage:  python tools/gen_network.py --T 47 --name NET > src/network.h
 """
 import argparse
 import itertools
