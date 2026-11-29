@@ -278,12 +278,12 @@ Each prediction and decision rule was committed before the data that tests it ex
 
 | Tag | Commit | Committed | What it fixed in advance | Runs it decides |
 |---|---|---|---|---|
-| `prereg-devhost-knee` | bbfeb70 | 09:04 | the penalty's knee and the page-size predictions | the corrected harness |
-| `prereg-devhost-pads` | 3ba0e39 | 11:21 | the pad factorial and the TLB-set prediction | pads, from 11:35 |
-| `prereg-model` | c04ebe7 | 11:40 | the model's predicted counters for every board | all board runs |
-| `prereg-v61` | 1011ed5 | 13:19 | Rules 1–3: splitting the penalty, the 2048-line pad, model agreement | interleaved touch orders, from 13:20 |
-| `prereg-v62` | 63d23ae | 14:17 | Rule 1 revised for 16 KB pages; the knee from counters | all board runs |
-| `prereg-v63` | 789fd51 | 14:35 | the constructed-layout test | constructed layouts, 14:35–14:43 |
+| `prereg-devhost-knee` | e53e3cc | 09:04 | the penalty's knee and the page-size predictions | the corrected harness |
+| `prereg-devhost-pads` | 9e2b6c9 | 11:21 | the pad factorial and the TLB-set prediction | pads, from 11:35 |
+| `prereg-model` | 0300dac | 11:40 | the model's predicted counters for every board | all board runs |
+| `prereg-v61` | b9dba3e | 13:19 | Rules 1–3: splitting the penalty, the 2048-line pad, model agreement | interleaved touch orders, from 13:20 |
+| `prereg-v62` | ac36b72 | 14:17 | Rule 1 revised for 16 KB pages; the knee from counters | all board runs |
+| `prereg-v63` | e82f569 | 14:35 | the constructed-layout test | constructed layouts, 14:35–14:43 |
 
 Three things were not fixed in advance, and the sections above say so where they use them. The touch-order test (§2c) was added after the pad results. The "neither" outcome of the pad factorial was named after the data. Rule 3's 2 MB comparison uses data collected before the rule.
 
