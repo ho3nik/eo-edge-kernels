@@ -53,23 +53,27 @@ typedef struct {
     uint8_t *blk;
 } raw_ctx;
 
-/* block (bi, bj) covers rows 2bi..2bi+1, cols 32bj..32bj+31; record per date:
- * B04 row 0 | B04 row 1 | B08 row 0 | B08 row 1 (32 u16 each) | SCL 16 B */
+/* block (bi, bj) covers rows 2bi..2bi+1, cols 32bj..32bj+31 (see k2_raw in
+ * kernels.h): per date B04 row 0 | row 1 | B08 row 0 | row 1, 64 B each, then
+ * the dates' SCL bytes, then padding */
 static void raw_fn(size_t lo, size_t hi, int tid, void *p) {
     raw_ctx *c = (raw_ctx *)p;
     (void)tid;
-    const size_t bw = (size_t)c->W / 32;
+    const size_t bw = (size_t)c->W / 32, bb = k2_blk_bytes(c->T);
     for (size_t g = lo; g < hi; g++) {
         const size_t bi = g / bw, bj = g % bw;
+        uint8_t *blk = c->blk + g * bb;
         for (int t = 0; t < c->T; t++) {
-            uint8_t *rec = c->blk + (g * (size_t)c->T + (size_t)t) * K2_REC;
+            uint8_t *rec = blk + (size_t)t * K2_DATE;
             for (int row = 0; row < 2; row++) {
                 size_t src = (size_t)t * c->pitch + (2 * bi + (size_t)row) * c->W + 32 * bj;
                 memcpy(rec + 64 * row, c->b04 + src, 64);
                 memcpy(rec + 128 + 64 * row, c->b08 + src, 64);
             }
-            memcpy(rec + 256, c->scl + (size_t)t * c->spitch + bi * (size_t)(c->W / 2) + 16 * bj, 16);
+            memcpy(blk + (size_t)c->T * K2_DATE + (size_t)t * 16,
+                   c->scl + (size_t)t * c->spitch + bi * (size_t)(c->W / 2) + 16 * bj, 16);
         }
+        memset(blk + (size_t)c->T * 272, 0, bb - (size_t)c->T * 272);
     }
 }
 

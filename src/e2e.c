@@ -147,12 +147,13 @@ static void fused_fn(size_t lo, size_t hi, int tid, void *p) {
             undo_u16(r8, W); undo_u16(r8 + W, W);
             undo_u8(rs, W / 2);
             for (int bj = 0; bj < bw; bj++) {
-                uint8_t *rec = e->blk + (((size_t)bi * bw + (size_t)bj) * (size_t)T + t) * K2_REC;
+                uint8_t *blk = e->blk + ((size_t)bi * bw + (size_t)bj) * k2_blk_bytes(T);
+                uint8_t *rec = blk + t * K2_DATE;
                 memcpy(rec, r4 + 32 * bj, 64);
                 memcpy(rec + 64, r4 + W + 32 * bj, 64);
                 memcpy(rec + 128, r8 + 32 * bj, 64);
                 memcpy(rec + 192, r8 + W + 32 * bj, 64);
-                memcpy(rec + 256, rs + 16 * bj, 16);
+                memcpy(blk + (size_t)T * K2_DATE + t * 16, rs + 16 * bj, 16);
             }
         }
     }
@@ -238,7 +239,7 @@ int main(int argc, char **argv) {
     e.b04 = xmalloc(e.P * 2 * e.T);
     e.b08 = xmalloc(e.P * 2 * e.T);
     e.scl = xmalloc(e.P / 4 * e.T);
-    e.blk = xmalloc(e.P / G * (size_t)e.T * K2_REC);
+    e.blk = xmalloc(e.P / G * k2_blk_bytes(e.T));
     e.comp = xmalloc(e.P * 4);
     const int M = e.W / 3;
     e.agg = xmalloc((size_t)M * M * 4);
@@ -300,9 +301,9 @@ int main(int argc, char **argv) {
         if (!e.fused)
             ok &= !memcmp(ref4, e.b04, e.P * 2 * e.T) && !memcmp(ref8, e.b08, e.P * 2 * e.T) &&
                   !memcmp(refs, e.scl, e.P / 4 * e.T);
-        uint8_t *rb = xmalloc(e.P / G * (size_t)e.T * K2_REC);
+        uint8_t *rb = xmalloc(e.P / G * k2_blk_bytes(e.T));
         lay_raw_to_blocked(ref4, ref8, refs, e.P, e.P / 4, e.T, e.W, e.W, rb, e.threads);
-        ok &= !memcmp(rb, e.blk, e.P / G * (size_t)e.T * K2_REC);
+        ok &= !memcmp(rb, e.blk, e.P / G * k2_blk_bytes(e.T));
         float *q = (float *)read_file(rd, "k2_q.f32", &sn);
         for (size_t i = 0; i < e.P; i++) {
             int qn = q[i] != q[i], cn = e.comp[i] != e.comp[i];

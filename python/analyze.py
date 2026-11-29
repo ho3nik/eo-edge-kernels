@@ -31,6 +31,8 @@ def load(paths):
     recs = []
     for p in paths:
         for f in sorted(glob.glob(os.path.join(p, "**", "runs.jsonl"), recursive=True)):
+            if "superseded" in f.split(os.sep):
+                continue
             for line in open(f):
                 line = line.strip()
                 if not line:
@@ -278,8 +280,8 @@ def analyze_cluster(c, out, figs):
     ladder = {}
     for kern, var in (("k2", "net_i16"), ("fused", "fused_i16")):
         for th in nts:
-            t = {l: kt(kern, var, l, th) for l in ("pow2", "pow2pf", "pad", "pf", "blk")}
-            if not all(t.values()):
+            t = {l: kt(kern, var, l, th) for l in ("pow2", "pow2pf", "pad", "pf", "blk", "blkpf")}
+            if not all(t[l] for l in ("pow2", "pow2pf", "pad", "pf", "blk")):
                 continue
             px = c.kmeta[(kern, var, "blk", "real", "real", th, "hi")]["pixels"]
             bpp = c.kmeta[(kern, var, "blk", "real", "real", th, "hi")]["bytes_per_px"]
@@ -287,19 +289,20 @@ def analyze_cluster(c, out, figs):
                      "prefetch pad→pf": ratio_ci(t["pad"], t["pf"]),
                      "residual pf→blk": ratio_ci(t["pf"], t["blk"]),
                      "order check pow2→pow2pf": ratio_ci(t["pow2"], t["pow2pf"]),
-                     "total pow2→blk": ratio_ci(t["pow2"], t["blk"])}
-            mpx = {l: px / np.median(np.concatenate(v)) / 1e6 for l, v in t.items()}
+                     "total pow2→blk": ratio_ci(t["pow2"], t["blk"]),
+                     "blk→blk+pf": ratio_ci(t["blk"], t["blkpf"]) if t["blkpf"] else None}
+            mpx = {l: px / np.median(np.concatenate(v)) / 1e6 for l, v in t.items() if v}
             ladder[(var, th)] = (mpx, steps, t, px)
             read = med(c.ceil.get(("read", th, "hi"), {}))
             frac = (mpx["blk"] * 1e6 * bpp / 1e9 / read) if read else None
-            rows.append([var, thr_name.get(th, th)] + [f"{mpx[l]:.0f}" for l in ("pow2", "pow2pf", "pad", "pf", "blk")] +
-                        [fmt_ci(steps[s]) for s in ("aliasing pow2→pad", "prefetch pad→pf", "residual pf→blk", "total pow2→blk")] +
+            rows.append([var, thr_name.get(th, th)] + [f"{mpx[l]:.0f}" if l in mpx else "–" for l in ("pow2", "pow2pf", "pad", "pf", "blk", "blkpf")] +
+                        [fmt_ci(steps[s]) for s in ("aliasing pow2→pad", "prefetch pad→pf", "residual pf→blk", "total pow2→blk", "blk→blk+pf")] +
                         [f"{frac:.2f}" if frac else "–"])
     if rows:
         T.append("### RQ2: cost in the kernel (layout ladder)\n\nMpx/s per layout; step ratios are speedups (time before / time after) "
                  "with bootstrap 95% CIs. Last column: blocked compulsory traffic as a share of STREAM read at the same thread count.\n\n"
-                 "| variant | threads | pow2 | pow2+pf | pad | pad+pf | blk | aliasing step | prefetch step | residual step | total | blk / STREAM |\n"
-                 "|---|---|---|---|---|---|---|---|---|---|---|---|\n" +
+                 "| variant | threads | pow2 | pow2+pf | pad | pad+pf | blk | blk+pf | aliasing step | prefetch step | residual step | total pow2→blk | blk→blk+pf | blk / STREAM |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n" +
                  "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
         fig_ladder(c, ladder, figs)
 
@@ -318,7 +321,7 @@ def analyze_cluster(c, out, figs):
     for (var, th), (mpx, steps, t, px) in ladder.items():
         C = inc.get((var, th))
         for s, ci in steps.items():
-            if s.startswith("total") or s.startswith("order"):
+            if s.startswith("total") or s.startswith("order") or s.startswith("blk→"):
                 continue
             start = {"aliasing pow2→pad": "pow2", "prefetch pad→pf": "pad", "residual pf→blk": "pf"}[s]
             judged = rq5 or (C is not None and mpx[start] <= 0.8 * C)
@@ -429,6 +432,15 @@ def _plt():
     return plt
 
 
+def _log2_ticks(ax, ks):
+    """plain-number ticks at the measured k values on a log2 axis"""
+    from matplotlib.ticker import FixedLocator, NullLocator
+    ticks = [k for k in (1, 2, 4, 8, 16, 32, 64, 128) if min(ks) <= k <= max(ks) * 1.1] or list(ks)
+    ax.xaxis.set_major_locator(FixedLocator(ticks))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_xticklabels([str(t) for t in ticks])
+
+
 def fig_kstream(c, sweep, pfb, figs):
     plt = _plt()
     ths = sorted(sweep)
@@ -446,6 +458,7 @@ def fig_kstream(c, sweep, pfb, figs):
             if pf:
                 ax.plot([k for k, _ in pf], [m for _, m in pf], ls="none", color=C3, marker="D", ms=6, label="padded + prefetch")
         ax.set_xscale("log", base=2)
+        _log2_ticks(ax, [k for k, _ in pts] or [1, 141])
         ax.set_ylim(bottom=0)
         _style(ax, f"{c.name}: read bandwidth vs streams, {th} thread{'s' if th > 1 else ''}",
                "concurrent streams k (16-byte visits)", "GB/s")
@@ -459,8 +472,8 @@ def fig_kstream(c, sweep, pfb, figs):
 def fig_ladder(c, ladder, figs):
     plt = _plt()
     ths = sorted({th for _, th in ladder})
-    lays = ("pow2", "pow2pf", "pad", "pf", "blk")
-    names = ("pow2", "pow2+pf", "pad", "pad+pf", "blk")
+    lays = ("pow2", "pow2pf", "pad", "pf", "blk", "blkpf")
+    names = ("pow2", "pow2+pf", "pad", "pad+pf", "blk", "blk+pf")
     fig, axes = plt.subplots(1, len(ths), figsize=(5.2 * len(ths), 3.6), squeeze=False)
     for ax, th in zip(axes[0], ths):
         x = np.arange(len(lays))
@@ -470,6 +483,9 @@ def fig_ladder(c, ladder, figs):
             mpx, steps, t, px = ladder[(var, th)]
             ys, lo, hi = [], [], []
             for l in lays:
+                if not t.get(l):
+                    ys.append(0); lo.append(0); hi.append(0)
+                    continue
                 b = boot_stat(t[l])
                 ys.append(px / np.median(np.concatenate(t[l])) / 1e6)
                 lo.append(ys[-1] - px / np.percentile(b, 97.5) / 1e6)
@@ -621,6 +637,7 @@ def fig_knee(name, rows, figs):
     ax.annotate("12-way L1D", (12, ax.get_ylim()[1]), textcoords="offset points", xytext=(3, -12), fontsize=8, color=INK2)
     ax.axhline(1, color=GRID, lw=1)
     ax.set_xscale("log", base=2)
+    _log2_ticks(ax, ks_)
     _style(ax, f"{name}: aliasing gap vs streams (1 thread, 16-byte visits)", "concurrent streams k",
            "padded / power-of-two bandwidth")
     ax.legend(frameon=False, fontsize=8, labelcolor=INK)

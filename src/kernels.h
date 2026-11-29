@@ -39,9 +39,13 @@ int k2_median_range(const char *variant, const k2_stack *s, size_t g0, size_t g1
 /* Raw B04/B08/SCL for the fused kernels.
  *   date-major: b04/b08 planes `pitch` elements apart, SCL planes `spitch`
  *     bytes apart; a group is 64 pixels of one row
- *   blocked (blk != NULL): 2 x 32-pixel blocks, block-major; per block and
- *     date one 272-byte record = B04[2][32] u16, B08[2][32] u16, SCL[16] u8 */
-#define K2_REC 272
+ *   blocked (blk != NULL): 2 x 32-pixel blocks, block-major. A block holds,
+ *     for each date t, B04[2][32] u16 then B08[2][32] u16 (256 B at t*256),
+ *     then the T dates' SCL bytes (16 each, at T*256 + 16t), padded to a
+ *     multiple of 64 B: one contiguous stream, 4.25 B per pixel-date, every
+ *     band row 64-byte aligned */
+#define K2_DATE 256
+static inline size_t k2_blk_bytes(int T) { return ((size_t)T * 272 + 63) / 64 * 64; }
 typedef struct {
     const uint16_t *b04, *b08;
     const uint8_t *scl;

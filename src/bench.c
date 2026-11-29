@@ -13,9 +13,9 @@
  *   k3      Gi*                   naive sep sepfused sat64; --k3 30m|10m, --radius
  *   xpose   cost of one re-layout pass: --variant f32 | i16 | raw (to blocked)
  *   sysinfo print the static system description and exit
- * Layouts (--layout, k2/fused/unfused): pow2 pow2pf pad pf blk copyin
- *   pf = pad + software prefetch --pf groups ahead (default 4); pow2pf =
- *   pow2 + the same prefetch (the order check on the layout ladder)
+ * Layouts (--layout, k2/fused/unfused): pow2 pow2pf pad pf blk blkpf copyin
+ *   pf = pad + software prefetch --pf groups ahead (default 4); pow2pf and
+ *   blkpf add the same prefetch to pow2 and blk
  * K2 inputs: --order real|shufQ|shuffled|sorted (valid values permuted among
  *   a Q% subset of each pixel's valid positions, mask fixed); --mask real|synth:F (smooth
  *   random-field masks with valid fraction F, values gap-filled in time)
@@ -507,13 +507,14 @@ int main(int argc, char **argv) {
             st.x = x;
             st.tstride = s.P + pad;
             st.pf = !strcmp(lay, "pf") ? o.pf : 0;
-        } else if (!strcmp(lay, "blk")) {
+        } else if (!strcmp(lay, "blk") || !strcmp(lay, "blkpf")) {
             void *x = xmalloc(s.P * es * s.T);
             lay_to_blocked(dm, s.P, x, s.T, s.P, es, 1);
             free(dm);
             st.x = x;
             st.tstride = G;
             st.gstride = (size_t)G * s.T;
+            st.pf = !strcmp(lay, "blkpf") ? o.pf : 0;
         } else { fprintf(stderr, "unknown --layout %s\n", lay); return 2; }
         c.st = st;
         npx = s.P;
@@ -555,13 +556,14 @@ int main(int argc, char **argv) {
             r.pitch = s.P + padw;
             r.spitch = s.P / 4 + pads;
             r.pf = !strcmp(lay, "pf") ? o.pf : 0;
-        } else if (!strcmp(lay, "blk")) {
-            uint8_t *blk = xmalloc(s.P / G * (size_t)s.T * K2_REC);
+        } else if (!strcmp(lay, "blk") || !strcmp(lay, "blkpf")) {
+            uint8_t *blk = xmalloc(s.P / G * k2_blk_bytes(s.T));
             lay_raw_to_blocked(s.b04, s.b08, s.scl, s.P, s.P / 4, s.T, s.H, s.W, blk, 1);
             r.blk = blk;
+            r.pf = !strcmp(lay, "blkpf") ? o.pf : 0;
         } else if (!strcmp(lay, "pow2pf")) {
             r.pf = o.pf;
-        } else if (strcmp(lay, "pow2")) { fprintf(stderr, "fused layouts: pow2 pow2pf pad pf blk\n"); return 2; }
+        } else if (strcmp(lay, "pow2")) { fprintf(stderr, "fused layouts: pow2 pow2pf pad pf blk blkpf\n"); return 2; }
         c.raw = r;
         npx = s.P;
         c.out = xmalloc(npx * 4);
@@ -602,7 +604,7 @@ int main(int argc, char **argv) {
         c.s = &s;
         npx = s.P;
         if (!strcmp(o.variant, "raw")) {
-            c.dst = xmalloc(s.P / G * (size_t)s.T * K2_REC);
+            c.dst = xmalloc(s.P / G * k2_blk_bytes(s.T));
             bpp = 2 * s.T * 4.25;
         } else {
             c.esize = !strcmp(o.variant, "i16") ? 2 : 4;
@@ -618,7 +620,7 @@ int main(int argc, char **argv) {
     if (o.incore_kb > 0) {
         if (strcmp(o.kernel, "k2") && strcmp(o.kernel, "fused")) { fprintf(stderr, "--incore: k2 or fused\n"); return 2; }
         int fz = !strcmp(o.kernel, "fused");
-        size_t gbytes = fz ? (size_t)s.T * K2_REC : (size_t)s.T * G * (is16 ? 2 : 4);
+        size_t gbytes = fz ? k2_blk_bytes(s.T) : (size_t)s.T * G * (is16 ? 2 : 4);
         size_t ng = s.P / G;
         c.pool_groups = (int)(o.incore_kb * 1024 / (double)gbytes);
         if (fz) c.pool_groups &= ~1;          /* fused pools are 2 x 32 blocks laid out as rows of 64 */

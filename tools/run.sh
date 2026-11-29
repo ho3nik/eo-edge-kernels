@@ -238,7 +238,7 @@ idle() {         # idle SECONDS: an idle-power window in the log
     "$LABEL" "$BOOT" "${CUR_KHZ:-0}" "$t0" "$t1" >> "$OUT/runs.jsonl"
 }
 
-LAYOUTS="pow2 pow2pf pad pf blk"
+LAYOUTS="pow2 pow2pf pad pf blk blkpf"
 ORDERS="real shuf25 shuf50 shuf75 shuffled sorted"
 LADDER="qs_wirth qs_branchy qs_branchless net_scalar net_f32"
 

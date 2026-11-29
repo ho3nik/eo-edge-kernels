@@ -227,10 +227,10 @@ typedef struct {
 static inline fops fused_ops(const k2_raw *r, size_t g, int t) {
     fops o;
     if (r->blk) {
-        const uint8_t *rec = r->blk + (g * (size_t)r->T + (size_t)t) * K2_REC;
-        o.b4 = (const uint16_t *)rec;
-        o.b8 = (const uint16_t *)(rec + 128);
-        o.s = rec + 256;
+        const uint8_t *blk = r->blk + g * k2_blk_bytes(r->T);
+        o.b4 = (const uint16_t *)(blk + (size_t)t * K2_DATE);
+        o.b8 = (const uint16_t *)(blk + (size_t)t * K2_DATE + 128);
+        o.s = blk + (size_t)r->T * K2_DATE + (size_t)t * 16;
     } else {
         const size_t gw = (size_t)r->W / G, i = g / gw, c = g % gw;
         o.b4 = r->b04 + (size_t)t * r->pitch + i * r->W + c * G;
@@ -251,24 +251,28 @@ static inline float *fused_out(const k2_raw *r, size_t g, int sub, float *out) {
 }
 
 /* validity multipliers m[t][l] = 1.0f or NaN for one group */
+/* the same 32-iteration loop for both layouts, so the compiler vectorizes
+ * them alike: in a blocked record both rows share one 16-byte SCL row, which
+ * is duplicated into a 32-byte row first */
+static inline void mask64(const uint16_t *restrict b4, const uint16_t *restrict b8,
+                          const uint8_t *restrict s, float *restrict mt) {
+    for (int l2 = 0; l2 < 32; l2++) {
+        int sok = scl_ok(s[l2]);
+        mt[2 * l2] = (sok & (b4[2 * l2] != 0) & (b8[2 * l2] != 0)) ? 1.0f : NAN;
+        mt[2 * l2 + 1] = (sok & (b4[2 * l2 + 1] != 0) & (b8[2 * l2 + 1] != 0)) ? 1.0f : NAN;
+    }
+}
+
 static inline void fused_masks(const k2_raw *r, size_t g, float m[][G]) {
+    uint8_t s2[32];
     for (int t = 0; t < NET_T; t++) {
         fops o = fused_ops(r, g, t);
-        float *mt = m[t];
-        if (r->blk) {            /* lanes 0..31 row 0, 32..63 row 1, same SCL bytes */
-            for (int l2 = 0; l2 < 16; l2++) {
-                int sok = scl_ok(o.s[l2]);
-                for (int q = 0; q < 4; q++) {
-                    int l = (q >> 1) * 32 + 2 * l2 + (q & 1);
-                    mt[l] = (sok & (o.b4[l] != 0) & (o.b8[l] != 0)) ? 1.0f : NAN;
-                }
-            }
+        if (r->blk) {
+            memcpy(s2, o.s, 16);
+            memcpy(s2 + 16, o.s, 16);
+            mask64(o.b4, o.b8, s2, m[t]);
         } else {
-            for (int l2 = 0; l2 < 32; l2++) {
-                int sok = scl_ok(o.s[l2]);
-                mt[2 * l2] = (sok & (o.b4[2 * l2] != 0) & (o.b8[2 * l2] != 0)) ? 1.0f : NAN;
-                mt[2 * l2 + 1] = (sok & (o.b4[2 * l2 + 1] != 0) & (o.b8[2 * l2 + 1] != 0)) ? 1.0f : NAN;
-            }
+            mask64(o.b4, o.b8, o.s, m[t]);
         }
     }
 }
@@ -285,26 +289,41 @@ static inline vf32 ndvi_vec(const uint16_t *b4, const uint16_t *b8, const float 
 }
 
 static inline void fused_prefetch(const k2_raw *r, size_t g) {
+    if (r->blk) {
+        const uint8_t *blk = r->blk + g * k2_blk_bytes(r->T);
+        for (size_t q = 0; q < k2_blk_bytes(r->T); q += 64) PF(blk + q);
+        return;
+    }
     for (int t = 0; t < r->T; t++) {
         fops o = fused_ops(r, g, t);
-        if (r->blk) {
-            for (int q = 0; q < K2_REC; q += 64) PF((const uint8_t *)o.b4 + q);
-        } else {
-            PF(o.b4); PF(o.b4 + 32); PF(o.b8); PF(o.b8 + 32); PF(o.s);
-        }
+        PF(o.b4); PF(o.b4 + 32); PF(o.b8); PF(o.b8 + 32); PF(o.s);
+    }
+}
+
+/* per group: the T dates' operand pointers, computed once */
+typedef struct {
+    const uint16_t *b4[NET_T], *b8[NET_T];
+} fptrs;
+
+static inline void fused_ptrs(const k2_raw *r, size_t g, fptrs *p) {
+    for (int t = 0; t < NET_T; t++) {
+        fops o = fused_ops(r, g, t);
+        p->b4[t] = o.b4;
+        p->b8[t] = o.b8;
     }
 }
 
 static inline void fused_group_f32(const k2_raw *r, size_t g, float *out, int has_off) {
     float m[NET_T][G];
+    fptrs p;
     const vf32 inf = vf32_set1(INFF);
     fused_masks(r, g, m);
+    fused_ptrs(r, g, &p);
     for (int sub = 0; sub < G; sub += VF32_LANES) {
         vf32 w[NET_T];
         vk32 kv = vk32_zero();
         for (int t = 0; t < NET_T; t++) {
-            fops o = fused_ops(r, g, t);
-            vf32 v = vf32_nan_to_inf(ndvi_vec(o.b4 + sub, o.b8 + sub, m[t] + sub, (float)r->off[t], has_off));
+            vf32 v = vf32_nan_to_inf(ndvi_vec(p.b4[t] + sub, p.b8[t] + sub, m[t] + sub, (float)r->off[t], has_off));
             kv = vk32_count_lt(kv, v, inf);
             w[t] = v;
         }
@@ -319,16 +338,18 @@ static inline void fused_group_i16(const k2_raw *r, size_t g, float *out, int ha
     const vi16 sent = vi16_set1(SENT16);
     const vf32 four = vf32_set1(4.0f), q = vf32_set1(10000.0f);
     const int H2 = VF32_LANES;
+    fptrs p;
     fused_masks(r, g, m);
+    fused_ptrs(r, g, &p);
     for (int sub = 0; sub < G; sub += VI16_LANES) {
         vi16 w[NET_T];
         vk16 kv = vk16_zero();
         for (int t = 0; t < NET_T; t++) {
-            fops o = fused_ops(r, g, t);
+            const uint16_t *b4 = p.b4[t], *b8 = p.b8[t];
             const float off = (float)r->off[t];
             /* invalid -> NaN -> +inf -> clamp 4.0 -> 40000 -> saturates to 32767 */
-            vf32 a = vf32_min(vf32_nan_to_inf(ndvi_vec(o.b4 + sub, o.b8 + sub, m[t] + sub, off, has_off)), four);
-            vf32 b = vf32_min(vf32_nan_to_inf(ndvi_vec(o.b4 + sub + H2, o.b8 + sub + H2, m[t] + sub + H2, off, has_off)), four);
+            vf32 a = vf32_min(vf32_nan_to_inf(ndvi_vec(b4 + sub, b8 + sub, m[t] + sub, off, has_off)), four);
+            vf32 b = vf32_min(vf32_nan_to_inf(ndvi_vec(b4 + sub + H2, b8 + sub + H2, m[t] + sub + H2, off, has_off)), four);
             vi16 v = vi16_from_f32x2(vf32_mul(a, q), vf32_mul(b, q));
             kv = vk16_count_lt(kv, v, sent);
             w[t] = v;

@@ -153,6 +153,7 @@ The kernels follow its definitions. Known differences:
 - **pad:** date-major, pitch P + 37 lines.
 - **pad+pf:** pad with software prefetch (PRFM). The distance is tuned once per platform-cluster, and the k-stream benchmark uses the same distance for its matching ceiling.
 - **pow2+pf:** an order check on the ladder.
+- **blk+pf:** blocked with the same software prefetch. Added after the dev-host dry run, where blocked was slower than pad+pf; reported, not a verdict.
 - **blk:** date-blocked, [P/64][T][64], one contiguous stream.
 - Optional, tier 2: **copyin**, which strip-mines each 256-pixel strip of all dates into an L1 buffer, the g = 1 KB case.
 
