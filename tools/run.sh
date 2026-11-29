@@ -320,20 +320,23 @@ kstream_list() {  # kstream_list THREADS [EVENTS]: tier-1 k-stream points
   echo "CEIL --tests kstream --k 1,47,141 --g 16 --pads 0,37 --pfd $PFB $k"
   echo "CEIL --tests kstream --k 47,141 --g 64,128 --pads 0,37 --pfd 0,$PFB $k"
 }
+# The pad factorial's pads in lines. 1 and 65 spread cache sets but keep TLB sets aligned
+# for k <= 64 (65 = 64 + 1 also moves pages); 8 and 32 leave 8 and 2 groups of planes;
+# 37 spreads both. The one-page pad keeps every plane at the same page offset and moves
+# whole pages: 64 lines at 4 KB pages, 256 at 16 KB pages (DESIGN §2d Rule 1, v6.2).
+PADSET="0,1,8,32,37,64,65"
+[ "$PAGE" != 16384 ] || PADSET="$PADSET,256"
 phys_list() {    # phys_list [EVENTS]: the physical-layout factor (DESIGN §2c). The same virtual
   # layout with pages first-touched in order and in random order (frames scatter).
   ev=""; [ -z "${1:-}" ] || ev="--events $1"
   # both touch orders in one list, so replicate interleaves their processes
   for t in seq shuffle; do
-    echo "CEIL --tests kstream --k 1,16,24,32,47,64,141 --g 16 --pads 0,1,8,32,37,64,65 --pfd 0 --touch $t --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+    echo "CEIL --tests kstream --k 1,16,24,32,47,64,141 --g 16 --pads $PADSET --pfd 0 --touch $t --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
   done
 }
-pads_list() {    # pads_list [EVENTS]: the pad factorial at 1 thread, g = 16 B. Pads in lines:
-  # 1 and 65 spread cache sets but not TLB sets (65 = 64 + 1); 64 spreads TLB sets but
-  # keeps every plane at the same page offset (so L1 sets alias at any page size);
-  # 8 and 32 alias L1 sets in groups of 8 and 2 planes; 37 spreads both.
+pads_list() {    # pads_list [EVENTS]: the pad factorial at 1 thread, g = 16 B (pads: PADSET above)
   ev=""; [ -z "${1:-}" ] || ev="--events $1"
-  echo "CEIL --tests kstream --k 1,8,16,24,32,47,64,96,141 --g 16 --pads 0,1,8,32,37,64,65 --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+  echo "CEIL --tests kstream --k 1,8,16,24,32,47,64,96,141 --g 16 --pads $PADSET --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
 }
 stream_list() {  # stream_list THREADS: STREAM read and 16-byte read (the k = 1 reference)
   echo "CEIL --tests read,read16 --threads $1 --cpus $CPUS --reps 5 --min-seconds $KMIN"

@@ -226,6 +226,34 @@ PAD2048_P = {16: 1.0, 24: 1.5, 32: 2.0, 47: 3.0, 64: 3.0, 141: 5.0}
 PAD2048_F = {16: 0.0, 24: 0.0, 32: 0.0, 47: 0.0, 64: 0.5, 141: 1.0}
 
 
+def phys16_cluster(name):
+    """§2d Rule 1 at 16 KB pages, shaped like the committed pi5-a76 predictions with
+    random frames at k = 47: pow2 misses 4.0 per line in the L1D and 3.83 in the L2;
+    pad 64 (a quarter page) clears the L2 but not the L1D; the one-page pad (256)
+    clears neither. Bandwidth follows the L2: f_1 = f_64 = 1, f_256 = 0. Ordered
+    touch adds a physical factor of 1.5, which every pad removes."""
+    out, Ps, Ph = [], 1.8, 1.5
+    for b in ("b1", "b2", "b3"):
+        for touch in ("seq", "shuffle"):
+            for p in range(8):
+                for k in (1, 47):
+                    P = 1.0 if k == 1 else Ps * (Ph if touch == "seq" else 1.0)
+                    for pad in (0, 1, 37, 64, 256):
+                        bw = 4.0 / P if pad == 0 else 4.0 / Ps if (pad == 256 and k == 47) else 4.0
+                        r = kstream(name, b, "phys", F_HI, 1, k, 16, pad, 0, bw, 16384, pid=f"{b}-{touch}-{p}")
+                        r["result"].update({"touch": touch, "phys_contig": 0.9 if touch == "seq" else 0.0})
+                        out.append(r)
+            for p in range(3):
+                for pad in (0, 37):
+                    lines, kb = 1e9 * 2 / 64, 1e9 * 2 / 1024
+                    pmu = {"l1d_cache_refill": (4.0 if pad == 0 else 1.0) * lines,
+                           "l2d_cache_refill": (3.83 if pad == 0 else 1.0) * lines, "dtlb_walk": 0.0625 * kb}
+                    r = kstream(name, b, "phys", F_HI, 1, 47, 16, pad, 0, 1.0, 16384, pmu=pmu)
+                    r["result"]["touch"] = touch
+                    out.append(r)
+    return out
+
+
 def pad2048_cluster(name):
     """§2d Rule 2 on the dev host: f_2048 = 0 (L2 sets) at k = 24-47, 0.5 (mixed)
     at 64, 1 (LLC or DRAM side) at 141"""
@@ -236,6 +264,9 @@ def pad2048_cluster(name):
                 b0 = 4.0 / P
                 for pad, bw in ((0, b0), (37, 4.0), (2048, b0 + PAD2048_F[k] * (4.0 - b0))):
                     out.append(kstream(name, b, "pad2048", F_HI, 1, k, 16, pad, 0, bw, 4096, pid=f"{b}-{p}"))
+                if k in (47, 64, 141):          # §2b at 2 MB pages: pad 64 recovers (L1D excluded); none at k = 32
+                    for pad, bw in ((0, b0), (37, 4.0), (64, 4.0)):
+                        out.append(kstream(name, b, "pads", F_HI, 1, k, 16, pad, 0, bw, 4096, pid=f"{b}-pads-{p}"))
     return out
 
 
@@ -264,6 +295,7 @@ def main():
     recs += cluster_runs("rk-a55", rk55=True, page=4096, k1_speedup=1.5)
     recs += cluster_runs("bad-x86", k1_over_read=0.8, page=4096)
     recs += phys_cluster("rk-a76-phys")
+    recs += phys16_cluster("pi5-a76-16k")
     recs += pad2048_cluster("vm-x86-thpalways")
     tmp = tempfile.mkdtemp()
     os.makedirs(os.path.join(tmp, "r"))
@@ -333,8 +365,14 @@ def main():
     check(ph, "§2d Rule 1 TLB-set effect", "k=47, 1 thread", "absent")
     check(ph, "§2d Rule 1 larger factor", "k=47, 1 thread", "physical")
     check(ph, "§2d Rule 1 TLB-set effect", "k=64, 1 thread", "present (")
-    check(ph, "§2d Rule 1 virtual L1D-set effect", "k=64, 1 thread", "absent")
-    check(ph, "§2d Rule 1 virtual L1D-set effect", "k=141, 1 thread", "present")
+    check(ph, "§2d Rule 1 page-offset L1D-set effect", "k=64, 1 thread", "absent")
+    check(ph, "§2d Rule 1 page-offset L1D-set effect", "k=141, 1 thread", "present")
+    check(ph, "§2d Rule 1 page-offset L2 set conflicts (L2D clause)", "k=141, 1 thread", "not shown")
+    p16 = "pi5-a76-16k"                  # 16 KB pages: the L2 conflict that random frames keep (v6.2 fix)
+    check(p16, "§2d Rule 1 physical effect (q = P_s / P_o)", "k=47, 1 thread", "present")
+    check(p16, "§2d Rule 1 TLB-set effect", "k=47, 1 thread", "absent (f_1 exceeds f_256)")
+    check(p16, "§2d Rule 1 page-offset L1D-set effect", "k=47, 1 thread", "present")
+    check(p16, "§2d Rule 1 page-offset L2 set conflicts (L2D clause)", "k=47, 1 thread", "present")
     check(ph, "§2d Rule 1 TLB-set effect", "k=141, 1 thread", "absent")
     check(ph, "§2d Rule 2 physical structure (counters, ordered / shuffled refills)", "k=47, 1 thread", "L2 sets")
     check(ph, "§2d Rule 2 physical structure (counters, ordered / shuffled refills)", "k=141, 1 thread", "L3 sets")
@@ -344,6 +382,7 @@ def main():
     x = "vm-x86-thpalways"
     check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=16, 1 thread", "not evaluated")
     check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=47, 1 thread", "L2 sets")
+    check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=32, 1 thread", "bits 6-16 (L1D not excluded: no §2b pad-64 data)")
     check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=64, 1 thread", "mixed")
     check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=141, 1 thread", "LLC or DRAM side")
     check("pi5-a76-energy", "Energy per scene above idle (board sensor; e2e)", "libdeflate separate",
