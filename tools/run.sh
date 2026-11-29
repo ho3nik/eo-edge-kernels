@@ -561,6 +561,7 @@ for CL in $CLIST; do
   fi
 
   [ -n "$PWRPID" ] && kill "$PWRPID" 2>/dev/null
+  rm -f "$L"                                 # the scratch command list
   printf '%s' "$NOTES" > "$OUT/notes.txt"
   echo "== $LABEL done: $(wc -l < "$OUT/runs.jsonl" 2>/dev/null || echo 0) runs" >&2
   IFS='

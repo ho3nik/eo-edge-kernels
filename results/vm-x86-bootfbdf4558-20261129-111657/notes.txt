@@ -1,0 +1,3 @@
+THP: never
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+correctness check passed: 52/52

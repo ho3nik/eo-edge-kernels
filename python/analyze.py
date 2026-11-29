@@ -52,12 +52,13 @@ def core_of(name):
 
 # ------------------------------------------------------------------ loading
 def load(paths):
-    recs = []
+    recs, seen = [], set()
     for p in paths:
         files = [p] if os.path.isfile(p) else sorted(glob.glob(os.path.join(p, "**", "runs.jsonl"), recursive=True))
         for f in files:
-            if "superseded" in f.split(os.sep):
-                continue
+            if "superseded" in f.split(os.sep) or os.path.realpath(f) in seen:
+                continue                          # a campaign named twice is read once
+            seen.add(os.path.realpath(f))
             for line in open(f):
                 line = line.strip()
                 if not line:

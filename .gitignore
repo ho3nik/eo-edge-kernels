@@ -5,7 +5,8 @@ data/w*/refs/
 data/w*/cog/
 data/w*/k3/
 build/
-results/
+results/analysis/
+results/**/.list
 __pycache__/
 *.pyc
 src/kstream_gen.h

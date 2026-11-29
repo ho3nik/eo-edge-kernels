@@ -1,0 +1,87 @@
+src/k1_ndvi.c:60:29: optimized: loop vectorized using 32 byte vectors
+src/k1_ndvi.c:60:29: optimized:  loop versioned for vectorization because of possible aliasing
+src/k1_ndvi.c:143:22: optimized: loop vectorized using 32 byte vectors
+src/k1_ndvi.c:143:22: optimized: loop vectorized using 16 byte vectors
+src/k1_ndvi.c:143:22: optimized: loop vectorized using 32 byte vectors
+src/k1_ndvi.c:143:22: optimized: loop vectorized using 16 byte vectors
+src/k1_ndvi.c:96:33: optimized: loop vectorized using 32 byte vectors
+src/k1_ndvi.c:96:33: optimized:  loop versioned for vectorization because of possible aliasing
+src/k1_ndvi.c:107:33: optimized: loop vectorized using 32 byte vectors
+src/k1_ndvi.c:107:33: optimized:  loop versioned for vectorization because of possible aliasing
+src/k1_ndvi.c:159:12: optimized: basic block part vectorized using 32 byte vectors
+src/k1_ndvi.c:159:12: optimized: basic block part vectorized using 32 byte vectors
+src/k1_ndvi.c:172:12: optimized: basic block part vectorized using 32 byte vectors
+src/k1_ndvi.c:172:12: optimized: basic block part vectorized using 32 byte vectors
+src/par.h:192:17: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:309:23: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:309:23: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:309:23: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:309:23: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:312:18: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:402:23: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:402:23: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:409:12: optimized: basic block part vectorized using 32 byte vectors
+src/k2_median.c:402:23: optimized: loop vectorized using 32 byte vectors
+src/k2_median.c:402:23: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:168:24: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:168:24: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:246:31: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:246:31: optimized:  loop versioned for vectorization because of possible aliasing
+src/k3_gistar.c:246:31: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:158:45: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:158:45: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:157:44: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:157:44: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:150:31: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:150:31: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:107:36: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:107:36: optimized: loop vectorized using 16 byte vectors
+src/par.h:192:17: optimized: basic block part vectorized using 32 byte vectors
+src/k3_gistar.c:208:35: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:208:35: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:203:35: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:203:35: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:193:31: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:193:31: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:68:23: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:64:23: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:281:30: optimized: loop vectorized using 32 byte vectors
+src/k3_gistar.c:281:30: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:287:14: optimized: basic block part vectorized using 32 byte vectors
+src/k3_gistar.c:287:14: optimized: basic block part vectorized using 32 byte vectors
+src/k3_gistar.c:287:14: optimized: basic block part vectorized using 32 byte vectors
+src/k3_gistar.c:287:14: optimized: basic block part vectorized using 32 byte vectors
+src/par.h:192:17: optimized: basic block part vectorized using 32 byte vectors
+src/layout.c:28:13: optimized: basic block part vectorized using 32 byte vectors
+src/layout.c:28:13: optimized: basic block part vectorized using 32 byte vectors
+src/layout.c:44:13: optimized: basic block part vectorized using 32 byte vectors
+src/layout.c:82:13: optimized: basic block part vectorized using 32 byte vectors
+src/layout.c:82:13: optimized: basic block part vectorized using 32 byte vectors
+src/layout.c:82:13: optimized: basic block part vectorized using 32 byte vectors

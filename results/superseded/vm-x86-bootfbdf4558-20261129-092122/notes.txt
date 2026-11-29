@@ -1,0 +1,2 @@
+THP: never
+power: no board sensor; use the external USB-C meter log (align by epoch time)

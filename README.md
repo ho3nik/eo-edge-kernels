@@ -9,13 +9,14 @@ One growing season is 47 scenes. The median reads all 47 for every pixel. Stored
 The study separates the possible causes on a microbenchmark, then measures what each one costs the real kernel:
 - **cache-set aliasing**: same-offset lines compete for the same cache sets;
 - **TLB-set aliasing**: planes 2 MiB apart share their low page-number bits, so their translations compete for the same set of a set-associative TLB;
+- **physical set conflicts**: when Linux hands out physically contiguous frames, the power-of-two spacing survives into physical addresses and the planes collide in physically indexed caches;
 - **prefetch coverage**, fixed by software prefetch;
 - **TLB capacity pressure**;
 - **a residual** at compulsory traffic.
 
-Padding each plane fixes both set effects at once, so a pad factorial separates them: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A second factor changes only the physical layout: the same pages first-touched in random order, which scatters the physical frames behind unchanged virtual addresses. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
+Padding each plane fixes all three set effects at once, so two factors separate them. A pad factorial: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A touch-order factor: the same pages first-touched in random order, which scatters the physical frames behind unchanged virtual addresses. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
 
-On the x86 development host the result was unexpected: the power-of-two penalty (3× at 47 streams) is physical. Linux hands out physically contiguous memory, so the virtual power-of-two spacing survives into physical addresses; scattering the frames removes most of the penalty. See `REPORT.md`.
+On the x86 development host the power-of-two penalty (3× at 47 streams) is mostly physical: scattering the frames removes it, and with 2 MB pages a pad that moves only address bits above 17 recovers none of it, which places the conflict in the L2 sets. A smaller virtual L1D-set effect appears only at 141 streams, and the model's predicted TLB-set effect does not appear. See `REPORT.md`.
 
 `DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far. `docs/predictions/` has the model's predictions.
 
@@ -79,6 +80,7 @@ Copy the repository, including `build/` and `data/w1024`, to the board, for exam
 sudo sh tools/run.sh --only tune      # day 1: prefetch distance per cluster (stored for later runs)
 sudo sh tools/run.sh                  # tier 1, every cluster of this board (runs the correctness check first)
 sudo sh tools/run.sh --tier 2         # tier 1 + tier 2
+sudo sh tools/run.sh --thp always --only kstream,pads   # one boot: the 2 MB-page test
 ```
 
 The runner:

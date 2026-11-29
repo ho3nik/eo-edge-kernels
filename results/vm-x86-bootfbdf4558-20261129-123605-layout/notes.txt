@@ -1,0 +1,1 @@
+ordered-touch layout statistics: 4 extra processes of the pads configurations (k 16-141, pads 0 and 37) with the layout-recording binary; section pads
