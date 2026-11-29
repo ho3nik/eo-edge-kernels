@@ -242,7 +242,7 @@ static int encode(const char *pmudir, const char *spec, uint64_t cfg[3]) {
         char *eq = strchr(tok, '=');
         uint64_t val = 1;
         if (eq) { *eq = 0; val = strtoull(eq + 1, NULL, 0); }
-        char path[PATH_MAX], fmt[128];
+        char path[PATH_MAX + 128], fmt[128];
         snprintf(path, sizeof path, "%s/format/%s", pmudir, tok);
         if (read_line(path, fmt, sizeof fmt)) return -1;
         int which = !strncmp(fmt, "config2", 7) ? 2 : !strncmp(fmt, "config1", 7) ? 1 : 0;
@@ -276,7 +276,7 @@ int eok_pmu_open(eok_pmu *p, const char *list, int cpu) {
         double scale = 1.0;
         char *slash = strchr(tok, '/');
         if (slash) {                                         /* uncore pmu/event */
-            char pmudir[PATH_MAX], path[PATH_MAX], spec[256], mask[64];
+            char pmudir[PATH_MAX], path[PATH_MAX + 128], spec[256], mask[64];
             *slash = 0;
             snprintf(pmudir, sizeof pmudir, "/sys/bus/event_source/devices/%s", tok);
             snprintf(path, sizeof path, "%s/type", pmudir);
@@ -302,7 +302,7 @@ int eok_pmu_open(eok_pmu *p, const char *list, int cpu) {
             if (!strncmp(tok, "raw:", 4)) {
                 a.type = PERF_TYPE_RAW;
                 if (have_core) {
-                    char path[PATH_MAX];
+                    char path[PATH_MAX + 128];
                     snprintf(path, sizeof path, "%s/type", core);
                     long t = read_long(path);
                     if (t >= 0) a.type = (uint32_t)t;
@@ -310,7 +310,7 @@ int eok_pmu_open(eok_pmu *p, const char *list, int cpu) {
                 a.config = strtoull(tok + 4, NULL, 0);
                 ok = 1;
             } else {
-                char path[PATH_MAX], spec[256];
+                char path[PATH_MAX + 128], spec[256];
                 snprintf(path, sizeof path, "%s/events/%s", core, tok);
                 uint64_t cfg[3];
                 if (have_core && !read_line(path, spec, sizeof spec) && !encode(core, spec, cfg)) {

@@ -80,6 +80,7 @@ static inline void eok_parallel_for(size_t n, int nt, size_t grain,
     size_t units = (n + grain - 1) / grain;
     if ((size_t)nt > units) nt = (int)units;
     size_t base = units / (size_t)nt, extra = units % (size_t)nt, u = 0;
+    jobs[0] = (eok_job){fn, ctx, 0, 0, 0};
     for (int t = 0; t < nt; t++) {
         size_t cnt = base + ((size_t)t < extra ? 1 : 0);
         size_t lo = u * grain, hi = (u + cnt) * grain;
@@ -100,9 +101,10 @@ static inline void eok_team(int nt, eok_range_fn fn, void *ctx) {
     if (nt > EOK_MAX_THREADS) nt = EOK_MAX_THREADS;
     pthread_t th[EOK_MAX_THREADS];
     eok_job jobs[EOK_MAX_THREADS];
-    for (int t = 0; t < nt; t++) {
+    jobs[0] = (eok_job){fn, ctx, 0, 1, 0};
+    for (int t = 1; t < nt; t++) {
         jobs[t] = (eok_job){fn, ctx, (size_t)t, (size_t)t + 1, t};
-        if (t > 0) pthread_create(&th[t], NULL, eok_trampoline, &jobs[t]);
+        pthread_create(&th[t], NULL, eok_trampoline, &jobs[t]);
     }
     eok_trampoline(&jobs[0]);
     for (int t = 1; t < nt; t++) pthread_join(th[t], NULL);

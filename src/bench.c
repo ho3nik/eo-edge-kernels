@@ -6,8 +6,8 @@
  *
  * Kernels (--kernel) and variants (--variant)
  *   k1      full tile             auto simd_div simd_rcp i16
- *   k2      NDVI stack median     qs_branchy qs_branchless net_scalar net_f32
- *                                 (float stack); net_i16 net_f32_i16 (int16)
+ *   k2      NDVI stack median     qs_wirth qs_branchy qs_branchless net_scalar
+ *                                 net_f32 (float stack); net_i16 net_f32_i16 (int16)
  *   fused   raw stack -> median   fused_f32 fused_i16
  *   unfused K1 int16 into a stack, then net_i16 (both timed, one number)
  *   k3      Gi*                   naive sep sepfused sat64; --k3 30m|10m, --radius
@@ -15,8 +15,8 @@
  *   sysinfo print the static system description and exit
  * Layouts (--layout, k2/fused/unfused): pow2 pad pf blk copyin
  *   pf = pad + software prefetch --pf groups ahead (default 4)
- * K2 inputs: --order real|shuffled|sorted (valid values permuted among the
- *   valid positions of each pixel, mask fixed); --mask real|synth:F (smooth
+ * K2 inputs: --order real|shufQ|shuffled|sorted (valid values permuted among
+ *   a Q% subset of each pixel's valid positions, mask fixed); --mask real|synth:F (smooth
  *   random-field masks with valid fraction F, values gap-filled in time)
  * In-core ceilings: --incore KB runs the variant on a pool of distinct
  *   blocked groups of that size per thread, repeatedly, inside each thread.
@@ -219,13 +219,20 @@ static int16_t *ndvi_i16(const dataset *s) {
 }
 
 /* RQ3 inputs: permute (or sort) the valid values among each pixel's valid
- * positions; the mask is unchanged. Works on a date-major float stack. */
+ * positions; the mask is unchanged. "shufQ" permutes the values at a random
+ * Q% subset of the valid positions (shuf100 = "shuffled"). Works on a
+ * date-major float stack. */
 static void reorder(float *x, const dataset *s, const char *order) {
     if (!strcmp(order, "real")) return;
-    int sorted = !strcmp(order, "sorted");
-    if (!sorted && strcmp(order, "shuffled")) { fprintf(stderr, "unknown --order %s\n", order); exit(2); }
-    float v[256];
-    int pos[256];
+    int sorted = !strcmp(order, "sorted"), q = 100;
+    if (!sorted) {
+        if (!strcmp(order, "shuffled")) q = 100;
+        else if (!strncmp(order, "shuf", 4)) q = atoi(order + 4);
+        else { fprintf(stderr, "unknown --order %s\n", order); exit(2); }
+        if (q < 1 || q > 100) { fprintf(stderr, "--order shufQ: Q in 1..100\n"); exit(2); }
+    }
+    float v[256], u[256];
+    int pos[256], sel[256];
     for (size_t p = 0; p < s->P; p++) {
         int k = 0;
         for (int t = 0; t < s->T; t++) {
@@ -240,11 +247,19 @@ static void reorder(float *x, const dataset *s, const char *order) {
                 v[j + 1] = a;
             }
         } else {
-            uint64_t st = 0x9E3779B97F4A7C15ULL ^ ((uint64_t)p * 0xD1B54A32D192ED03ULL);
-            for (int i = k - 1; i > 0; i--) {                   /* Fisher-Yates */
-                int j = (int)(xs64(&st) % (uint64_t)(i + 1));
-                float a = v[i]; v[i] = v[j]; v[j] = a;
+            uint64_t st = 0x9E3779B97F4A7C15ULL ^ ((uint64_t)(p + 1) * 0xD1B54A32D192ED03ULL);
+            for (int i = 0; i < k; i++) sel[i] = i;
+            int m = (k * q + 50) / 100;                          /* subset size */
+            for (int i = 0; i < m; i++) {                        /* random m-subset */
+                int j = i + (int)(xs64(&st) % (uint64_t)(k - i));
+                int t = sel[i]; sel[i] = sel[j]; sel[j] = t;
             }
+            for (int i = 0; i < m; i++) u[i] = v[sel[i]];
+            for (int i = m - 1; i > 0; i--) {                    /* permute within it */
+                int j = (int)(xs64(&st) % (uint64_t)(i + 1));
+                float a = u[i]; u[i] = u[j]; u[j] = a;
+            }
+            for (int i = 0; i < m; i++) v[sel[i]] = u[i];
         }
         for (int i = 0; i < k; i++) x[(size_t)pos[i] * s->P + p] = v[i];
     }
@@ -642,6 +657,17 @@ int main(int argc, char **argv) {
         snprintf(lay, sizeof lay, "incore");
     }
 
+    /* RQ3 work regressors: comparisons and swaps per pixel (untimed) */
+    double cmp_px = -1, swp_px = -1;
+    if ((!strcmp(o.variant, "qs_branchy") || !strcmp(o.variant, "qs_branchless")) && !is16 &&
+        !strcmp(o.kernel, "k2")) {
+        long nc, ns;
+        k2s_qs_count(!strcmp(o.variant, "qs_branchy"), (const float *)c.st.x, c.st.tstride, c.st.gstride,
+                     c.st.T, 0, c.st.P / G, &nc, &ns);
+        cmp_px = (double)nc / (double)c.st.P;
+        swp_px = (double)ns / (double)c.st.P;
+    }
+
     /* correctness first (the check run is not timed) */
     checkres chk = {0, 0, 0, 0, 0, 0, 1, "none"};
     if (o.check && ref) {
@@ -686,6 +712,7 @@ int main(int argc, char **argv) {
            "\"maxerr\":%.3g,\"maxulp_or_share\":%.6g}",
            chk.rule, chk.ok ? "true" : "false", chk.valid, chk.nan_mismatch, chk.bad, chk.maxerr, chk.maxulp);
     if (dis >= 0) printf(",\"synth_disagreement\":%.5f", dis);
+    if (cmp_px >= 0) printf(",\"cmp_per_px\":%.4f,\"swaps_per_px\":%.4f", cmp_px, swp_px);
     printf(",\"pmu_calls\":%ld,\"pmu\":", tm.calls * tm.nruns);
     eok_pmu_json(stdout, &tm.pmu);
     printf(",\"sys\":");

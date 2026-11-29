@@ -1,6 +1,13 @@
-# make            build bench, ceilings, libeok.so with $(CC)
-# make CC=clang   another compiler (outputs go to build/<compiler>/)
-# make T=47       median network size = number of scenes in the stack
+# make               native build with $(CC): build/<compiler>/{bench,ceilings,e2e}
+# make CC=clang      another compiler
+# make cross         static aarch64 binaries for the boards:
+#                    build/a76 (Raspberry Pi 5, RK3588S big cores)
+#                    build/a55 (RK3588S little cores), build/a57 (Jetson Nano)
+# make check-asm     disassembly checks for the scalar RQ3 variants
+# make T=47          median network size = number of scenes in the stack
+#
+# Every build uses -ffp-contract=off: an FMA would round NDVI*1e4 once instead
+# of twice and break the exact int16 match with the NumPy reference.
 CC ?= cc
 T ?= 47
 ARCH := $(shell uname -m)
@@ -9,37 +16,70 @@ ifneq (,$(filter $(ARCH),aarch64 arm64))
 else
   TUNE ?= -march=native
 endif
-CFLAGS ?= -O3 $(TUNE) -Wall -Wextra
+OPT ?= -O3
+WARN := -Wall -Wextra
+FP := -ffp-contract=off -D_GNU_SOURCE
+NOVEC := -fno-tree-vectorize -fno-tree-slp-vectorize
+CROSS ?= aarch64-linux-gnu-gcc
+
 CCNAME := $(notdir $(firstword $(CC)))
 CCVER := $(shell $(CC) --version 2>/dev/null | head -1 | tr -d '"()' | cut -c1-60)
 OUT := build/$(CCNAME)
-DEFS := -DEOK_CC='"$(CCVER)"'
-SRC := src/k1_ndvi.c src/k2_median.c src/k3_gistar.c
-HDR := src/kernels.h src/simd.h src/par.h src/network.h
 
-all: $(OUT)/bench $(OUT)/ceilings $(OUT)/libeok.so
+KSRC := src/k1_ndvi.c src/k2_median.c src/k3_gistar.c src/layout.c
+HDR := src/kernels.h src/simd.h src/par.h src/network.h src/sysinfo.h
+LIBDEFLATE := third_party/libdeflate
+ZLIB := third_party/zlib
+CROSS_AR ?= aarch64-linux-gnu-ar
+
+all: $(OUT)/bench $(OUT)/ceilings $(OUT)/e2e
 
 src/network.h: tools/gen_network.py
 	python3 tools/gen_network.py --T $(T) --name NET > $@
 
-$(OUT)/bench: src/bench.c $(SRC) $(HDR) | $(OUT)
-	$(CC) $(CFLAGS) $(DEFS) -o $@ src/bench.c $(SRC) -lpthread -lm
+# --- one rule set per target directory -------------------------------------
+# $(1) = output dir, $(2) = compiler, $(3) = tuning flags, $(4) = extra link
+# flags, $(5) = archiver
+define BUILD
+$(1)/bench: src/bench.c src/sysinfo.c src/k2_scalar.c $(KSRC) $(HDR) | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) $(NOVEC) -c src/k2_scalar.c -o $(1)/k2_scalar.o
+	$(2) $(OPT) $(3) $(WARN) $(FP) -DEOK_CC='"$(shell $(2) --version 2>/dev/null | head -1 | tr -d '"()' | cut -c1-60)"' \
+	    -o $$@ src/bench.c src/sysinfo.c $(KSRC) $(1)/k2_scalar.o $(4) -lpthread -lm
 
-$(OUT)/ceilings: src/ceilings.c src/simd.h src/par.h | $(OUT)
-	$(CC) $(CFLAGS) $(DEFS) -o $@ src/ceilings.c -lpthread -lm
+$(1)/ceilings: src/ceilings.c src/sysinfo.c src/simd.h src/par.h src/sysinfo.h | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) -o $$@ src/ceilings.c src/sysinfo.c $(4) -lpthread -lm
 
-$(OUT)/libeok.so: $(SRC) $(HDR) | $(OUT)
-	$(CC) $(CFLAGS) -fPIC -shared -o $@ $(SRC) -lpthread -lm
+$(1)/libdeflate.a $(1)/libz.a: tools/build_thirdparty.sh | $(1)
+	sh tools/build_thirdparty.sh "$(2)" "$(OPT) $(3) $(FP)" $(1) $(5)
+
+$(1)/e2e: src/e2e.c src/sysinfo.c $(KSRC) $(HDR) $(1)/libdeflate.a $(1)/libz.a | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) -I$(LIBDEFLATE) -I$(ZLIB) -o $$@ src/e2e.c src/sysinfo.c $(KSRC) \
+	    $(1)/libdeflate.a $(1)/libz.a $(4) -lpthread -lm
+
+$(1):
+	mkdir -p $(1)
+endef
+
+$(eval $(call BUILD,$(OUT),$(CC),$(TUNE),,ar))
+$(eval $(call BUILD,build/a76,$(CROSS),-mcpu=cortex-a76,-static,$(CROSS_AR)))
+$(eval $(call BUILD,build/a55,$(CROSS),-mcpu=cortex-a55,-static,$(CROSS_AR)))
+$(eval $(call BUILD,build/a57,$(CROSS),-mcpu=cortex-a57,-static,$(CROSS_AR)))
+
+cross: build/a76/bench build/a76/ceilings build/a76/e2e \
+       build/a55/bench build/a55/ceilings build/a55/e2e \
+       build/a57/bench build/a57/ceilings build/a57/e2e
 
 # which loops the compiler vectorized (kept with the results)
-$(OUT)/vectorize.txt: $(SRC) $(HDR) | $(OUT)
-	-$(CC) $(CFLAGS) -fopt-info-vec-optimized -c $(SRC) -o /dev/null 2> $@ || \
-	 $(CC) $(CFLAGS) -Rpass=loop-vectorize -c src/k1_ndvi.c -o /dev/null 2> $@
+$(OUT)/vectorize.txt: $(KSRC) $(HDR) | $(OUT)
+	-$(CC) $(OPT) $(TUNE) $(FP) -fopt-info-vec-optimized -c $(KSRC) 2> $@ || \
+	 $(CC) $(OPT) $(TUNE) $(FP) -Rpass=loop-vectorize -c $(KSRC) 2> $@
+	rm -f *.o
 
-$(OUT):
-	mkdir -p $@
+check-asm: build/a76/bench $(OUT)/bench
+	sh tools/check_asm.sh build/a76/k2_scalar.o aarch64-linux-gnu-objdump
+	sh tools/check_asm.sh $(OUT)/k2_scalar.o objdump
 
 clean:
-	rm -rf build
+	rm -rf build *.o
 
-.PHONY: all clean
+.PHONY: all cross clean check-asm

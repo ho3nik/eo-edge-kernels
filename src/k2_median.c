@@ -38,12 +38,13 @@
 #define G 64
 #define PF(a) __builtin_prefetch((const void *)(a), 0, 3)
 
-typedef void (*k2_gfn)(const void *base, size_t ts, int T, float *out);
+typedef void (*k2_gfn)(const void *base, size_t ts, int T, size_t gid, float *out);
 
 /* scalar group kernels (k2_scalar.c) */
-void k2s_qs_branchy(const void *b, size_t ts, int T, float *out);
-void k2s_qs_branchless(const void *b, size_t ts, int T, float *out);
-void k2s_net_scalar(const void *b, size_t ts, int T, float *out);
+void k2s_qs_wirth(const void *b, size_t ts, int T, size_t gid, float *out);
+void k2s_qs_branchy(const void *b, size_t ts, int T, size_t gid, float *out);
+void k2s_qs_branchless(const void *b, size_t ts, int T, size_t gid, float *out);
+void k2s_net_scalar(const void *b, size_t ts, int T, size_t gid, float *out);
 
 /* ------------------------------------------------------------------------ */
 /* SIMD network group kernels                                                */
@@ -79,10 +80,10 @@ static inline void select_i16(vi16 *w, vk16 kv, float *out) {
                       : NAN;
 }
 
-static void g_net_f32(const void *bv, size_t ts, int T, float *out) {
+static void g_net_f32(const void *bv, size_t ts, int T, size_t gid, float *out) {
     const float *b = (const float *)bv;
     const vf32 inf = vf32_set1(INFF);
-    (void)T;
+    (void)T; (void)gid;
     for (int sub = 0; sub < G; sub += VF32_LANES) {
         vf32 w[NET_T];
         vk32 kv = vk32_zero();
@@ -96,10 +97,10 @@ static void g_net_f32(const void *bv, size_t ts, int T, float *out) {
     }
 }
 
-static void g_net_i16(const void *bv, size_t ts, int T, float *out) {
+static void g_net_i16(const void *bv, size_t ts, int T, size_t gid, float *out) {
     const int16_t *b = (const int16_t *)bv;
     const vi16 sent = vi16_set1(SENT16);
-    (void)T;
+    (void)T; (void)gid;
     for (int sub = 0; sub < G; sub += VI16_LANES) {
         vi16 w[NET_T];
         vk16 kv = vk16_zero();
@@ -113,10 +114,10 @@ static void g_net_i16(const void *bv, size_t ts, int T, float *out) {
     }
 }
 
-static void g_net_f32_i16(const void *bv, size_t ts, int T, float *out) {
+static void g_net_f32_i16(const void *bv, size_t ts, int T, size_t gid, float *out) {
     const int16_t *b = (const int16_t *)bv;
     const vf32 sent = vf32_set1(32767.0f);
-    (void)T;
+    (void)T; (void)gid;
     for (int sub = 0; sub < G; sub += VF32_LANES) {
         vf32 w[NET_T];
         vk32 kv = vk32_zero();
@@ -132,6 +133,7 @@ static void g_net_f32_i16(const void *bv, size_t ts, int T, float *out) {
 
 static k2_gfn pick(const char *v, int type) {
     if (type == K2_F32) {
+        if (!strcmp(v, "qs_wirth")) return k2s_qs_wirth;
         if (!strcmp(v, "qs_branchy")) return k2s_qs_branchy;
         if (!strcmp(v, "qs_branchless")) return k2s_qs_branchless;
         if (!strcmp(v, "net_scalar")) return k2s_net_scalar;
@@ -164,13 +166,13 @@ static void run_groups(const k2_stack *s, k2_gfn fn, size_t g0, size_t g1, float
         for (; g + 4 <= g1; g += 4) {
             for (int t = 0; t < s->T; t++)
                 memcpy(buf + (size_t)t * S * es, x + (g * G + (size_t)t * s->tstride) * es, S * es);
-            for (int q = 0; q < 4; q++) fn(buf + (size_t)q * G * es, S, s->T, out + (g + q) * G);
+            for (int q = 0; q < 4; q++) fn(buf + (size_t)q * G * es, S, s->T, g + q, out + (g + q) * G);
         }
         free(buf);
     }
     for (; g < g1; g++) {
         if (s->pf && g + (size_t)s->pf < ng) prefetch_group(s, g + (size_t)s->pf, es);
-        fn(x + g * s->gstride * es, s->tstride, s->T, out + g * G);
+        fn(x + g * s->gstride * es, s->tstride, s->T, g, out + g * G);
     }
 }
 

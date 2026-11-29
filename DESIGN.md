@@ -1,4 +1,4 @@
-# Design (v3): forty-seven streams
+# Design (v5, approved): forty-seven streams
 
 *Why a satellite season-median kernel misses the memory roofline on edge ARM SoCs, and which fix recovers it.*
 
@@ -28,6 +28,8 @@ Two contrasts carry the attribution:
 
 **Three predictions.**
 1. **Pi5-A76 and RK-A76: aliasing.** With 47–141 power-of-two-pitched streams and 16-byte visits, cache-set aliasing is the largest mechanism on the Pi 5 with its default 16 KB pages.
+   - "Largest" means its ratio's CI lies above the CIs of the prefetch ratio and the residual ratio BW(1) / BW(pad+pf). TLB pressure has no bandwidth ratio in RQ1, so it is ranked only through the kernel ladder.
+   - On RK-A76 (4 KB pages), the L2 holds 128 same-offset lines. So L2 aliasing should appear only at k = 141, and the aliasing ratio at k = 47 should be smaller than on the Pi 5.
    - The other mechanisms each get their own test: prefetch coverage/MLP, TLB pressure, and a residual at compulsory traffic consistent with DRAM-side conflicts.
    - In the kernel, the ladder recovers the date-major penalty. Where the blocked kernel is memory-bound, it reaches ≥ 0.85× the STREAM-read ceiling in pixel units.
 2. **RK-A55 and Nano-A57: in-core.** The int16 network on the padded layout is in-core-bound.
@@ -42,10 +44,14 @@ Two contrasts carry the attribution:
 |---|---|
 | A76 L2 (512 KB, 8-way) | 128 with 4 KB pages, 32 with 16 KB pages |
 | A55 L2 (128 KB, 4-way) | 32 |
-| A55 L1D (32 KB, 4-way) | 8 |
+| A55 L1D (32 KB, 4-way) | 8, or 4 if bit 12 comes from the virtual address |
 | A57 L1D (32 KB, 2-way) | 8 |
 | A76 L1D | 4 if it takes index bits 12–13 from the virtual address, at both page sizes; otherwise 16 with 4 KB pages |
 
+- **Pre-registered knees.** Refills per data line should jump once k exceeds a level's capacity in this table. Bandwidth should drop only where the level serving the refetches cannot keep up.
+  - A short pow2 sweep tests this: k ∈ {2, 4, 8, 12, 16, 24, 32, 64, 96}, g = 16 B, 1 thread, cache counter group, on all clusters and at both Pi 5 page sizes.
+  - The A76 L1D knee (k ≈ 4 or ≈ 16) settles whether that cache indexes with virtual-address bits.
+  - The result is a predicted-vs-measured knee plot per cluster and page size.
 - With 16-byte visits, a 64-byte line is touched 4 times and must survive 46 other loads (140 in the fused kernel) between touches.
 - With fewer coexisting lines than streams, a line can be refetched up to 4 times.
 - On the dev host (x86, one thread, 47 streams × 8 MiB), padding the pitch by 37 lines raised 16-byte-visit bandwidth from about 2 to about 12 GB/s. That is the reviewer's measurement; the report uses its own.
@@ -71,8 +77,8 @@ The kernels follow its definitions. Known differences:
 
 **Definitions.**
 - A cutoff is **met** when the whole bootstrap 95% CI of the ratio lies beyond it. "**Supported**", "**refuted**" and "**inconclusive**" follow from that.
-- Two ratios **differ** when their 95% CIs do not overlap.
-- **Bootstrap** is hierarchical: resample boots, then runs within boots.
+- Two ratios **differ** when their 95% CIs do not overlap. A ratio is **unchanged** when its CI lies inside [0.8, 1.25]. One ratio **exceeds** another when its CI lies wholly above the other's.
+- **Bootstrap** is hierarchical: resample boots, then runs within boots. With 3 boots there are few distinct boot resamples, so per-boot ratios are reported next to every CI.
 - A verdict is "**not applicable**" when its RQ5 precondition fails, and "**not tested**" when no configuration qualifies. Either way the measured ratio is reported against the roofline prediction min(C, M)_a / min(C, M)_b.
 - Every verdict names its platform-cluster and thread count (1 or all). Pinned runs on the RK3588S keep the other cluster idle at a fixed frequency, because L3 is shared.
 
@@ -80,12 +86,12 @@ The kernels follow its definitions. Known differences:
 
 | # | Question | Decision rule |
 |---|---|---|
-| RQ1 | **Mechanisms, on the k-stream microbenchmark.** Read bandwidth with k streams (k ∈ {1, 2, 4, 8, 16, 24, 32, 47, 64, 96, 141}), visit size g (16, 64 B; 128 B at k = 141), pitch (pow2 as in the kernel, including per-thread offsets; or padded by 37 lines), software prefetch (off/on), 1 and all threads, and page size (Pi 5 only). Counters: L1D, L2D and LLC refills and write-backs, DTLB refills and walks. Refill counters are calibrated on STREAM read per core first. | Decided per (cluster, k ∈ {47, 141}, threads):<br>• **Aliasing:** BW(pad) / BW(pow2) ≥ 1.25 and L1D or L2D refills per data line ≥ 1.5× padded: supported; < 1.1 refuted. Pi 5 page-size clause, on L2D refills: the pow2/pad refill ratio under 16 KB pages exceeds that under 4 KB pages.<br>• **Prefetch coverage/MLP:** BW(pad+pf) / BW(pad) ≥ 1.15 supported; < 1.05 refuted.<br>• **TLB pressure:** DTLB refills per KB at k vs k = 1 ≥ 4×, unchanged by padding or prefetch, falling with 16 KB pages on the Pi 5: present. < 2×: absent.<br>• **Residual at compulsory traffic, consistent with DRAM-side conflicts:** BW(pad+pf) / BW(1) ≤ 0.85 with LLC traffic per data line ≤ 1.15× the STREAM calibration ratio: supported; ≥ 0.95 refuted. It must grow from 1 to all threads, and the Pi5-A76 and RK-A76 ratios are compared.<br>• The **knee**, the first k with BW(pad) ≤ 0.9 × BW(1), is reported. |
-| RQ2 | **Cost in the kernel.** int16 network and fused int16 on pow2 → pad → pad+pf → blk, plus pow2+pf as an order check. | Each step ratio is reported with its CI, as a decomposition of date-major time into aliasing, prefetch/MLP, TLB/DRAM residual and in-core time (one figure per cluster). A step is judged only where RQ5 classes its starting layout memory-, cache- or mixed-bound; otherwise it is not applicable. **Thesis 1 kernel clause:** where RQ5 classes blk memory-bound, blk ≥ 0.85 × M_STREAM is supported and < 0.7 refuted. **Thesis 2:** on A55/A57, int16 network blk vs pad ≤ 1.1× supported, ≥ 1.25× refuted. |
-| RQ3 | **Ladder: branches → algorithm → SIMD** (same blocked float32 stack, 1 thread). Variants: Wirth (reported baseline); quickselect with branches; the same quickselect with conditional selects; scalar network; SIMD network. Both quickselects use one Lomuto partition and one order-independent pivot (median of 3 at hashed positions), so they differ only in branch vs select. Inputs: real order, valid values shuffled in 25/50/75/100% of valid positions (mask fixed), and sorted (a work bound). | (a) Select ≥ 1.3× faster than branch on real order (refuted < 1.1×). (b) Branch variant ≥ 10% faster on real than fully shuffled (refuted < 3%), counted only if instructions per pixel differ ≤ 3%. (c) Misprediction stall share on real order ≥ 30% (refuted < 15%), fully shuffled as the bound. The share is p × mispredicts / cycles. p is fitted from cycles ≈ a·instructions + c·swaps + p·mispredicts over the six inputs, leaving three residual degrees of freedom to check the model, and cross-checked against a branch-penalty microbenchmark. Comparisons and swaps per pixel come from an instrumented, untimed run. A76 clusters decide; A55 and A57 are reported. |
+| RQ1 | **Mechanisms, on the k-stream microbenchmark.** Read bandwidth with k streams (k ∈ {1, 2, 4, 8, 16, 24, 32, 47, 64, 96, 141}), visit size g (16, 64 B; 128 B at k = 141), pitch (pow2 as in the kernel, including per-thread offsets; or padded by 37 lines), software prefetch (off/on), 1 and all threads, and page size (Pi 5 only). Counters: L1D, L2D and LLC refills and write-backs, DTLB refills and walks. Refill counters are calibrated on STREAM read per core first. | Decided per (cluster, k ∈ {47, 141}, threads) at g = 16 B. The 64 and 128 B points are reported only.<br>• **Aliasing:** BW(pad) / BW(pow2) ≥ 1.25 and L1D or L2D refills per data line ≥ 1.5× padded: supported; < 1.1 refuted. Pi 5 page-size clause, on L2D refills: the pow2/pad refill ratio under 16 KB pages exceeds that under 4 KB pages.<br>• **Prefetch coverage/MLP:** BW(pad+pf) / BW(pad) ≥ 1.15 supported; < 1.05 refuted.<br>• **TLB pressure:** DTLB refills per KB at k vs k = 1 ≥ 4×, unchanged by padding or prefetch, falling with 16 KB pages on the Pi 5: present. < 2×: absent.<br>• **Residual at compulsory traffic, consistent with DRAM-side conflicts:** BW(pad+pf) / BW(1) ≤ 0.85 with LLC traffic per data line ≤ 1.15× the STREAM calibration ratio: supported; ≥ 0.95 refuted. It must grow from 1 to all threads, and the Pi5-A76 and RK-A76 ratios are compared.<br>• The **knee**, the first k with BW(pad) ≤ 0.9 × BW(1), is reported. |
+| RQ2 | **Cost in the kernel.** int16 network and fused int16 on pow2 → pad → pad+pf → blk, plus pow2+pf as an order check. | Each step ratio is reported with its CI, as a decomposition of date-major time into aliasing, prefetch/MLP, TLB/DRAM residual and in-core time (one figure per cluster). A step is judged unless RQ5 classes its starting layout in-core-bound. If RQ5 is uninformative for it, the step is judged when the measured rate is ≤ 0.8 × C. **Thesis 1 kernel clause:** where RQ5 classes blk memory-bound, blk ≥ 0.85 × M_STREAM is supported and < 0.7 refuted. **Thesis 2:** on A55/A57, int16 network blk vs pad ≤ 1.1× supported, ≥ 1.25× refuted. |
+| RQ3 | **Ladder: branches → algorithm → SIMD** (same blocked float32 stack, 1 thread). Variants: Wirth (reported baseline); quickselect with branches; the same quickselect with conditional selects; scalar network; SIMD network. Both quickselects use one Lomuto partition and one order-independent pivot (median of 3 at hashed positions), so they differ only in branch vs select. Inputs: real order, valid values shuffled in 25/50/75/100% of valid positions (mask fixed), and sorted. | (a) Select ≥ 1.3× faster than branch on real order (refuted < 1.1×). (b) Branch variant ≥ 10% faster on real than fully shuffled (refuted < 3%), counted only if instructions per pixel differ ≤ 3%; it then tests predictability alone. (c) Misprediction stall share on real order ≥ 30% (refuted < 15%), fully shuffled as the bound. The share is p × mispredicts / cycles. Precondition: the hashed pivot makes the work equal across inputs (comparisons and swaps per pixel within 3%, from an instrumented, untimed run). p is then fitted from cycles ≈ K + p·mispredicts over the six inputs, leaving four residual degrees of freedom to check the model, and cross-checked against a branch-penalty microbenchmark. Sorted input is the most predictable input at equal work, which anchors the fit. A76 clusters decide; A55 and A57 are reported. |
 | RQ4a | **Fusion.** Fused int16 vs unfused (K1 writes an int16 stack, then the int16 network), both blocked. | Judged only where both are memory-bound: fused ≥ 1.25× faster (refuted < 1.1×). With a DRAM-side byte source, also ≥ 1.6× fewer DRAM bytes; elsewhere the bytes clause is not tested. Compulsory traffic: 4.25 vs 8.25 B per pixel-date, 1.94× (2.41× counting write-allocate). |
 | RQ4b | **Narrowing, bytes fixed.** int16 network vs a float32 network reading the same int16 stack and converting in registers. | In-core class if the int16 variant is in-core-bound: ≥ 1.5× supported, < 1.2× refuted. Memory class if the float32 variant is memory-bound: ≤ 1.15× expected. Otherwise mixed, reported. |
-| RQ5 | **Boundedness by DVFS.** | s = ln(t_lo / t_hi) / ln(f_hi / f_lo); σ = (s − s_m) / (s_c − s_m), with s_m from the matching memory ceiling (k-stream point at the same k, g, pitch, prefetch and threads) and s_c from the in-core ceiling at the same two frequencies.<br>• Informative only if s_c − s_m ≥ 0.4 (CI); otherwise uninformative.<br>• Memory-bound: σ CI inside [−∞, 0.25].<br>• In-core-bound: σ CI inside [0.75, ∞], unless L1D refills per pixel-date ≥ 1.5× compulsory lines, which makes it cache-bound (L2-served misses also scale with clock).<br>• Otherwise mixed.<br>• f_lo is the lowest available frequency ≥ f_hi / 2.5. If f_hi / f_lo < 1.4 the test is weak.<br>• The DRAM clock is logged at both frequencies (devfreq, `rockchip_ddr` cycles, Tegra EMC rate), so CPU-EMC coupling is visible. |
+| RQ5 | **Boundedness by DVFS.** | s = ln(t_lo / t_hi) / ln(f_hi / f_lo); σ = (s − s_m) / (s_c − s_m), with s_m from the matching memory ceiling (k-stream point at the same k, g, pitch, prefetch and threads) and s_c from the in-core ceiling at the same two frequencies.<br>• Informative only if s_c − s_m ≥ 0.4 (CI); otherwise uninformative.<br>• Memory-bound: σ CI inside [−∞, 0.25].<br>• In-core-bound: σ CI inside [0.75, ∞], unless L1D refills per pixel-date are ≥ 1.5× compulsory lines, scaled by the per-core STREAM refill calibration. That makes it cache-bound, since L2-served misses also scale with clock.<br>• Otherwise mixed.<br>• f_lo is the lowest available frequency ≥ f_hi / 2.5. If f_hi / f_lo < 1.4 the test is weak.<br>• The DRAM clock is logged at both frequencies (devfreq, `rockchip_ddr` cycles, Tegra EMC rate), so CPU-EMC coupling is visible. |
 | RQ6 | **Decode share, end to end** (Pi 5, all threads, warm page cache). | libdeflate inflate + predictor undo ≥ 3× the fused blocked int16 median: supported; ≤ 1.5× refuted. zlib is reported alongside. Cold-cache read time is reported, with the storage device named. |
 | K1 | **Is the vector divide the K1 bound?** | On A55/A57, reciprocal + Newton ≥ 1.3× faster than IEEE divide (refuted < 1.1×); on A76, ≤ 1.15×. The fused kernels use the IEEE vector divide (FDIV), 47 per pixel, which can set the fused in-core limit on A55/A57. |
 
@@ -179,7 +185,7 @@ Scalar variants are built with `-fno-tree-vectorize -fno-tree-slp-vectorize`. Th
 *Inputs for RQ3:*
 - real order;
 - shuffled in q = 25, 50, 75, 100% of valid positions: valid values permuted among a random q-subset of each pixel's valid positions, mask fixed;
-- sorted: valid values ascending, mask fixed. This bounds the work; it is not a control.
+- sorted: valid values ascending, mask fixed. With the hashed pivot the work is the same as for the other inputs, so sorted is the most predictable input at equal work.
 
 *Mask sweep* (spatially coherent synthetic masks: thresholded smooth random fields, adjacent disagreement matched to the real 0.32%):
 - valid fractions {0.1, 0.25, 0.5, 0.75, 0.95};
@@ -221,7 +227,7 @@ Time per stage, threads across dates. Warm runs decide RQ6; cold runs (`drop_cac
 - **In-core ceiling C:** pixels/s on a pool of distinct blocks sized to half of L2. Spills and selection overhead are included.
   - A pool, not one replayed block, so the branch predictor cannot memorize inputs.
   - A quickselect ceiling is accepted only if its mispredicts per pixel are within 10% of the DRAM-resident run.
-- **Memory ceiling M:** bandwidth / compulsory bytes per pixel. The bandwidth is the k-stream point matching the variant's (k, g, pitch, threads); the STREAM-read line is drawn too.
+- **Memory ceiling M:** bandwidth / compulsory bytes per pixel. The bandwidth is the k-stream point matching the variant's (k, g, pitch, prefetch, threads); the STREAM-read line is drawn too.
 - **Both bounds reported:** full overlap min(C, M) and no overlap 1/(1/C + 1/M). The in-order A55 overlaps poorly.
 - **Classification:** by RQ5, never by the plot.
 - **Byte convention:** no write-allocate, for roofs and kernels alike.
@@ -265,7 +271,7 @@ The k-stream loop keeps instructions per byte constant across k: one flat visit 
 - Events are resolved by name against the PMU that owns the pinned CPU.
 - They run in fixed groups that fit the six programmable counters, so nothing is multiplexed. Each group is a separate 3-run pass, budgeted in tier 1:
   - branch: cycles, instructions, branches, mispredicts;
-  - cache: cycles, L1D, L2D and LLC refills, L2D write-backs;
+  - cache: cycles, L1D, L2D and LLC refills, L2D and L3D write-backs;
   - TLB: cycles, L1D TLB refills, DTLB walks.
 - A branch-penalty microbenchmark (a branch on a loaded random bit vs a loaded constant) gives p per core for RQ3's cross-check.
 
@@ -300,21 +306,23 @@ The dev host has no Earth Engine credentials.
 ## 8. Scope, tiers and schedule (two weeks)
 
 **Tier 1 (decides verdicts), per platform-cluster:**
-- k-stream, about 50 points:
+- k-stream, about 70 points:
   - padded sweep over the 11 k values at g = 16 B;
-  - pow2 at k ∈ {1, 47, 141} × g ∈ {16, 64};
-  - pad+pf at k ∈ {47, 141} × g ∈ {16, 64};
-  - k = 141 at g = 128 B;
-  - all at 1 and all threads, plus the three counter groups.
+  - the full factorial {pow2, pad} × {prefetch off, on} at (k, g) ∈ {(47, 16), (47, 64), (141, 16), (141, 64), (141, 128)}. This gives every tier-1 kernel configuration, including the fused pad bracket and pow2+pf, a matching ceiling;
+  - all at 1 and all threads, plus the three counter groups;
+  - the pre-registered pow2 knee sweep (1 thread, cache group).
 - int16 network and fused int16 on pow2, pad, pad+pf, blk and pow2+pf × {1, all};
 - the RQ4a/b pairs;
 - in-core ceilings for these variants;
 - the RQ3 ladder (5 variants × 6 inputs, 1 thread) on the A76 clusters;
 - RQ5 at f_lo for all of the above;
-- the Pi 5 page-size pair;
+- the Pi 5 page-size pair. The 4 KB-page boot repeats:
+  - pow2, pad and pad+pf at k ∈ {47, 141}, g = 16 B, with the cache and TLB groups;
+  - the knee sweep;
+  - the int16-network ladder;
 - E2E on the Pi 5.
 
-Budget: about 40 min per boot per cluster, about 2 h with 3 boots.
+Budget: about 45 min per boot per cluster, about 2–2.5 h with 3 boots.
 
 **Day plan.**
 - **Day 1:** board checks:
@@ -349,6 +357,20 @@ Tier 2 starts only after tier 1 is complete.
 - **Roofline:** Williams et al. (CACM 2009); cache-aware roofline (Ilic et al., IEEE CAL 2014).
 - **Fusion and scheduling:** Halide (Ragan-Kelley et al., PLDI 2013).
 - **Domain:** Gi\* (Getis & Ord 1992; Ord & Getis 1995); Earth Engine (Gorelick et al. 2017); Sen2Cor (Main-Knorn et al. 2017); Cloud Score+ (Pasquarella et al. 2023).
+
+## Changes from v4 (reviewer approved v4; minor items applied)
+
+1. RQ3 p-fit is cycles ≈ K + p·mispredicts, with equal work as a precondition; sorted is an equal-work anchor.
+2. Tier-1 k-stream is a full {pow2, pad} × {prefetch off, on} factorial at the five (k, g) points, so every kernel configuration has a matching ceiling.
+3. RQ1 decided at g = 16 B.
+4. Ranking rule for "largest mechanism"; TLB ranked only through the ladder.
+5. RQ2 precondition: judge unless in-core-bound; if RQ5 is uninformative, judge when the rate is ≤ 0.8 × C.
+6. Cache-bound rule calibrated by the STREAM refill ratio.
+7. L3D write-backs added to the cache group; the 4 KB-page repeat list is named.
+8. "Unchanged" and "exceeds" defined; per-boot ratios reported.
+9. A55 VIPT caveat.
+10. Text fixes, plus the RK-A76 prediction at 4 KB pages.
+11. Pre-registered aliasing knees with a pow2 sweep (the reviewer's highest-leverage suggestion).
 
 ## Changes from v3 (for the reviewer)
 

@@ -11,6 +11,10 @@
  *           of every plane, as the kernels split pixels. The visit loop costs
  *           the same instructions per byte for every k (one flat loop with a
  *           conditional-select stream index), so k = 1 must match `read`.
+ *           --pfd D adds a software prefetch D bytes ahead in the same
+ *           stream, once per 64-byte line (the kernels' pad+pf ceiling).
+ *   branch  ns per branch on random vs constant loaded bits: the branch
+ *           misprediction penalty for the RQ3 cross-check
  * Throughput (independent dependency chains in registers):
  *   fma, minmax_f32, minmax_i16, add_f32, div_f32   vector, per lane
  *   minmax_scalar                                    scalar float min+max
@@ -35,9 +39,12 @@ typedef struct {
     long iters;
     /* kstream */
     const char *buf;
-    size_t S, pitch, g;
+    size_t S, pitch, g, pfd;
     int k, nt;
     long passes;
+    /* branch penalty */
+    const uint8_t *bits;
+    size_t nbits;
 } ctx_t;
 
 static int cmpd(const void *a, const void *b) {
@@ -98,17 +105,26 @@ static void triad_fn(size_t lo, size_t hi, int tid, void *p) {
         cur = base + i * pitch + off;                                     \
     }
 
+#define PFLINE(cur, off)                                                  \
+    if (pfd && ((off) & 63) == 0) __builtin_prefetch((cur) + pfd, 0, 3)
+
 static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
     (void)lo; (void)hi;
-    const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k;
+    const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k, pfd = c->pfd;
     const char *base = c->buf + (size_t)tid * span;
     const size_t nvis = k * (span / g);
     vf32 a0 = vf32_set1(0), a1 = a0, a2 = a0, a3 = a0;
     for (long rep = 0; rep < c->passes; rep++) {
         size_t i = 0, off = 0;
         const char *cur = base;
-        if (g == 16) {
+        if (pfd) {                         /* software prefetch: once per line per stream */
+            for (size_t v = 0; v < nvis; v++) {
+                PFLINE(cur, off);
+                for (size_t u = 0; u < g; u += 16) a0 = vf32_add(a0, vf32_load((const float *)(cur + u)));
+                VISIT_STEP
+            }
+        } else if (g == 16) {
             size_t v = 0;
             for (; v + 4 <= nvis; v += 4) {
                 a0 = vf32_add(a0, vf32_load((const float *)cur)); VISIT_STEP
@@ -223,6 +239,23 @@ static void div_fn(size_t lo, size_t hi, int tid, void *p) {
     c->sink[tid] += s;
 }
 
+/* ------------------------------------------------------ branch penalty */
+/* A branch on a loaded bit, each side with an empty asm so the compiler cannot
+ * turn it into a select. Random bits mispredict about half the time; constant
+ * bits never do. penalty = (t_random - t_constant) / (0.5 * n), checked with
+ * the mispredict counter when one is available. */
+static void branch_fn(size_t lo, size_t hi, int tid, void *p) {
+    ctx_t *c = (ctx_t *)p;
+    (void)lo; (void)hi;
+    long a = 0, b = 0;
+    for (long it = 0; it < c->iters; it++)
+        for (size_t i = 0; i < c->nbits; i++) {
+            if (c->bits[i]) { a++; __asm__ volatile(""); }
+            else { b += 3; __asm__ volatile(""); }
+        }
+    c->sink[tid] += (double)(a + b);
+}
+
 /* ------------------------------------------------------------- driver */
 typedef struct {
     double best, med;
@@ -263,8 +296,8 @@ static void emit(const char *test, int nt, const char *unit, double work, stat2 
 int main(int argc, char **argv) {
     int nt = 1, reps = 10, cpus[EOK_MAX_THREADS], ncpu = 0;
     double mb = 256, kmb = 512, min_s = 0.5;
-    const char *tests = "read,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,kstream";
-    const char *klist = "1,47,141", *glist = "16,64", *pitches = "pow2,pad", *events = "";
+    const char *tests = "read,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch,kstream";
+    const char *klist = "1,47,141", *glist = "16,64", *pitches = "pow2,pad", *events = "", *pflist = "0";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) nt = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--cpus") && i + 1 < argc) ncpu = eok_parse_cpus(argv[++i], cpus, EOK_MAX_THREADS);
@@ -277,9 +310,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--g") && i + 1 < argc) glist = argv[++i];
         else if (!strcmp(argv[i], "--pitch") && i + 1 < argc) pitches = argv[++i];
         else if (!strcmp(argv[i], "--events") && i + 1 < argc) events = argv[++i];
+        else if (!strcmp(argv[i], "--pfd") && i + 1 < argc) pflist = argv[++i];
         else {
             fprintf(stderr, "usage: %s [--threads N] [--cpus LIST] [--tests LIST] [--mb MiB] [--reps R]\n"
-                            "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--kmb MiB] [--events LIST]\n",
+                            "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--pfd BYTES,...] [--kmb MiB]\n"
+                            "          [--events LIST] [--min-seconds S]\n",
                     argv[0]);
             return 2;
         }
@@ -326,16 +361,52 @@ int main(int argc, char **argv) {
         emit(thr[q].name, nt, "Gop/s", (double)nt * c.iters * thr[q].per_iter, s, NULL);
     }
 
+    if (has(tests, "branch")) {
+        static uint8_t bits[1 << 14];                   /* 16 KB: L1-resident */
+        uint64_t st = 88172645463325252ULL;
+        double tt[2];
+        eok_pmu pm[2];
+        c.bits = bits;
+        c.nbits = sizeof bits;
+        for (int rnd = 0; rnd < 2; rnd++) {
+            for (size_t i = 0; i < sizeof bits; i++) {
+                st ^= st << 13; st ^= st >> 7; st ^= st << 17;
+                bits[i] = rnd ? (uint8_t)(st >> 63) : 1;
+            }
+            c.iters = 200;
+            double t0 = eok_now();
+            eok_team(nt, branch_fn, &c);
+            double dt = eok_now() - t0;
+            c.iters = (long)(c.iters * (min_s / (dt > 1e-4 ? dt : 1e-4))) + 1;
+            eok_pmu_open(&pm[rnd], events, ncpu ? cpus[0] : 0);
+            stat2 b = timeit(1, branch_fn, &c, 0, nt, 1, reps < 5 ? reps : 5, &pm[rnd]);
+            tt[rnd] = b.med / (double)(c.iters * (long)c.nbits);
+        }
+        char extra[1024];
+        int len = snprintf(extra, sizeof extra, ",\"ns_per_branch_const\":%.4f,\"ns_per_branch_random\":%.4f,"
+                           "\"penalty_ns_at_half\":%.4f,\"pmu_const\":", tt[0] * 1e9, tt[1] * 1e9,
+                           (tt[1] - tt[0]) / 0.5 * 1e9);
+        FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
+        if (mf) { eok_pmu_json(mf, &pm[0]); fputs(",\"pmu_random\":", mf); eok_pmu_json(mf, &pm[1]); fclose(mf); }
+        stat2 b = {tt[1], tt[1]};
+        emit("branch", nt, "Gbranch/s", 1.0, b, extra);
+        eok_pmu_close(&pm[0]);
+        eok_pmu_close(&pm[1]);
+    }
+
     if (has(tests, "kstream")) {
         int ks[64], nk = eok_parse_cpus(klist, ks, 64), gs[16], ng = eok_parse_cpus(glist, gs, 16);
+        int pfs[8], npf = eok_parse_cpus(pflist, pfs, 8);
         size_t bytes = (size_t)(kmb * 1024 * 1024);
         char *buf = malloc(bytes + (size_t)256 * 4096 + 4096);
         if (!buf) { fprintf(stderr, "alloc failed\n"); return 1; }
         for (size_t i = 0; i < bytes + (size_t)256 * 4096 + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
         for (int a = 0; a < nk; a++)
             for (int b = 0; b < ng; b++)
-                for (int pd = 0; pd < 2; pd++) {
+                for (int pd = 0; pd < 2; pd++)
+                for (int q = 0; q < npf; q++) {
                     if (!has(pitches, pd ? "pad" : "pow2")) continue;
+                    c.pfd = (size_t)pfs[q];
                     size_t k = (size_t)ks[a], S = 1;
                     while (S * 2 * k <= bytes) S *= 2;                  /* power-of-two plane */
                     c.buf = buf;
@@ -355,8 +426,9 @@ int main(int argc, char **argv) {
                     double work = (double)k * (double)S * (double)c.passes;
                     char extra[1024];
                     int len = snprintf(extra, sizeof extra,
-                                       ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"plane_bytes\":%zu,\"bytes_per_rep\":%.0f,\"pmu\":",
-                                       k, c.g, pd ? "pad" : "pow2", S, work);
+                                       ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pf_bytes\":%zu,\"plane_bytes\":%zu,"
+                                       "\"bytes_per_rep\":%.0f,\"pmu_reps\":%d,\"pmu\":",
+                                       k, c.g, pd ? "pad" : "pow2", c.pfd, S, work, reps < 5 ? reps : 5);
                     FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
                     if (mf) { eok_pmu_json(mf, &pmu); fclose(mf); }
                     eok_pmu_close(&pmu);

@@ -30,7 +30,7 @@ typedef struct {
     int copyin;            /* strip-mine 4 groups of all dates into an L1 buffer */
 } k2_stack;
 
-/* variants: qs_branchy, qs_branchless, net_scalar (F32 stacks);
+/* variants: qs_wirth, qs_branchy, qs_branchless, net_scalar (F32 stacks);
  * net_f32 (F32); net_i16, net_f32_i16 (I16: float network on the int16 stack) */
 int k2_median(const char *variant, const k2_stack *s, float *out, int nt);
 /* the same on groups [g0, g1) in the calling thread (in-core ceilings) */
@@ -54,6 +54,11 @@ typedef struct {
 int k2_fused(const char *variant, const k2_raw *r, float *out, int nt);
 int k2_fused_range(const char *variant, const k2_raw *r, size_t g0, size_t g1, float *out);
 size_t k2_fused_groups(const k2_raw *r);
+
+/* instrumented quickselect (untimed): comparisons and swaps over groups
+ * [gid0, gid0 + n) of a float stack, for the RQ3 work regressors */
+void k2s_qs_count(int branchy, const float *x, size_t ts, size_t gstride, int T, size_t gid0,
+                  size_t n_groups, long *ncmp, long *nswp);
 
 int k2_network_T(void);
 int k2_network_len(void);
