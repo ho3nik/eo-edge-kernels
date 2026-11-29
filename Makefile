@@ -32,7 +32,7 @@ LIBDEFLATE := third_party/libdeflate
 ZLIB := third_party/zlib
 CROSS_AR ?= aarch64-linux-gnu-ar
 
-all: $(OUT)/bench $(OUT)/ceilings $(OUT)/e2e $(OUT)/kstream_check $(OUT)/vectorize.txt
+all: $(OUT)/bench $(OUT)/ceilings $(OUT)/e2e $(OUT)/kstream_check $(OUT)/framebench $(OUT)/vectorize.txt
 
 src/network.h: tools/gen_network.py
 	python3 tools/gen_network.py --T $(T) --name NET > $@
@@ -58,6 +58,9 @@ $(1)/kstream_check: tests/kstream_check.c src/simd.h src/par.h src/kstream_gen.h
 $(1)/ceilings: src/ceilings.c src/sysinfo.c src/simd.h src/par.h src/sysinfo.h src/kstream_gen.h | $(1)
 	$(2) $(OPT) $(3) $(WARN) $(FP) -o $$@ src/ceilings.c src/sysinfo.c $(4) -lpthread -lm
 
+$(1)/framebench: tools/framebench.c src/simd.h src/physmap.h src/kstream_gen.h | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) -o $$@ tools/framebench.c $(4) -lm
+
 # which loops the compiler vectorized; tools/run.sh copies it into each results directory
 $(1)/vectorize.txt: $(KSRC) $(HDR) | $(1)
 	for f in $(KSRC); do $(2) $(OPT) $(3) $(FP) -fopt-info-vec-optimized -c $$$$f -o /dev/null 2>&1 || \
@@ -80,9 +83,9 @@ $(eval $(call BUILD,build/a76,$(CROSS),-mcpu=cortex-a76,-static,$(CROSS_AR)))
 $(eval $(call BUILD,build/a55,$(CROSS),-mcpu=cortex-a55,-static,$(CROSS_AR)))
 $(eval $(call BUILD,build/a57,$(CROSS),-mcpu=cortex-a57,-static,$(CROSS_AR)))
 
-cross: build/a76/bench build/a76/ceilings build/a76/e2e build/a76/kstream_check build/a76/vectorize.txt \
-       build/a55/bench build/a55/ceilings build/a55/e2e build/a55/kstream_check build/a55/vectorize.txt \
-       build/a57/bench build/a57/ceilings build/a57/e2e build/a57/kstream_check build/a57/vectorize.txt
+cross: build/a76/bench build/a76/ceilings build/a76/e2e build/a76/kstream_check build/a76/framebench build/a76/vectorize.txt \
+       build/a55/bench build/a55/ceilings build/a55/e2e build/a55/kstream_check build/a55/framebench build/a55/vectorize.txt \
+       build/a57/bench build/a57/ceilings build/a57/e2e build/a57/kstream_check build/a57/framebench build/a57/vectorize.txt
 
 check-asm: build/a76/bench $(OUT)/bench
 	sh tools/check_asm.sh build/a76/k2_scalar.o aarch64-linux-gnu-objdump

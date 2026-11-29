@@ -182,6 +182,35 @@ v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does n
 - (d) **Sign of each pad.** For n ∈ {1, 8, 32, 64, 65}, at each k where P has its CI above 1.25: the model predicts recovery if pad n removes at least half the pow2 excess, (m_0 − m_n) / (m_0 − m_37) ≥ 0.5, at every level where m_0 / m_37 ≥ 1.5, and no recovery otherwise. The measurement shows recovery if f_n has its CI above 0.5 and none if below; a CI straddling 0.5 is not counted.
 - **Verdict per variant:** agrees if ≥ 80% of counted comparisons agree; disagrees if < 50%; partial otherwise; not tested with fewer than 5 counted comparisons. Where two variants are simulated (the x86 DTLB ways, the A76 and A55 L1D index bits), one is preferred only if its share is ≥ 20 points higher.
 
+### 2e. Which structure at 4 KB pages: constructed physical layouts (v6.3; dev host; written before the runs it decides)
+
+**Why.** At 4 KB pages, ordered touch gives P ≈ 3 at k = 47, yet the planes' guest-visible L2 page colors are as spread as with random frames: the busiest color holds 11% of the planes ordered and 9% shuffled. Two explanations remain. (a) The planes crowd some structure through address bits the color measure does not capture, for instance because the host maps guest pages differently than the guest sees. (b) Persistence: with contiguous runs, planes that collide keep colliding for the length of a run, while random frames re-draw collisions at every page.
+
+**Method.** `tools/framebench.c` keeps the k-stream's virtual layout and chooses the frame behind every 4 KB page: it faults a pool of 2 MB transparent huge pages (physically contiguous and 2 MB-aligned) and moves pages or runs out of it with `mremap`, which keeps the frame and changes only the virtual address. pagemap confirms each layout. Modes:
+- `ordered`, `shuffled`: plain allocation with ordered or random first touch, the anchors from §2c;
+- `rand`: random pool frames;
+- `run4`, `run16`, `run64`: runs of 4, 16 or 64 contiguous frames with random start colors;
+- `crowd`: page j of every plane in L2 color j mod 32 (bits 12–16 equal), not contiguous;
+- `align`: page j of every plane at offset j of a 2 MB block (bits 12–20 equal), not contiguous;
+- `block`: each plane one whole 2 MB block (bits 0–20 equal, as with 2 MB pages, but mapped with 4 KB pages).
+
+k ∈ {47, 141}, pads {0, 37}, 1 thread, footprint ≥ 1040 MiB, 6 processes per mode in one randomized list.
+
+**Statistic.** P(mode) = BW(pad 37) / BW(pow2); k = 47 decides, 141 is reported.
+
+**Rules.**
+- **Validity:** P(ordered) has its CI above 2 and P(shuffled) below 1.25, or the test is void.
+- **Color crowding suffices** if P(crowd) has its CI above 1.5. **Persistence suffices** if P(run64) has its CI above 1.5 (its colors are random by construction).
+- **Bits 17–20 add** if P(align) exceeds P(crowd); they do not if P(align) / P(crowd) is unchanged; unresolved otherwise. **Contiguity adds to alignment** by the same test on P(block) and P(align).
+- **The ordered-touch structure:**
+  - "run persistence" if persistence suffices and P(run64) and P(ordered) have overlapping CIs;
+  - "color crowding" if crowding suffices and P(run64) has its CI below 1.25. Then ordered touch needs crowding that the guest-visible colors do not show, which points at the host's mapping;
+  - "neither" if P(crowd) and P(run64) both have CIs below 1.25;
+  - "mixed" otherwise.
+- P against run length (1, 4, 16, 64, then ordered) is reported as a dose-response.
+
+**Caveat.** As in §2c, the frames are guest-physical. The boards repeat this section on 4 KB-page kernels (RK3588S, Nano), where the counters can also name the structure.
+
 ## 3. Data and kernels
 
 **Data semantics.**
@@ -449,6 +478,7 @@ Tier 2 starts only after tier 1 is complete.
 8. **Physical layout as a factor (§2c):** shuffled first touch, and the measured physical layout in every k-stream record. Added after the dev-host pad results refuted both virtual explanations.
 9. **v6.1 (after the second review of the built study):** the power-of-two penalty split into a physical and two virtual effects with their own verdicts, a rule naming the physical structure, and a rule scoring the model against the data (§2d); both touch orders interleaved in one list; a shuffled-touch kernel rung and contiguity in every kernel record, with RQ5 comparing two frequencies only at matching contiguity; the residual measured against the padded plateau; the validity gate's convention stated; Pi 5 firmware throttling read before and after every run.
 10. **v6.2 (after the third review):** Rule 1 names P_s the random-frame factor, uses the one-page pad (256 lines at 16 KB pages) for the TLB-set test, and adds the page-offset L2 clause, so a Pi 5 L2 conflict that random frames keep is not filed as virtual; a 16 KB-page synthetic case tests it. Rule 2 checks the L1D exclusion per k. Rule 3 takes the measured knee from counters where they exist. The residual plateau is taken inside each bootstrap replicate. The physical share uses interleaved campaigns only. The pre-registration status of the 2 MB-page model verdict is corrected.
+11. **v6.3:** §2e, constructed physical layouts (`tools/framebench.c`), to name the structure behind the 4 KB ordered-touch penalty on the dev host.
 
 ## Changes from v4 (reviewer approved v4; minor items applied)
 

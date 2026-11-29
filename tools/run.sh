@@ -13,7 +13,7 @@
 #          --cluster LABEL (run one cluster, e.g. rk-a55)  --no-clock (skip pinning)
 #          --thp never|always (default never; "always" runs are labelled -thpalways)
 #
-# SECTIONS: check ceilings kstream knee pads pad2048 phys kernels incore ladder counters dvfs e2e tier2,
+# SECTIONS: check ceilings kstream knee pads pad2048 framebench phys kernels incore ladder counters dvfs e2e tier2,
 #           and tune, which runs only when named (--only tune): it stores the prefetch
 #           distance in results/pf-<cluster>.txt for every later run, as the design
 #           tunes it once per platform-cluster.
@@ -283,6 +283,7 @@ replicate() {    # replicate N FILE: N passes over FILE's command lines, each in
         CEIL) shift; run "$CEIL" "$@" --shuffle "$SEED" ;;
         BENCH) shift; run "$BENCH" "$@" ;;
         E2E) shift; run "$E2E" "$@" ;;
+        FB) shift; run "$FB" "$@" --seed "$SEED" ;;
       esac
     done < "$OUT/.order"
     rep_i=$((rep_i + 1))
@@ -449,6 +450,20 @@ for CL in $CLIST; do
     # a 128 KiB pad keeps every set index below bit 17 aliased and moves the bits above it
     echo "CEIL --tests kstream --k 16,24,32,47,64,141 --g 16 --pads 0,37,2048 --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB" > "$L"
     replicate "$KPROC" "$L"
+  fi
+
+  FB=$(bin_for "$CORE" framebench)
+  if want framebench && [ -x "$FB" ] && [ "$PAGE" = 4096 ] && [ "$IS_ROOT" = 1 ]; then SECTION=framebench
+    # DESIGN §2e: the same virtual layout on constructed physical layouts (needs 2 MB THP
+    # under madvise, pagemap PFNs and many mappings)
+    save_file /proc/sys/vm/max_map_count; echo 4000000 > /proc/sys/vm/max_map_count
+    save_file /sys/kernel/mm/transparent_hugepage/enabled; echo madvise > /sys/kernel/mm/transparent_hugepage/enabled
+    : > "$L"
+    for m in ordered shuffled rand run4 run16 run64 crowd align block; do
+      echo "FB --mode $m --k 47,141 --pads 0,37 --reps $KREPS --min-seconds $KMIN --cpu ${CPUS%%,*}" >> "$L"
+    done
+    replicate 6 "$L"
+    echo "$THP" > /sys/kernel/mm/transparent_hugepage/enabled
   fi
 
   if want phys; then SECTION=phys           # physical layout: shuffled first touch (DESIGN §2c)

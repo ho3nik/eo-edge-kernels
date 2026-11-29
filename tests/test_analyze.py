@@ -254,6 +254,25 @@ def phys16_cluster(name):
     return out
 
 
+def fb_cluster(name, persist):
+    """§2e: constructed layouts. persist=True: contiguous runs reproduce the
+    ordered penalty and aligned colors do not; False: the reverse"""
+    Pm = {"ordered": 3.0, "shuffled": 1.0, "rand": 1.0, "run4": 1.3 if persist else 1.0, "run16": 2.2 if persist else 1.0,
+          "run64": 3.0 if persist else 1.0, "crowd": 1.0 if persist else 3.5, "align": 1.0 if persist else 3.6,
+          "block": 4.2}
+    out = []
+    for b in ("b1", "b2", "b3"):
+        for p in range(6):
+            for m, P in Pm.items():
+                for k in (47, 141):
+                    for pad, bw in ((0, 12.0 / P), (37, 12.0)):
+                        reps = noisy(bw, 2)
+                        out.append(wrap(name, b, "framebench", F_HI, {"test": "framebench", "mode": m, "k": k, "pad_lines": pad,
+                                                                     "reps": reps, "phys_contig": 0.0, "color_load": 0.1,
+                                                                     "same_bits12_20": 0.0}))
+    return out
+
+
 def pad2048_cluster(name):
     """§2d Rule 2 on the dev host: f_2048 = 0 (L2 sets) at k = 24-47, 0.5 (mixed)
     at 64, 1 (LLC or DRAM side) at 141"""
@@ -296,6 +315,8 @@ def main():
     recs += cluster_runs("bad-x86", k1_over_read=0.8, page=4096)
     recs += phys_cluster("rk-a76-phys")
     recs += phys16_cluster("pi5-a76-16k")
+    recs += fb_cluster("x86-fb-persist", True)
+    recs += fb_cluster("x86-fb-crowd", False)
     recs += pad2048_cluster("vm-x86-thpalways")
     tmp = tempfile.mkdtemp()
     os.makedirs(os.path.join(tmp, "r"))
@@ -379,6 +400,10 @@ def main():
     check(ph, "§2d Rule 3 model agreement", "rk-a76, 4K, good", "agrees")
     check(ph, "§2d Rule 3 model agreement", "rk-a76, 4K, bad", "disagrees")
     check(ph, "§2d Rule 3 preferred model variant", "rk-a76, 4K", "good")
+    check("x86-fb-persist", "§2e which structure behind the 4 KB ordered-touch penalty", "k=47, 1 thread", "run persistence")
+    check("x86-fb-crowd", "§2e which structure behind the 4 KB ordered-touch penalty", "k=47, 1 thread", "color crowding")
+    check("x86-fb-crowd", "§2e contiguity adds to alignment", "k=47, 1 thread", "yes")
+    check("x86-fb-persist", "§2e bits 17-20 add to bits 12-16", "k=47, 1 thread", "no")
     x = "vm-x86-thpalways"
     check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=16, 1 thread", "not evaluated")
     check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=47, 1 thread", "L2 sets")

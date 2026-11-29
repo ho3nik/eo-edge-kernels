@@ -137,6 +137,8 @@ class Cluster:
         self.layout = collections.defaultdict(list) # (group, pitch, k) -> [(phys_contig, color_load)]
         self.klayout = collections.defaultdict(list) # kernel key -> [(phys_contig, color_load)]
         self.kern_t = collections.defaultdict(lambda: collections.defaultdict(list))  # touch-tagged records only
+        self.fb = collections.defaultdict(lambda: collections.defaultdict(list))      # (mode, k, pad) -> boot -> reps
+        self.fb_layout = collections.defaultdict(list)                                # (mode, k) -> [(contig, color, bits12-20)]
         self.foot = ""
 
 
@@ -217,6 +219,10 @@ def index(recs):
                 c.ks[key][boot].append(np.asarray(res.get("reps") or [res["median"]], float))
                 c.fkhz[freq].append(fk)
                 c.boots.add(boot)
+        elif res.get("test") == "framebench":       # DESIGN §2e: constructed physical layouts
+            c.fb[(res["mode"], res["k"], res["pad_lines"])][boot].append(np.asarray(res["reps"], float))
+            c.fb_layout[(res["mode"], res["k"])].append((res.get("phys_contig", -1), res.get("color_load", -1),
+                                                         res.get("same_bits12_20", -1)))
         elif res.get("test") == "branch":
             c.branch.append(res)
         elif res.get("test") == "idle":
@@ -914,6 +920,65 @@ def phys_structure(c, V, T, effects):
                 ddr.append(f"DRAM bytes per data line {lab} {point(d):.1f}")
         V.append(("§2d Rule 2 physical structure (counters, ordered / shuffled refills)", f"k={k}, 1 thread", r2,
                   v + f" (L2D {fmt(r2)}, last level {fmt(r3)})" + ("; " + ", ".join(ddr) if ddr else "")))
+
+
+FB_MODES = ("ordered", "shuffled", "rand", "run4", "run16", "run64", "crowd", "align", "block")
+
+
+def framebench(c, V, T):
+    """DESIGN §2e: the power-of-two penalty P = BW(pad 37) / BW(pow2) on
+    constructed physical layouts (tools/framebench.c), k = 47 decides"""
+    if not c.fb:
+        return None
+    P = {(m, k): ratio(c.fb.get((m, k, 37)), c.fb.get((m, k, 0)))
+         for m in FB_MODES for k in (47, 141) if c.fb.get((m, k, 37)) and c.fb.get((m, k, 0))}
+    rows = []
+    for k in (47, 141):
+        for m in FB_MODES:
+            if (m, k) not in P:
+                continue
+            lay = c.fb_layout.get((m, k), [])
+            med = lambda i: f"{np.median([x[i] for x in lay]):.2f}" if lay else "–"
+            rows.append([k, m, f"{point(c.fb[(m, k, 0)]):.1f}", f"{point(c.fb[(m, k, 37)]):.1f}", fmt(P[(m, k)]),
+                         med(0), med(1), med(2)])
+    above = lambda x, t: x is not None and x["lo"] > t
+    below = lambda x, t: x is not None and x["hi"] < t
+    g = lambda m: P.get((m, 47))
+    if not (g("ordered") and g("shuffled")):
+        v = "not tested (anchors missing)"
+    elif not (above(g("ordered"), 2.0) and below(g("shuffled"), 1.25)):
+        v = f"void: the anchors do not reproduce §2c (ordered {fmt(g('ordered'))}, shuffled {fmt(g('shuffled'))})"
+    else:
+        crowd, run64 = above(g("crowd"), 1.5), above(g("run64"), 1.5)
+        if run64 and not exceeds(g("ordered"), g("run64")) and not exceeds(g("run64"), g("ordered")):
+            v = "run persistence: contiguous runs with random colors reproduce the ordered-touch penalty"
+        elif crowd and below(g("run64"), 1.25):
+            v = ("color crowding: aligned L2 colors cause the penalty but contiguity alone does not, so the "
+                 "ordered-touch effect needs crowding the guest-visible colors do not show (host mapping)")
+        elif below(g("crowd"), 1.25) and below(g("run64"), 1.25):
+            v = "neither: aligned colors and contiguous runs each leave bandwidth intact"
+        else:
+            v = "mixed"
+        V.append(("§2e color crowding suffices: P(crowd) > 1.5", "k=47, 1 thread", g("crowd"),
+                  "yes" if crowd else "no" if below(g("crowd"), 1.5) else "inconclusive"))
+        V.append(("§2e persistence suffices: P(run64) > 1.5 with random colors", "k=47, 1 thread", g("run64"),
+                  "yes" if run64 else "no" if below(g("run64"), 1.5) else "inconclusive"))
+        for a, b, what in (("align", "crowd", "bits 17-20 add to bits 12-16"), ("block", "align", "contiguity adds to alignment")):
+            if g(a) and g(b):
+                V.append((f"§2e {what}", "k=47, 1 thread", None,
+                          ("yes" if exceeds(g(a), g(b)) else "no" if not exceeds(g(b), g(a)) and unchanged(
+                              ci(dist(c.fb[(a, 47, 37)]) / dist(c.fb[(a, 47, 0)]) / (dist(c.fb[(b, 47, 37)]) / dist(c.fb[(b, 47, 0)])),
+                                 g(a)["ratio"] / g(b)["ratio"])) else "unresolved") + f" ({a} {fmt(g(a))}, {b} {fmt(g(b))})"))
+    V.append(("§2e which structure behind the 4 KB ordered-touch penalty", "k=47, 1 thread", g("ordered"), v))
+    T.append("### Constructed physical layouts (DESIGN §2e; 1 thread, g = 16 B, 4 KB pages)\n\n"
+             "The same virtual layout with every page's frame chosen: random frames, contiguous runs of L frames "
+             "with random start colors, all planes in the same L2 color at each page (crowd), the same bits 12-20 "
+             "(align), or whole 2 MB blocks mapped with 4 KB pages (block). P = BW(pad 37) / BW(pow2). Layout "
+             "columns are medians from pagemap: contiguity, color load (share of planes in the busiest L2 color), "
+             "and the share of planes matching plane 0 in bits 12-20.\n\n"
+             "| k | mode | pow2 GB/s | pad 37 GB/s | P | contiguity | color load | bits 12-20 |\n"
+             "|---|---|---|---|---|---|---|---|\n" + "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    return P
 
 
 # ---- Rule 3: the trace-driven model against the data
@@ -1635,6 +1700,7 @@ def analyze_cluster(c, figs):
     phys_structure(c, V, T, eff)
     pad2048(c, V, T)
     model_agreement(c, V, T)
+    framebench(c, V, T)
     ladder, inc = rq2(c, V, T, R, nts, thr)
     if ladder:
         fig_ladder(c, ladder, figs)
