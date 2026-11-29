@@ -1,58 +1,42 @@
 # Forty-seven streams
 
-Why the season-median step of a Sentinel-2 watershed pipeline runs below memory bandwidth on small ARM boards (Raspberry Pi 5, Orange Pi 5 Pro with the RK3588S chip, Jetson Nano), and which data layout fixes it.
+Satellite-image code for small computers like the Raspberry Pi, and a study that found and fixed a 3× memory slowdown in it.
 
-A growing season is 47 scenes, and the median reads all 47 for every pixel. Stored one image per scene, that is 47 concurrent read streams. The fused kernel, which starts from the raw bands, reads 141. The images sit exactly 2 MiB apart, a power of two, so the reads for one pixel all land in the same cache sets.
+## What it does
 
-## Results so far
+The Sentinel-2 satellites photograph the same ground every few days. To get one cloud-free picture of a growing season, this code takes 47 photos and keeps the middle value (the median) of each pixel. It also computes NDVI, which measures how green the plants are, and Gi*, a statistic that finds hot spots. The kernels are written in C. Each has vector versions for ARM (NEON) and Intel (AVX2 and AVX-512) that process many pixels per instruction.
 
-Measured on an x86 cloud VM. The ARM board runs come next. [REPORT.md](REPORT.md) has every number with its confidence interval.
+## Results
 
-- The power-of-two spacing cuts read bandwidth 3.1× at 47 streams, from 13.0 to 4.2 GB/s. At 141 streams the loss is 5.3×. Padding each image by 37 cache lines removes it.
-- The cost is L2 set conflicts through page color. When the physical layout is built page by page, lining up only address bits 12–16 across the images reproduces the whole penalty. Contiguous memory with random colors costs nothing.
-- My advance prediction, that the second-level TLB's sets caused it, was refuted by a padding experiment designed to test it.
-- End to end, decompression takes 9× as long as the median, so the median is not where the pipeline spends its time.
+So far everything was measured on an x86 cloud machine. [REPORT.md](REPORT.md) has every number with its confidence interval.
 
-## How the study works
-
-A microbenchmark reads k streams with the kernel's spacing and varies one thing at a time. Two factors separate the candidate causes. Pads of different sizes, from 1 to 65 cache lines, move cache sets and TLB sets differently. Touching pages in random order scatters the physical frames while the virtual addresses stay the same. A third test builds the physical layout page by page with `mremap`. A trace-driven cache and TLB model predicts what each board's counters should show. Each hypothesis and decision rule was committed and git-tagged before the runs that test it ([DESIGN.md](DESIGN.md)). Every kernel is checked against a NumPy reference, bit for bit on the integer paths.
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `src/` | kernels (NDVI, temporal median, Getis-Ord Gi\*), the benchmark harness and the bandwidth microbenchmarks; NEON, AVX-512 and AVX2 |
-| `tools/run.sh` | board runner: pins clocks, replicates every point across processes, logs power, restores state |
-| `tools/framebench.c` | the microbenchmark on physical layouts chosen page by page |
-| `tools/cachesim.c`, `tools/predict.py` | cache and TLB model; predicted counters per board in `docs/predictions/` |
-| `python/analyze.py` | statistics, decision rules, tables and figures |
-| `tests/` | correctness suite, and every decision rule checked on synthetic data |
-| `data/` | fetchers for the Sentinel-2 inputs, with checksummed manifests |
-| `results/` | raw runs from the development VM |
-| `third_party/` | libdeflate 1.24 (MIT) and zlib 1.3.1 (zlib license), decompression sources only |
-
-## Running it
-
-```sh
-# data, once: 47 scenes from the AWS open-data Sentinel-2 archive (about 1.3 GB)
-pip install numpy rasterio
-python data/fetch.py && python data/subblock.py && python data/fetch_cog.py
-python python/make_refs.py && python data/fetch.py --verify
-
-# build and check
-make                                   # native build
-make cross                             # static ARM binaries for the A76, A55 and A57
-sh tests/check_all.sh build/gcc/bench  # every kernel against the reference
-python3 tests/test_analyze.py          # every decision rule on synthetic data
-
-# measure on each board, as root, then analyse
-sudo sh tools/run.sh --only tune       # prefetch distance, once per board
-sudo sh tools/run.sh                   # tier 1; repeat after two reboots
-python3 python/analyze.py results/     # writes results/analysis/summary.md and the figures
-```
-
-A tier-1 run takes about 2 hours per core cluster and needs no attention. On the Pi 5, also boot once with 4 KB pages (`kernel=kernel8.img`); those runs are analysed as their own cluster. On the Orange Pi, the DRAM counters need a mainline kernel. One boot per board with `--thp always --only kstream,pads` adds the 2 MB-page test.
+1. A hidden 3× slowdown. The 47 photos sat exactly 2 MiB apart in memory. In a benchmark that reads memory the way the median does, that spacing cut read speed from 13.0 to 4.2 GB/s. With 141 images (three color bands per photo) it was 5.3× slower.
+2. A tiny fix. Leaving a 2.3 KB gap (37 cache lines) after each photo brings back full speed. It costs 0.1% more memory.
+3. The exact cause. The L2 cache works like a wall of lockers where each address may use only one row, picked by a few bits of the address. Photos exactly 2 MiB apart can all land in the same row. A row on this chip holds 16 items, so the 47 photos keep pushing each other out. To prove it, I built memory layouts page by page. Matching just 5 address bits across the photos recreates the whole slowdown. Whether the memory is contiguous barely matters.
+4. Checked against a reference. All 52 kernel and layout combinations match a NumPy reference on x86 and on three ARM builds run under emulation. The integer results are bit-exact. Decoding all 141 compressed image tiles gives identical bytes on all four builds.
+5. Predictions written down first. Each hypothesis and its pass/fail rule was committed and tagged in git before the experiment that tests it. One of my predictions failed its test: I expected the TLB (the cache of address translations) to cause the slowdown. The report says so.
 
 ## Status
 
-Built, checked and run end to end on the development VM. The four ARM core clusters, and the Earth Engine comparison in `python/ee_parity.py` (it needs an Earth Engine login), are still to run.
+Built, checked and run end to end on the cloud machine. The runs on the ARM boards come next: Raspberry Pi 5, Orange Pi 5 Pro and Jetson Nano. The scripts for them are ready.
+
+## What's where
+
+- `src/`: the kernels and the memory benchmarks
+- `tools/`: the board runner and the page-by-page layout benchmark
+- `python/`: statistics, figures and the pass/fail rules
+- `tests/`: correctness checks
+- `data/`: scripts that download the Sentinel-2 photos (about 1.3 GB)
+- `results/`: raw runs
+- [DESIGN.md](DESIGN.md): the questions, methods and pre-registered rules
+
+## Run it
+
+```sh
+pip install numpy rasterio
+python data/fetch.py && python data/subblock.py && python data/fetch_cog.py && python python/make_refs.py
+make                                   # or: make cross, for ARM boards
+sh tests/check_all.sh build/gcc/bench  # check every kernel against the reference
+sudo sh tools/run.sh                   # measure, about 2 hours per core type
+python3 python/analyze.py results/     # tables and figures
+```
