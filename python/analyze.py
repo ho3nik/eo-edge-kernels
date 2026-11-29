@@ -257,7 +257,9 @@ def analyze_cluster(c, out, figs):
         for k in sorted({k[0] for k in c.kstream if k[1] == 16 and k[2] == "pad" and k[3] == 0 and k[4] == th}):
             m = med(c.kstream[(k, 16, "pad", 0, th, "hi")])
             pts.append((k, m))
-        knee = next((k for k, m in pts if b1 and m <= 0.9 * b1), None)
+        # knee: smallest k from which padded bandwidth stays <= 0.9 x BW(1)
+        knee = next((k for i, (k, m) in enumerate(pts)
+                     if b1 and all(m2 <= 0.9 * b1 for _, m2 in pts[i:])), None)
         sweep[th] = (pts, b1, knee)
         pow2 = [(k, med(c.kstream[(k, 16, "pow2", 0, th, "hi")]))
                 for k in sorted({k[0] for k in c.kstream if k[1] == 16 and k[2] == "pow2" and k[3] == 0 and k[4] == th})]
@@ -268,7 +270,7 @@ def analyze_cluster(c, out, figs):
             v = valid1.get(th)
             lines.append(f"- {thr_name.get(th, th)}: BW(k=1) = {b1:.1f} GB/s"
                          + (f" ({v:.2f} × the 16-byte STREAM read; the harness check needs ≥ 0.9)" if v else "")
-                         + f"; knee (first k with padded BW ≤ 0.9 × BW(1)): {knee if knee else 'none up to 141'}.")
+                         + f"; knee (smallest k from which padded BW stays ≤ 0.9 × BW(1)): {knee if knee else 'none up to 141'}.")
         T.append("**Padded sweep.**\n\n" + "\n".join(lines))
         fig_kstream(c, sweep, pfb, figs)
 
@@ -548,14 +550,18 @@ def fig_roofline(c, ladder, inc, sweep, figs):
             continue
         mpx, steps, t, px = ladder[(var, th)]
         bpp = c.kmeta[("k2" if var == "net_i16" else "fused", var, "blk", "real", "real", th, "hi")]["bytes_per_px"]
-        for l, mk in (("pow2", "s"), ("pad", "^"), ("blk", "o")):
+        for l, mk, dy in (("pow2", "s", -10), ("pad", "^", 0), ("blk", "o", 10)):
             ax.plot([1 / bpp], [mpx[l]], marker=mk, ms=7, color=col, ls="none")
-            ax.annotate(f"{var} {l}", (1 / bpp, mpx[l]), textcoords="offset points", xytext=(6, -3), fontsize=7, color=INK)
+            ax.annotate(f"{var} {l}", (1 / bpp, mpx[l]), textcoords="offset points", xytext=(8, dy), fontsize=7,
+                        color=INK, va="center")
         if (var, th) in inc:
             ax.axhline(inc[(var, th)], color=col, lw=1.0, ls=":")
             ax.annotate(f"in-core {var}", (xs[0], inc[(var, th)]), textcoords="offset points", xytext=(2, 3), fontsize=7, color=INK2)
     ax.set_xscale("log")
     ax.set_yscale("log")
+    from matplotlib.ticker import FuncFormatter
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
     _style(ax, f"{c.name}: pixel roofline, {th} threads", "pixels per compulsory byte", "Mpx/s")
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_roofline_{c.name}.png"), dpi=150)

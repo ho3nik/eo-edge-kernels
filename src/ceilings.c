@@ -7,8 +7,11 @@
  *   copy    a[i] = b[i]                      bytes = N*8
  *   triad   a[i] = b[i] + s*c[i]             bytes = N*12
  *   kstream k planes visited round robin, g bytes per visit, each plane read
- *           sequentially; pitch = power of two ("pow2", as the K2 stacks) or
- *           that plus 37 cache lines ("pad"). Thread t reads the t-th slice
+ *           sequentially. Planes are --plane-mb (2 MiB, the int16 stack's
+ *           date plane) apart: pitch = that power of two ("pow2") or that plus
+ *           37 cache lines ("pad"); groups of k planes ("stripes") repeat
+ *           until --kmb is covered, so streams sit as far apart as the
+ *           kernels' streams at every k. Thread t reads the t-th slice
  *           of every plane, as the kernels split pixels. Loads are 16 bytes
  *           on every ISA and no load address depends on an earlier one; k = 1
  *           is a sequential 16-byte-load read and must come within 10% of
@@ -42,7 +45,7 @@ typedef struct {
     long iters;
     /* kstream */
     const char *buf;
-    size_t S, pitch, g, pfd;
+    size_t S, pitch, g, pfd, stripes;
     int k, nt;
     long passes;
     /* branch penalty */
@@ -131,9 +134,12 @@ static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
     (void)lo; (void)hi;
     const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k, pfd = c->pfd;
-    const char *base = c->buf + (size_t)tid * span;
     v128f a0 = v128_zero(), a1 = a0, a2 = a0, a3 = a0;
-    for (long rep = 0; rep < c->passes; rep++) {
+    for (long rep = 0; rep < c->passes; rep++)
+    for (size_t st = 0; st < c->stripes; st++) {
+        /* stripe st: k planes of S bytes, `pitch` apart (as the kernels' date
+         * planes); thread tid reads slice tid of each */
+        const char *base = c->buf + st * k * pitch + (size_t)tid * span;
         if (k == 1) {
             v128f b0 = v128_zero(), b1 = b0, b2 = b0, b3 = b0;
             for (size_t o = 0; o + 128 <= span; o += 128) {
@@ -164,7 +170,11 @@ static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
                     a2 = v128_add(a2, v128_load(q + 2 * pitch));
                     a3 = v128_add(a3, v128_load(q + 3 * pitch));
                 }
-                for (; i < k; i++, q += pitch) a0 = v128_add(a0, v128_load(q));
+                /* k % 4 leftover streams, each into its own accumulator so
+                 * small k is not limited by one add dependency chain */
+                if (i < k) { a0 = v128_add(a0, v128_load(q)); q += pitch; i++; }
+                if (i < k) { a1 = v128_add(a1, v128_load(q)); q += pitch; i++; }
+                if (i < k) { a2 = v128_add(a2, v128_load(q)); }
             } else {
                 for (size_t i = 0; i < k; i++, q += pitch)
                     for (size_t u = 0; u < g; u += 64) {
@@ -344,7 +354,7 @@ static void emit(const char *test, int nt, const char *unit, double work, stat2 
 
 int main(int argc, char **argv) {
     int nt = 1, reps = 10, cpus[EOK_MAX_THREADS], ncpu = 0;
-    double mb = 256, kmb = 512, min_s = 0.5;
+    double mb = 256, kmb = 512, min_s = 0.5, plane_mb = 2;
     const char *tests = "read,read16,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch,kstream";
     const char *klist = "1,47,141", *glist = "16,64", *pitches = "pow2,pad", *events = "", *pflist = "0";
     for (int i = 1; i < argc; i++) {
@@ -360,6 +370,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--pitch") && i + 1 < argc) pitches = argv[++i];
         else if (!strcmp(argv[i], "--events") && i + 1 < argc) events = argv[++i];
         else if (!strcmp(argv[i], "--pfd") && i + 1 < argc) pflist = argv[++i];
+        else if (!strcmp(argv[i], "--plane-mb") && i + 1 < argc) plane_mb = atof(argv[++i]);
         else {
             fprintf(stderr, "usage: %s [--threads N] [--cpus LIST] [--tests LIST] [--mb MiB] [--reps R]\n"
                             "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--pfd BYTES,...] [--kmb MiB]\n"
@@ -452,20 +463,21 @@ int main(int argc, char **argv) {
         size_t bytes = (size_t)(kmb * 1024 * 1024);
         char *buf = malloc(bytes + (size_t)256 * 4096 + 4096);
         if (!buf) { fprintf(stderr, "alloc failed\n"); return 1; }
-        for (size_t i = 0; i < bytes + (size_t)256 * 4096 + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
+        for (size_t i = 0; i + sizeof(float) <= bytes + (size_t)256 * 4096 + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
         for (int a = 0; a < nk; a++)
             for (int b = 0; b < ng; b++)
                 for (int pd = 0; pd < 2; pd++)
                 for (int q = 0; q < npf; q++) {
                     if (!has(pitches, pd ? "pad" : "pow2")) continue;
                     c.pfd = (size_t)pfs[q];
-                    size_t k = (size_t)ks[a], S = 1;
-                    while (S * 2 * k <= bytes) S *= 2;                  /* power-of-two plane */
+                    size_t k = (size_t)ks[a], S = (size_t)(plane_mb * 1024 * 1024);
                     c.buf = buf;
                     c.k = (int)k;
                     c.g = (size_t)gs[b];
                     c.S = S;
                     c.pitch = S + (pd ? 37 * 64 : 0);
+                    c.stripes = bytes / (k * c.pitch);
+                    if (c.stripes < 1) { fprintf(stderr, "kstream: k=%zu needs --kmb >= %zu\n", k, k * c.pitch >> 20); continue; }
                     if (c.S / (size_t)nt % c.g) continue;
                     c.passes = 1;
                     double t0 = eok_now();
@@ -475,12 +487,12 @@ int main(int argc, char **argv) {
                     eok_pmu pmu;
                     eok_pmu_open(&pmu, events, ncpu ? cpus[0] : 0);
                     s = timeit(1, kstream_fn, &c, 0, nt, 1, reps < 5 ? reps : 5, &pmu);
-                    double work = (double)k * (double)S * (double)c.passes;
+                    double work = (double)k * (double)S * (double)c.stripes * (double)c.passes;
                     char extra[1024];
                     int len = snprintf(extra, sizeof extra,
                                        ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pf_bytes\":%zu,\"plane_bytes\":%zu,"
-                                       "\"bytes_per_rep\":%.0f,\"anon_huge_kb\":%ld,\"pmu_reps\":%d,\"pmu\":",
-                                       k, c.g, pd ? "pad" : "pow2", c.pfd, S, work, anon_huge_kb(), reps < 5 ? reps : 5);
+                                       "\"stripes\":%zu,\"bytes_per_rep\":%.0f,\"anon_huge_kb\":%ld,\"pmu_reps\":%d,\"pmu\":",
+                                       k, c.g, pd ? "pad" : "pow2", c.pfd, S, c.stripes, work, anon_huge_kb(), reps < 5 ? reps : 5);
                     FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
                     if (mf) { eok_pmu_json(mf, &pmu); fclose(mf); }
                     eok_pmu_close(&pmu);
