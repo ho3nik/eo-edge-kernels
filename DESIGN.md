@@ -59,7 +59,7 @@ Two contrasts carry the attribution:
   - The result is a predicted-vs-measured knee plot per cluster and page size.
 - With 16-byte visits, a 64-byte line is touched 4 times and must survive 46 other loads (140 in the fused kernel) between touches.
 - With fewer coexisting lines than streams, a line can be refetched up to 4 times.
-- On the dev host (x86, one thread, 47 streams × 8 MiB), padding the pitch by 37 lines raised 16-byte-visit bandwidth from about 2 to about 12 GB/s. That is the reviewer's measurement; the report uses its own.
+- On the dev host (x86, one thread, 47 streams × 8 MiB), padding the pitch by 37 lines raised 16-byte-visit bandwidth from about 2 to about 12 GB/s. That was a preliminary measurement made during the design review; the report uses its own.
 
 **Source pipeline.** The author's Earth Engine codebase computes:
 - cloud-masked NDVI per scene, NDVI = normalizedDifference(B8, B4);
@@ -378,7 +378,7 @@ Tier 2 starts only after tier 1 is complete.
 10. Text fixes, plus the RK-A76 prediction at 4 KB pages.
 11. Pre-registered aliasing knees with a pow2 sweep (the reviewer's highest-leverage suggestion).
 
-## Changes from v3 (for the reviewer)
+## Changes from v3
 
 **Major items**
 
@@ -416,7 +416,7 @@ Tier 2 starts only after tier 1 is complete.
 8. Offset evidence: window vegetation → window water → tile-wide overview. All 9 flag-false scenes are decided by pixels; the 7 with no evidence have no valid pixel in the study block.
 9. Day plan with cut order.
 
-## Changes from v2 (for the reviewer)
+## Changes from v2
 
 **Major items**
 

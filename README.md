@@ -12,7 +12,7 @@ The study separates four possible causes on a microbenchmark, then measures what
 - **TLB pressure**;
 - **a residual** at compulsory traffic.
 
-`DESIGN.md` has the hypotheses, decision rules and run plan. It went through four rounds of independent review. `REPORT.md` has the results so far.
+`DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far.
 
 ## What is here
 

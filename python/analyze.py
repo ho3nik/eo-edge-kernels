@@ -505,26 +505,36 @@ def fig_ladder(c, ladder, figs):
 
 def fig_e2e(c, figs):
     plt = _plt()
+    from matplotlib.patches import Patch
     stages = ("read", "inflate", "predictor", "layout", "decode_fused", "median", "gistar")
-    cols = {"read": "#9c9c9c", "inflate": C1, "predictor": "#84b9f3", "layout": C3, "decode_fused": C1,
+    names = {"read": "read", "inflate": "inflate", "predictor": "predictor undo", "layout": "layout",
+             "decode_fused": "decode (fused)", "median": "median", "gistar": "Gi*"}
+    cols = {"read": "#9c9c9c", "inflate": C1, "predictor": "#84b9f3", "layout": C3, "decode_fused": "#1b64be",
             "median": C2, "gistar": C4}
     items = sorted(c.e2e.items())
-    fig, ax = plt.subplots(figsize=(8, 0.6 + 0.55 * len(items)))
+    longest = max(sum(lst[0]["stages_med"].values()) for _, lst in items) * 1e3
+    fig, ax = plt.subplots(figsize=(8, 1.2 + 0.55 * len(items)))
+    used = []
     for i, ((dec, mode, th), lst) in enumerate(items):
         st = lst[0]["stages_med"]
         left = 0
-        for s in stages:
-            w = st.get(s, 0) * 1e3
+        for s_ in stages:
+            w = st.get(s_, 0) * 1e3
             if w <= 0:
                 continue
-            ax.barh(i, w, left=left, color=cols[s], edgecolor="white", linewidth=1.5, height=0.6)
-            if w > 0.06 * sum(v for v in st.values()) * 1e3:
-                ax.text(left + w / 2, i, s.replace("_fused", " (fused)"), ha="center", va="center", fontsize=7, color="white")
+            ax.barh(i, w, left=left, color=cols[s_], edgecolor="white", linewidth=1.5, height=0.6)
+            if s_ not in used:
+                used.append(s_)
+            if w > 0.16 * longest:
+                ax.text(left + w / 2, i, names[s_], ha="center", va="center", fontsize=7, color="white")
             left += w
     ax.set_yticks(range(len(items)))
     ax.set_yticklabels([f"{d} {m}, {t} thr" for (d, m, t), _ in items])
     _style(ax, f"{c.name}: end-to-end time per stage (median)", "ms for the 47-scene study block", "")
     ax.grid(axis="y", visible=False)
+    ax.legend(handles=[Patch(color=cols[s_], label=names[s_]) for s_ in stages if s_ in used],
+              frameon=False, fontsize=7, labelcolor=INK, ncol=len(used), loc="upper center",
+              bbox_to_anchor=(0.5, -0.28))
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_e2e_{c.name}.png"), dpi=150)
     plt.close(fig)

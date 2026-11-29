@@ -279,6 +279,7 @@ for CL in $CLIST; do
   mkdir -p "$OUT"
   echo "== $LABEL: cpus $CPUS, binaries $(dirname "$BENCH"), results $OUT" >&2
   "$BENCH" --kernel sysinfo > "$OUT/system.json"
+  [ -f "$(dirname "$BENCH")/vectorize.txt" ] && cp "$(dirname "$BENCH")/vectorize.txt" "$OUT/"
   {
     echo "model: $MODEL"; uname -a; echo "page_size: $(getconf PAGESIZE)"
     cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null
