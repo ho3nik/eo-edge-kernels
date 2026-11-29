@@ -234,327 +234,388 @@
    "id": "S2A_40SGF_20241103_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 4740,
-   "veg_red_below_1000": 0.6513
+   "source": "window_vegetation",
+   "pixels": 4740,
+   "red_below_1000": 0.6513
   },
   {
    "id": "S2B_40SGF_20241108_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "tile_vegetation",
+   "pixels": 2279,
+   "red_below_1000": 0.5731
   },
   {
    "id": "S2A_40SGF_20241113_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2B_40SGF_20241118_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 151352,
-   "veg_red_below_1000": 0.8684
+   "source": "window_vegetation",
+   "pixels": 151352,
+   "red_below_1000": 0.8684
   },
   {
    "id": "S2A_40SGF_20241123_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 100
+   "source": "window_water",
+   "pixels": 13472,
+   "red_below_1000": 0.0932
   },
   {
    "id": "S2B_40SGF_20241128_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 59020,
-   "veg_red_below_1000": 0.7678
+   "source": "window_vegetation",
+   "pixels": 59020,
+   "red_below_1000": 0.7678
   },
   {
    "id": "S2A_40SGF_20241203_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 94876,
-   "veg_red_below_1000": 0.7264
+   "source": "window_vegetation",
+   "pixels": 94876,
+   "red_below_1000": 0.7264
   },
   {
    "id": "S2B_40SGF_20241208_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 2924,
-   "veg_red_below_1000": 0.8492
+   "source": "window_vegetation",
+   "pixels": 2924,
+   "red_below_1000": 0.8492
   },
   {
    "id": "S2A_40SGF_20241213_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 82796,
-   "veg_red_below_1000": 0.8198
+   "source": "window_vegetation",
+   "pixels": 82796,
+   "red_below_1000": 0.8198
   },
   {
    "id": "S2C_40SGF_20241213_1_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 83300,
-   "veg_red_below_1000": 0.815
+   "source": "window_vegetation",
+   "pixels": 83300,
+   "red_below_1000": 0.815
   },
   {
    "id": "S2B_40SGF_20241218_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "window_water",
+   "pixels": 1800,
+   "red_below_1000": 0.795
   },
   {
    "id": "S2A_40SGF_20241223_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1328,
-   "veg_red_below_1000": 0.6649
+   "source": "window_vegetation",
+   "pixels": 1328,
+   "red_below_1000": 0.6649
   },
   {
    "id": "S2B_40SGF_20241228_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 217264,
-   "veg_red_below_1000": 0.926
+   "source": "window_vegetation",
+   "pixels": 217264,
+   "red_below_1000": 0.926
   },
   {
    "id": "S2A_40SGF_20250102_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1400,
-   "veg_red_below_1000": 0.9579
+   "source": "window_vegetation",
+   "pixels": 1400,
+   "red_below_1000": 0.9579
   },
   {
    "id": "S2B_40SGF_20250107_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2A_40SGF_20250112_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 224828,
-   "veg_red_below_1000": 0.8503
+   "source": "window_vegetation",
+   "pixels": 224828,
+   "red_below_1000": 0.8503
   },
   {
    "id": "S2B_40SGF_20250117_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2C_40SGF_20250122_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 240188,
-   "veg_red_below_1000": 0.8523
+   "source": "window_vegetation",
+   "pixels": 240188,
+   "red_below_1000": 0.8523
   },
   {
    "id": "S2B_40SGF_20250127_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2C_40SGF_20250201_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 242628,
-   "veg_red_below_1000": 0.7873
+   "source": "window_vegetation",
+   "pixels": 242628,
+   "red_below_1000": 0.7873
   },
   {
    "id": "S2B_40SGF_20250206_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 31828,
-   "veg_red_below_1000": 0.786
+   "source": "window_vegetation",
+   "pixels": 31828,
+   "red_below_1000": 0.786
   },
   {
    "id": "S2C_40SGF_20250211_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 0
+   "source": "window_water",
+   "pixels": 2252,
+   "red_below_1000": 0.9236
   },
   {
    "id": "S2B_40SGF_20250216_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 196440,
-   "veg_red_below_1000": 0.8283
+   "source": "window_vegetation",
+   "pixels": 196440,
+   "red_below_1000": 0.8283
   },
   {
    "id": "S2C_40SGF_20250221_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 311496,
-   "veg_red_below_1000": 0.938
+   "source": "window_vegetation",
+   "pixels": 311496,
+   "red_below_1000": 0.938
   },
   {
    "id": "S2B_40SGF_20250226_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 0
+   "source": "window_water",
+   "pixels": 1656,
+   "red_below_1000": 0.0435
   },
   {
    "id": "S2C_40SGF_20250303_1_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 33248,
-   "veg_red_below_1000": 0.8078
+   "source": "window_vegetation",
+   "pixels": 33248,
+   "red_below_1000": 0.8078
   },
   {
    "id": "S2B_40SGF_20250308_0_L2A",
    "flag": false,
    "metadata_offset": -1000,
-   "veg_pixels": 0
+   "source": "tile_vegetation",
+   "pixels": 779,
+   "red_below_1000": 0.3582
   },
   {
    "id": "S2C_40SGF_20250313_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 545316,
-   "veg_red_below_1000": 0.95
+   "source": "window_vegetation",
+   "pixels": 545316,
+   "red_below_1000": 0.95
   },
   {
    "id": "S2B_40SGF_20250318_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 680052,
-   "veg_red_below_1000": 0.8693
+   "source": "window_vegetation",
+   "pixels": 680052,
+   "red_below_1000": 0.8693
   },
   {
    "id": "S2C_40SGF_20250323_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 682296,
-   "veg_red_below_1000": 0.7998
+   "source": "window_vegetation",
+   "pixels": 682296,
+   "red_below_1000": 0.7998
   },
   {
    "id": "S2A_40SGF_20250325_1_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2B_40SGF_20250328_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 943344,
-   "veg_red_below_1000": 0.932
+   "source": "window_vegetation",
+   "pixels": 943344,
+   "red_below_1000": 0.932
   },
   {
    "id": "S2C_40SGF_20250402_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 185596,
-   "veg_red_below_1000": 0.9245
+   "source": "window_vegetation",
+   "pixels": 185596,
+   "red_below_1000": 0.9245
   },
   {
    "id": "S2B_40SGF_20250407_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2C_40SGF_20250412_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1107200,
-   "veg_red_below_1000": 0.7237
+   "source": "window_vegetation",
+   "pixels": 1107200,
+   "red_below_1000": 0.7237
   },
   {
    "id": "S2A_40SGF_20250414_1_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1189208,
-   "veg_red_below_1000": 0.8637
+   "source": "window_vegetation",
+   "pixels": 1189208,
+   "red_below_1000": 0.8637
   },
   {
    "id": "S2B_40SGF_20250417_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 0
+   "source": "none",
+   "pixels": 0,
+   "decided": "majority (0); no vegetation evidence anywhere in the tile"
   },
   {
    "id": "S2C_40SGF_20250422_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1179544,
-   "veg_red_below_1000": 0.8795
+   "source": "window_vegetation",
+   "pixels": 1179544,
+   "red_below_1000": 0.8795
   },
   {
    "id": "S2B_40SGF_20250427_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 236744,
-   "veg_red_below_1000": 0.7727
+   "source": "window_vegetation",
+   "pixels": 236744,
+   "red_below_1000": 0.7727
   },
   {
    "id": "S2C_40SGF_20250502_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1126580,
-   "veg_red_below_1000": 0.867
+   "source": "window_vegetation",
+   "pixels": 1126580,
+   "red_below_1000": 0.867
   },
   {
    "id": "S2A_40SGF_20250504_1_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1123684,
-   "veg_red_below_1000": 0.8702
+   "source": "window_vegetation",
+   "pixels": 1123684,
+   "red_below_1000": 0.8702
   },
   {
    "id": "S2B_40SGF_20250507_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 522792,
-   "veg_red_below_1000": 0.6729
+   "source": "window_vegetation",
+   "pixels": 522792,
+   "red_below_1000": 0.6729
   },
   {
    "id": "S2C_40SGF_20250512_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1052992,
-   "veg_red_below_1000": 0.8155
+   "source": "window_vegetation",
+   "pixels": 1052992,
+   "red_below_1000": 0.8155
   },
   {
    "id": "S2B_40SGF_20250517_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1592,
-   "veg_red_below_1000": 0.9372
+   "source": "window_vegetation",
+   "pixels": 1592,
+   "red_below_1000": 0.9372
   },
   {
    "id": "S2C_40SGF_20250522_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 641972,
-   "veg_red_below_1000": 0.5033
+   "source": "window_vegetation",
+   "pixels": 641972,
+   "red_below_1000": 0.5033
   },
   {
    "id": "S2A_40SGF_20250524_1_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 116900,
-   "veg_red_below_1000": 0.0684
+   "source": "window_vegetation",
+   "pixels": 116900,
+   "red_below_1000": 0.0684
   },
   {
    "id": "S2B_40SGF_20250527_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 213620,
-   "veg_red_below_1000": 0.2472
+   "source": "window_vegetation",
+   "pixels": 213620,
+   "red_below_1000": 0.2472
   },
   {
    "tile": "S2C_40SGF_20250422_0_L2A",
    "id": "S2C_40SGF_20250422_0_L2A",
    "flag": true,
    "metadata_offset": 0,
-   "veg_pixels": 1176484,
-   "veg_red_below_1000": 0.6806,
+   "source": "window_vegetation",
+   "pixels": 1176484,
+   "red_below_1000": 0.6806,
    "decided": 0
   }
  ],
- "offset_note": "DN offset decided per scene from the pixels (decide_offset): Earth Search l2a DNs already have the baseline-04.00 offset removed, including 9 scenes whose flag says otherwise"
+ "offset_note": "DN offset decided per scene from vegetation pixels (decide_offset): Earth Search l2a DNs already have the baseline-04.00 offset removed, including scenes whose flag says otherwise"
 }

@@ -1,31 +1,49 @@
-/* Measured hardware ceilings for the roofline: bandwidth and peak throughput.
+/* Measured hardware ceilings for the pixel roofline.
  *
- *   read   : sum of a float32 array          (bytes = N*4)
- *   copy   : a[i] = b[i]                      (bytes = N*8, STREAM convention)
- *   triad  : a[i] = b[i] + s*c[i]             (bytes = N*12, STREAM convention)
- *   fma    : independent vector FMA chains    (2 flops per lane per FMA)
- *   minmax : independent int16 min+max chains (2 ops per lane per pair)
- *   div    : independent float32 divide chains (1 op per lane)
+ * Bandwidth (STREAM convention: write-allocate traffic is not counted, the
+ * same as the kernels' compulsory-traffic counts):
+ *   read    sum of a float32 array          bytes = N*4
+ *   copy    a[i] = b[i]                      bytes = N*8
+ *   triad   a[i] = b[i] + s*c[i]             bytes = N*12
+ *   kstream k planes visited round robin, g bytes per visit, each plane read
+ *           sequentially; pitch = power of two ("pow2", as the K2 stacks) or
+ *           that plus 37 cache lines ("pad"). Thread t reads the t-th slice
+ *           of every plane, as the kernels split pixels. The visit loop costs
+ *           the same instructions per byte for every k (one flat loop with a
+ *           conditional-select stream index), so k = 1 must match `read`.
+ * Throughput (independent dependency chains in registers):
+ *   fma, minmax_f32, minmax_i16, add_f32, div_f32   vector, per lane
+ *   minmax_scalar                                    scalar float min+max
  *
- * STREAM convention: write-allocate traffic is not counted, the same as in the
- * kernels' compulsory-traffic counts, so the two sides of the roofline agree.
- * Each test reports the best of `reps` runs (a ceiling is a best case).
- *
- * Usage: ceilings [--threads N] [--mb MiB_per_array] [--reps R]
- * Output: one JSON object per line.
+ * Usage: ceilings [--threads N] [--cpus 4-7] [--tests read,kstream,...]
+ *                 [--mb MiB] [--reps R] [--k 1,47,141] [--g 16,64,1024]
+ *                 [--pitch pow2,pad] [--kmb MiB] [--events a,b,...]
+ * Output: one JSON object per line; each test reports the best and the
+ * median of `reps` runs (a ceiling is a best case; the median shows spread).
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "par.h"
 #include "simd.h"
+#include "sysinfo.h"
 
 typedef struct {
     float *a, *b, *c;
     size_t n;
-    double sink[64];
+    double sink[EOK_MAX_THREADS];
     long iters;
+    /* kstream */
+    const char *buf;
+    size_t S, pitch, g;
+    int k, nt;
+    long passes;
 } ctx_t;
+
+static int cmpd(const void *a, const void *b) {
+    double x = *(const double *)a, y = *(const double *)b;
+    return (x > y) - (x < y);
+}
 
 static void init_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
@@ -70,6 +88,54 @@ static void triad_fn(size_t lo, size_t hi, int tid, void *p) {
     for (size_t i = lo; i < hi; i++) c->a[i] = c->b[i] + s * c->c[i];
 }
 
+/* ------------------------------------------------------------- kstream */
+#define VISIT_STEP                                                        \
+    {                                                                     \
+        i++;                                                              \
+        size_t w_ = i == k;                                               \
+        i = w_ ? 0 : i;                                                   \
+        off += w_ ? g : 0;                                                \
+        cur = base + i * pitch + off;                                     \
+    }
+
+static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
+    ctx_t *c = (ctx_t *)p;
+    (void)lo; (void)hi;
+    const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k;
+    const char *base = c->buf + (size_t)tid * span;
+    const size_t nvis = k * (span / g);
+    vf32 a0 = vf32_set1(0), a1 = a0, a2 = a0, a3 = a0;
+    for (long rep = 0; rep < c->passes; rep++) {
+        size_t i = 0, off = 0;
+        const char *cur = base;
+        if (g == 16) {
+            size_t v = 0;
+            for (; v + 4 <= nvis; v += 4) {
+                a0 = vf32_add(a0, vf32_load((const float *)cur)); VISIT_STEP
+                a1 = vf32_add(a1, vf32_load((const float *)cur)); VISIT_STEP
+                a2 = vf32_add(a2, vf32_load((const float *)cur)); VISIT_STEP
+                a3 = vf32_add(a3, vf32_load((const float *)cur)); VISIT_STEP
+            }
+            for (; v < nvis; v++) { a0 = vf32_add(a0, vf32_load((const float *)cur)); VISIT_STEP }
+        } else {
+            for (size_t v = 0; v < nvis; v++) {
+                for (size_t u = 0; u < g; u += 64) {
+                    const float *q = (const float *)(cur + u);
+                    a0 = vf32_add(a0, vf32_load(q));
+                    a1 = vf32_add(a1, vf32_load(q + 4));
+                    a2 = vf32_add(a2, vf32_load(q + 8));
+                    a3 = vf32_add(a3, vf32_load(q + 12));
+                }
+                VISIT_STEP
+            }
+        }
+    }
+    float tmp[64];
+    vf32_store(tmp, vf32_add(vf32_add(a0, a1), vf32_add(a2, a3)));
+    c->sink[tid] += tmp[0];
+}
+
+/* --------------------------------------------------------- throughput */
 #define CH 12
 static void fma_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
@@ -84,7 +150,20 @@ static void fma_fn(size_t lo, size_t hi, int tid, void *p) {
     c->sink[tid] += s;
 }
 
-static void minmax_fn(size_t lo, size_t hi, int tid, void *p) {
+static void add_fn(size_t lo, size_t hi, int tid, void *p) {
+    ctx_t *c = (ctx_t *)p;
+    (void)lo; (void)hi;
+    vf32 acc[CH], k = vf32_set1(1e-7f);
+    for (int j = 0; j < CH; j++) acc[j] = vf32_set1(1.0f + j);
+    for (long it = 0; it < c->iters; it++)
+        for (int j = 0; j < CH; j++) acc[j] = vf32_add(acc[j], k);
+    float tmp[64];
+    double s = 0;
+    for (int j = 0; j < CH; j++) { vf32_store(tmp, acc[j]); s += tmp[0]; }
+    c->sink[tid] += s;
+}
+
+static void minmax_i16_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
     (void)lo; (void)hi;
     vi16 v[CH], a = vi16_set1(1000), b = vi16_set1(-1000);
@@ -94,6 +173,40 @@ static void minmax_fn(size_t lo, size_t hi, int tid, void *p) {
     int16_t tmp[64];
     double s = 0;
     for (int j = 0; j < CH; j++) { vi16_store(tmp, v[j]); s += tmp[0]; }
+    c->sink[tid] += s;
+}
+
+static void minmax_f32_fn(size_t lo, size_t hi, int tid, void *p) {
+    ctx_t *c = (ctx_t *)p;
+    (void)lo; (void)hi;
+    vf32 v[CH], a = vf32_set1(1000.0f), b = vf32_set1(-1000.0f);
+    for (int j = 0; j < CH; j++) v[j] = vf32_set1((float)(j * 7));
+    for (long it = 0; it < c->iters; it++)
+        for (int j = 0; j < CH; j++) v[j] = vf32_max(vf32_min(v[j], a), b);
+    float tmp[64];
+    double s = 0;
+    for (int j = 0; j < CH; j++) { vf32_store(tmp, v[j]); s += tmp[0]; }
+    c->sink[tid] += s;
+}
+
+#if defined(__aarch64__)
+#define SMIN(a, b) __builtin_fminf(a, b)
+#define SMAX(a, b) __builtin_fmaxf(a, b)
+#else
+#define SMIN(a, b) ((a) < (b) ? (a) : (b))
+#define SMAX(a, b) ((a) < (b) ? (b) : (a))
+#endif
+static void minmax_scalar_fn(size_t lo, size_t hi, int tid, void *p) {
+    ctx_t *c = (ctx_t *)p;
+    (void)lo; (void)hi;
+    float v[CH];
+    volatile float av = 1000.0f, bv = -1000.0f;
+    float a = av, b = bv;
+    for (int j = 0; j < CH; j++) v[j] = (float)(j * 7);
+    for (long it = 0; it < c->iters; it++)
+        for (int j = 0; j < CH; j++) v[j] = SMAX(SMIN(v[j], a), b);
+    double s = 0;
+    for (int j = 0; j < CH; j++) s += v[j];
     c->sink[tid] += s;
 }
 
@@ -110,63 +223,150 @@ static void div_fn(size_t lo, size_t hi, int tid, void *p) {
     c->sink[tid] += s;
 }
 
-static double best_time(eok_range_fn fn, ctx_t *c, size_t n, int nt, size_t grain, int reps) {
-    double best = 1e30;
+/* ------------------------------------------------------------- driver */
+typedef struct {
+    double best, med;
+} stat2;
+
+static stat2 timeit(int team, eok_range_fn fn, ctx_t *c, size_t n, int nt, size_t grain, int reps,
+                    eok_pmu *pmu) {
+    double t[64];
+    if (reps > 64) reps = 64;
+    if (pmu) eok_pmu_start(pmu);
     for (int r = 0; r < reps; r++) {
         double t0 = eok_now();
-        eok_parallel_for(n, nt, grain, fn, c);
-        double dt = eok_now() - t0;
-        if (dt < best) best = dt;
+        if (team) eok_team(nt, fn, c);
+        else eok_parallel_for(n, nt, grain, fn, c);
+        t[r] = eok_now() - t0;
     }
-    return best;
+    if (pmu) eok_pmu_stop(pmu);
+    qsort(t, (size_t)reps, sizeof(double), cmpd);
+    stat2 s = {t[0], t[reps / 2]};
+    return s;
+}
+
+static int has(const char *list, const char *name) {
+    size_t n = strlen(name);
+    for (const char *p = list; (p = strstr(p, name)); p += n)
+        if ((p == list || p[-1] == ',') && (p[n] == 0 || p[n] == ',')) return 1;
+    return 0;
+}
+
+static void emit(const char *test, int nt, const char *unit, double work, stat2 s, const char *extra) {
+    printf("{\"test\":\"%s\",\"isa\":\"%s\",\"threads\":%d,\"cpus\":\"", test, EOK_ISA, nt);
+    for (int i = 0; i < eok_ncpus && i < nt; i++) printf("%s%d", i ? "," : "", eok_cpus[i]);
+    printf("\",\"unit\":\"%s\",\"best\":%.4f,\"median\":%.4f%s}\n", unit, work / s.best / 1e9,
+           work / s.med / 1e9, extra ? extra : "");
+    fflush(stdout);
 }
 
 int main(int argc, char **argv) {
-    int nt = 1, reps = 10;
-    double mb = 256;
+    int nt = 1, reps = 10, cpus[EOK_MAX_THREADS], ncpu = 0;
+    double mb = 256, kmb = 512, min_s = 0.5;
+    const char *tests = "read,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,kstream";
+    const char *klist = "1,47,141", *glist = "16,64", *pitches = "pow2,pad", *events = "";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) nt = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--cpus") && i + 1 < argc) ncpu = eok_parse_cpus(argv[++i], cpus, EOK_MAX_THREADS);
         else if (!strcmp(argv[i], "--mb") && i + 1 < argc) mb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--kmb") && i + 1 < argc) kmb = atof(argv[++i]);
         else if (!strcmp(argv[i], "--reps") && i + 1 < argc) reps = atoi(argv[++i]);
-        else { fprintf(stderr, "usage: %s [--threads N] [--mb MiB] [--reps R]\n", argv[0]); return 2; }
+        else if (!strcmp(argv[i], "--min-seconds") && i + 1 < argc) min_s = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--tests") && i + 1 < argc) tests = argv[++i];
+        else if (!strcmp(argv[i], "--k") && i + 1 < argc) klist = argv[++i];
+        else if (!strcmp(argv[i], "--g") && i + 1 < argc) glist = argv[++i];
+        else if (!strcmp(argv[i], "--pitch") && i + 1 < argc) pitches = argv[++i];
+        else if (!strcmp(argv[i], "--events") && i + 1 < argc) events = argv[++i];
+        else {
+            fprintf(stderr, "usage: %s [--threads N] [--cpus LIST] [--tests LIST] [--mb MiB] [--reps R]\n"
+                            "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--kmb MiB] [--events LIST]\n",
+                    argv[0]);
+            return 2;
+        }
     }
+    if (ncpu && eok_set_cpus(cpus, ncpu)) fprintf(stderr, "warning: pinning failed\n");
+    if (nt > EOK_MAX_THREADS) nt = EOK_MAX_THREADS;
+
     ctx_t c;
     memset(&c, 0, sizeof c);
-    c.n = (size_t)(mb * 1024 * 1024 / sizeof(float));
-    c.n -= c.n % (64 * 16);
-    c.a = malloc(c.n * sizeof(float));
-    c.b = malloc(c.n * sizeof(float));
-    c.c = malloc(c.n * sizeof(float));
-    if (!c.a || !c.b || !c.c) { fprintf(stderr, "alloc failed\n"); return 1; }
-    size_t grain = 4096;
-    eok_parallel_for(c.n, nt, grain, init_fn, &c);       /* first touch per thread */
+    c.nt = nt;
+    stat2 s;
+    if (has(tests, "read") || has(tests, "copy") || has(tests, "triad")) {
+        c.n = (size_t)(mb * 1024 * 1024 / sizeof(float));
+        c.n -= c.n % (64 * 16);
+        c.a = malloc(c.n * sizeof(float));
+        c.b = malloc(c.n * sizeof(float));
+        c.c = malloc(c.n * sizeof(float));
+        if (!c.a || !c.b || !c.c) { fprintf(stderr, "alloc failed\n"); return 1; }
+        size_t grain = 4096;
+        eok_parallel_for(c.n, nt, grain, init_fn, &c);          /* first touch per thread */
+        if (has(tests, "read")) { s = timeit(0, read_fn, &c, c.n, nt, grain, reps, NULL); emit("read", nt, "GB/s", c.n * 4.0, s, NULL); }
+        if (has(tests, "copy")) { s = timeit(0, copy_fn, &c, c.n, nt, grain, reps, NULL); emit("copy", nt, "GB/s", c.n * 8.0, s, NULL); }
+        if (has(tests, "triad")) { s = timeit(0, triad_fn, &c, c.n, nt, grain, reps, NULL); emit("triad", nt, "GB/s", c.n * 12.0, s, NULL); }
+        free(c.a); free(c.b); free(c.c);
+    }
 
-    double t;
-    t = best_time(read_fn, &c, c.n, nt, grain, reps);
-    printf("{\"test\":\"read\",\"isa\":\"%s\",\"threads\":%d,\"MiB\":%.0f,\"GBps\":%.3f}\n",
-           EOK_ISA, nt, mb, c.n * 4.0 / t / 1e9);
-    t = best_time(copy_fn, &c, c.n, nt, grain, reps);
-    printf("{\"test\":\"copy\",\"isa\":\"%s\",\"threads\":%d,\"MiB\":%.0f,\"GBps\":%.3f}\n",
-           EOK_ISA, nt, mb, c.n * 8.0 / t / 1e9);
-    t = best_time(triad_fn, &c, c.n, nt, grain, reps);
-    printf("{\"test\":\"triad\",\"isa\":\"%s\",\"threads\":%d,\"MiB\":%.0f,\"GBps\":%.3f}\n",
-           EOK_ISA, nt, mb, c.n * 12.0 / t / 1e9);
+    struct { const char *name; eok_range_fn fn; double per_iter; long div; } thr[] = {
+        {"fma", fma_fn, (double)CH * VF32_LANES * 2, 1},
+        {"add_f32", add_fn, (double)CH * VF32_LANES, 1},
+        {"minmax_f32", minmax_f32_fn, (double)CH * VF32_LANES * 2, 1},
+        {"minmax_i16", minmax_i16_fn, (double)CH * VI16_LANES * 2, 1},
+        {"minmax_scalar", minmax_scalar_fn, (double)CH * 2, 1},
+        {"div_f32", div_fn, (double)CH * VF32_LANES, 8},
+    };
+    for (size_t q = 0; q < sizeof thr / sizeof thr[0]; q++) {
+        if (!has(tests, thr[q].name)) continue;
+        c.iters = 2000000L / thr[q].div;
+        double t0 = eok_now();
+        eok_team(nt, thr[q].fn, &c);                              /* calibrate */
+        double dt = eok_now() - t0;
+        c.iters = (long)(c.iters * (min_s / (dt > 1e-4 ? dt : 1e-4)));
+        if (c.iters < 1000) c.iters = 1000;
+        s = timeit(1, thr[q].fn, &c, 0, nt, 1, reps < 5 ? reps : 5, NULL);
+        emit(thr[q].name, nt, "Gop/s", (double)nt * c.iters * thr[q].per_iter, s, NULL);
+    }
 
-    c.iters = 20000000L / (VF32_LANES >= 8 ? 4 : 1);
-    t = best_time(fma_fn, &c, (size_t)nt, nt, 1, reps > 5 ? 5 : reps);
-    printf("{\"test\":\"fma\",\"isa\":\"%s\",\"threads\":%d,\"GFLOPs\":%.3f}\n",
-           EOK_ISA, nt, (double)nt * c.iters * CH * VF32_LANES * 2 / t / 1e9);
-    t = best_time(minmax_fn, &c, (size_t)nt, nt, 1, reps > 5 ? 5 : reps);
-    printf("{\"test\":\"minmax_i16\",\"isa\":\"%s\",\"threads\":%d,\"GOPs\":%.3f}\n",
-           EOK_ISA, nt, (double)nt * c.iters * CH * VI16_LANES * 2 / t / 1e9);
-    c.iters /= 8;
-    t = best_time(div_fn, &c, (size_t)nt, nt, 1, reps > 5 ? 5 : reps);
-    printf("{\"test\":\"div_f32\",\"isa\":\"%s\",\"threads\":%d,\"GOPs\":%.3f}\n",
-           EOK_ISA, nt, (double)nt * c.iters * CH * VF32_LANES / t / 1e9);
+    if (has(tests, "kstream")) {
+        int ks[64], nk = eok_parse_cpus(klist, ks, 64), gs[16], ng = eok_parse_cpus(glist, gs, 16);
+        size_t bytes = (size_t)(kmb * 1024 * 1024);
+        char *buf = malloc(bytes + (size_t)256 * 4096 + 4096);
+        if (!buf) { fprintf(stderr, "alloc failed\n"); return 1; }
+        for (size_t i = 0; i < bytes + (size_t)256 * 4096 + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
+        for (int a = 0; a < nk; a++)
+            for (int b = 0; b < ng; b++)
+                for (int pd = 0; pd < 2; pd++) {
+                    if (!has(pitches, pd ? "pad" : "pow2")) continue;
+                    size_t k = (size_t)ks[a], S = 1;
+                    while (S * 2 * k <= bytes) S *= 2;                  /* power-of-two plane */
+                    c.buf = buf;
+                    c.k = (int)k;
+                    c.g = (size_t)gs[b];
+                    c.S = S;
+                    c.pitch = S + (pd ? 37 * 64 : 0);
+                    if (c.S / (size_t)nt % c.g) continue;
+                    c.passes = 1;
+                    double t0 = eok_now();
+                    eok_team(nt, kstream_fn, &c);
+                    double dt = eok_now() - t0;
+                    c.passes = (long)(min_s / (dt > 1e-4 ? dt : 1e-4)) + 1;
+                    eok_pmu pmu;
+                    eok_pmu_open(&pmu, events, ncpu ? cpus[0] : 0);
+                    s = timeit(1, kstream_fn, &c, 0, nt, 1, reps < 5 ? reps : 5, &pmu);
+                    double work = (double)k * (double)S * (double)c.passes;
+                    char extra[1024];
+                    int len = snprintf(extra, sizeof extra,
+                                       ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"plane_bytes\":%zu,\"bytes_per_rep\":%.0f,\"pmu\":",
+                                       k, c.g, pd ? "pad" : "pow2", S, work);
+                    FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
+                    if (mf) { eok_pmu_json(mf, &pmu); fclose(mf); }
+                    eok_pmu_close(&pmu);
+                    emit("kstream", nt, "GB/s", work, s, extra);
+                }
+        free(buf);
+    }
 
-    double s = 0;
-    for (int k = 0; k < 64; k++) s += c.sink[k];
-    fprintf(stderr, "sink %g\n", s);
-    free(c.a); free(c.b); free(c.c);
+    double sum = 0;
+    for (int k = 0; k < EOK_MAX_THREADS; k++) sum += c.sink[k];
+    fprintf(stderr, "sink %g\n", sum);
     return 0;
 }

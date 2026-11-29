@@ -214,28 +214,51 @@ BASELINE_OFFSET = -1000          # processing baseline >= 04.00: DN = 1e4 * rho 
 APPLIED_MIN, PRESENT_MAX = 0.02, 0.005
 
 
-def decide_offset(item, b04, scl):
+def _share(b04, scl, classes):
+    """share of red DNs < 1000 among pixels whose SCL is in `classes`"""
+    s = scl if scl.shape == b04.shape else np.repeat(np.repeat(scl, 2, axis=-2), 2, axis=-1)
+    v = b04[np.isin(s, classes)]
+    return (float((v < 1000).mean()) if v.size else None), int(v.size)
+
+
+def decide_offset(item, b04, scl, allow_network=True):
     """DN offset for one scene, decided by its pixels in both directions.
 
     The metadata cannot be trusted either way: 9 of the 47 season scenes carry
     earthsearch:boa_offset_applied=false, yet their vegetation red DNs show the
-    1000 already removed. Vegetation (SCL = 4) red reflectance is almost always
-    below 0.1, so with the offset removed a good share of vegetation red DNs is
-    below 1000; with it present, DN < 1000 means negative reflectance, which is
-    rare noise. Rule on that share f:
+    1000 already removed. Vegetation (SCL = 4) and water (SCL = 6) red
+    reflectance is almost always below 0.1, so with the offset removed a good
+    share of their red DNs is below 1000; with it present, DN < 1000 means
+    negative reflectance, which is rare noise. Rule on that share f:
       f >= 2%    offset removed          -> 0
       f <= 0.5%  offset still in the DNs -> -1000 (for baseline >= 04.00)
       between    no decision: fail
-    Scenes with < 1000 vegetation pixels are undecided (None) and take the
-    decision of the majority."""
-    s = np.repeat(np.repeat(scl, 2, axis=-2), 2, axis=-1)
-    v = b04[s == 4]
+    Evidence, in order, first that has enough pixels: vegetation in the window
+    (>= 1000 pixels), water in the window (>= 1000), then vegetation and then
+    water over the whole tile from its 8x overview (>= 100 overview pixels,
+    each the mean of 64). The source is recorded. A scene with no evidence at
+    all returns None."""
     ev = {"id": item["id"], "flag": item["properties"].get("earthsearch:boa_offset_applied"),
-          "metadata_offset": dn_offset(item), "veg_pixels": int(v.size)}
-    if v.size < 1000:
+          "metadata_offset": dn_offset(item)}
+    f, n, src = None, 0, "none"
+    for cls, name in (((4,), "window_vegetation"), ((6,), "window_water")):
+        f, n = _share(b04, scl, cls)
+        if n >= 1000:
+            src = name
+            break
+    if src == "none" and allow_network:
+        nn = FULL // 8
+        tb = read(item["assets"]["red"]["href"], out_shape=(nn, nn))
+        ts = read(item["assets"]["scl"]["href"], out_shape=(nn, nn))
+        for cls, name in (((4,), "tile_vegetation"), ((6,), "tile_water")):
+            f, n = _share(tb, ts, cls)
+            if n >= 100:
+                src = name
+                break
+    ev.update(source=src, pixels=n)
+    if src == "none":
         return None, ev
-    f = float((v < 1000).mean())
-    ev["veg_red_below_1000"] = round(f, 4)
+    ev["red_below_1000"] = round(f, 4)
     if f >= APPLIED_MIN:
         return 0, ev
     if f <= PRESENT_MAX:
@@ -258,6 +281,9 @@ def write_offsets(root, items, tile_item, W, guard=True):
         evid.append(ev)
     known = [o for o in dec if o is not None]
     major = max(set(known), key=known.count) if known else 0
+    for o, ev in zip(dec, evid):
+        if o is None:
+            ev["decided"] = f"majority ({major}); no vegetation evidence anywhere in the tile"
     offs = np.array([major if o is None else o for o in dec], np.int32)
     if guard:
         for t in range(T):
@@ -266,7 +292,7 @@ def write_offsets(root, items, tile_item, W, guard=True):
     if os.path.isdir(td):
         tb = np.memmap(os.path.join(td, "b04.u16"), np.uint16, "r", shape=(FULL, FULL))
         ts = np.memmap(os.path.join(td, "scl.u8"), np.uint8, "r", shape=(FULL // 2, FULL // 2))
-        to, tev = decide_offset(tile_item, tb[:4096, :4096], ts[:2048, :2048])
+        to, tev = decide_offset(tile_item, tb[:4096, :4096], ts[:2048, :2048], allow_network=False)
         to = major if to is None else to
         if guard:
             pixel_guard(tb[:4096, :4096], ts[:2048, :2048], to, tile_item["id"])
@@ -306,9 +332,9 @@ def main():
         man["stack"]["dn_offset"] = [int(o) for o in offs]
         man["tile"]["dn_offset"] = int(np.fromfile(os.path.join(root, "tile/offset.i32"), np.int32)[0])
         man["offset_evidence"] = evid
-        man["offset_note"] = ("DN offset decided per scene from the pixels (decide_offset): "
+        man["offset_note"] = ("DN offset decided per scene from vegetation pixels (decide_offset): "
                               "Earth Search l2a DNs already have the baseline-04.00 offset "
-                              "removed, including 9 scenes whose flag says otherwise")
+                              "removed, including scenes whose flag says otherwise")
         for k in ("stack/offsets.i32", "tile/offset.i32"):
             man["sha256"][k] = sha256(os.path.join(root, k))
         json.dump(man, open(mpath, "w"), indent=1)

@@ -41,9 +41,12 @@ static inline vf32 vf32_rcp_nr(vf32 b) {
     r = vmulq_f32(r, vrecpsq_f32(b, r));
     return vmulq_f32(r, vrecpsq_f32(b, r));
 }
-/* load VF32_LANES uint16 and convert to float */
+/* load VF32_LANES uint16 / int16 and convert to float */
 static inline vf32 vf32_from_u16(const uint16_t *p) {
     return vcvtq_f32_u32(vmovl_u16(vld1_u16(p)));
+}
+static inline vf32 vf32_from_i16(const int16_t *p) {
+    return vcvtq_f32_s32(vmovl_s16(vld1_s16(p)));
 }
 /* NaN -> +inf, so invalid values sort to the top of the network */
 static inline vf32 vf32_nan_to_inf(vf32 v) {
@@ -96,6 +99,9 @@ static inline vf32 vf32_rcp_nr(vf32 b) {
 static inline vf32 vf32_from_u16(const uint16_t *p) {
     return _mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(_mm256_loadu_si256((const __m256i *)p)));
 }
+static inline vf32 vf32_from_i16(const int16_t *p) {
+    return _mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(_mm256_loadu_si256((const __m256i *)p)));
+}
 static inline vf32 vf32_nan_to_inf(vf32 v) {
     return _mm512_mask_blend_ps(_mm512_cmp_ps_mask(v, v, _CMP_ORD_Q),
                                 _mm512_set1_ps(__builtin_inff()), v);
@@ -146,6 +152,9 @@ static inline vf32 vf32_rcp_nr(vf32 b) {
 static inline vf32 vf32_from_u16(const uint16_t *p) {
     return _mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)p)));
 }
+static inline vf32 vf32_from_i16(const int16_t *p) {
+    return _mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm_loadu_si128((const __m128i *)p)));
+}
 static inline vf32 vf32_nan_to_inf(vf32 v) {
     return _mm256_blendv_ps(_mm256_set1_ps(__builtin_inff()), v, _mm256_cmp_ps(v, v, _CMP_ORD_Q));
 }
@@ -188,6 +197,7 @@ static inline vf32 vf32_fma(vf32 a, vf32 b, vf32 c) { return a * b + c; }
 static inline vf32 vf32_div(vf32 a, vf32 b) { return a / b; }
 static inline vf32 vf32_rcp_nr(vf32 b) { return 1.0f / b; }
 static inline vf32 vf32_from_u16(const uint16_t *p) { return (float)*p; }
+static inline vf32 vf32_from_i16(const int16_t *p) { return (float)*p; }
 static inline vf32 vf32_nan_to_inf(vf32 v) { return v == v ? v : __builtin_inff(); }
 typedef int32_t vk32;
 static inline vk32 vk32_zero(void) { return 0; }
