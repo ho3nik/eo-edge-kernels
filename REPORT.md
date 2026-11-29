@@ -39,7 +39,7 @@
 | Check | Result |
 |---|---|
 | Native x86 (AVX-512, GCC 13), every kernel × variant × layout vs the NumPy reference | 52/52 (quick suite, v6.1 binaries) |
-| NEON builds (A76, A55, A57) under qemu-aarch64 | 52/52 each, quick suite on the v6 binaries (`docs/emulated/`). v6.1 adds a page-touch option and layout fields to the harness |
+| NEON builds (A76, A55, A57) under qemu-aarch64 | 52/52 each, quick suite on the v6.1 binaries (`docs/emulated/`) |
 | End-to-end decode of the 141 compressed COG tiles | bit-identical to the rasterio-decoded stack on all four targets |
 | Integer paths (int16 NDVI, int16 median, layouts) | bit-exact |
 | Float paths | bit-exact, except two: the reciprocal NDVI path (allowed 2×10⁻⁶, observed 1.2×10⁻⁷) and Gi\* (allowed \|Δz\| ≤ 10⁻³ with ≥ 99.99% agreement on \|z\| > 1.96; observed ≤ 3×10⁻⁴ and ≥ 99.9999%) |
