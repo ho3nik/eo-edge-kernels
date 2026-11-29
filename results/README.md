@@ -11,6 +11,7 @@ Dev host (x86 VM), the campaigns the report uses:
 | `vm-x86-bootfbdf4558-20261129-132028` | v6.1: both touch orders interleaved (§2c/§2d), kernels with the shuffled-touch rung |
 | `vm-x86-thpalways-bootfbdf4558-20261129-121435` | 2 MB pages: k-stream page-size test and pad factorial |
 | `vm-x86-thpalways-bootfbdf4558-20261129-134319` | 2 MB pages: pads 0, 37 and 2048 (§2d Rule 2) |
+| `vm-x86-bootfbdf4558-20261129-143518` | v6.3: constructed physical layouts (§2e, `tools/framebench.c`) |
 
 `superseded/` holds earlier campaigns made with older harness versions, and the first shuffled-touch run, which the interleaved v6.1 run replaces. The analysis skips that folder.
 

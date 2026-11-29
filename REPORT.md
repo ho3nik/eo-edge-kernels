@@ -10,7 +10,10 @@
    - The ratios are 3.07 [2.86, 3.23] and 5.34 [4.94, 5.79]; the bandwidths behind them are 4.2 vs 13.0 GB/s and 2.0 vs 10.6 GB/s.
    - Padding each plane by 37 cache lines removes the loss.
 2. **Most of the penalty comes from the physical layout of memory.** Same virtual addresses, pages first-touched in random order so the physical frames scatter: the 47-stream penalty falls from 2.96× to 0.98×. The ratio of the two, 0.33 [0.30, 0.38], replicates the first, non-interleaved run (0.36).
-3. **With 2 MB pages the collision is in the L2 cache's sets.** A 128 KiB pad keeps every set-index bit below bit 17 aligned across planes and recovers none of the penalty (f_2048 = 0.00 [−0.03, 0.02] at 47 streams), while a 4 KB pad recovers all of it. With 4 KB pages the VM cannot name the structure (see "Which physical structure").
+3. **The collision is in the L2 cache's sets, through page color, at both page sizes.**
+   - With 2 MB pages, a 128 KiB pad keeps every set-index bit below bit 17 aligned and recovers none of the penalty (f_2048 = 0.00 [−0.03, 0.02] at 47 streams), while a 4 KB pad recovers all of it.
+   - With 4 KB pages, I built the physical layout page by page (§2e). Putting page j of every plane in the same L2 color (address bits 12–16) gives 4.15× at 47 streams, as much as whole 2 MB blocks (4.46×). Contiguous runs of 4–64 frames with random colors give 1.05–1.09×, so contiguity itself costs nothing.
+   - Ordered touch still gives 3.37× although the planes' colors, as the guest sees them, are nearly as spread as random. The crowding it causes is therefore not visible in the guest's frame numbers. The likeliest source is how the hypervisor maps guest memory; whether Linux's own allocator crowds colors on bare metal is for the boards, which measure the colors directly.
 4. **What remains with scattered frames is a smaller effect, at 141 streams only:** 1.66× [1.49, 1.93]. A 1-line pad removes it and a one-page pad does not, which points to L1D sets inside the page offset (bandwidth evidence only). No TLB-set effect larger than about 10% appears at any k.
 5. **The cache/TLB model disagrees with the bandwidth data on this host** (2 of 5 comparisons agree). It predicts L1D and second-level-TLB set conflicts from 16 streams on; with scattered frames the measured penalty appears only at 141. The predicted misses may well happen and cost little; only the boards' counters can tell.
 6. **2 MB pages make the penalty larger:** 4.08× at 47 streams vs 3.07× with 4 KB pages (ratio 1.33 [1.24, 1.46]). Padded bandwidth does not move.
@@ -103,7 +106,7 @@ The §2b rule named three outcomes: TLB-set dominant, cache-set dominant, unreso
 
 ![physical layout](docs/figures/fig_phys_vm-x86.png)
 
-**Why this test.** Every pad works, so the candidate is a structure indexed by physical address. A 4 KB page is supposed to randomize the physical address bits above bit 12. That does not happen here: with pages touched in order, 87% of consecutive pages are physically consecutive, so the virtual power-of-two spacing can survive into physical addresses.
+**Why this test.** Every pad works, so the candidate is a structure indexed by physical address. A 4 KB page is supposed to randomize the physical address bits above bit 12. With pages touched in order, 87% of consecutive pages are physically consecutive, so the power-of-two spacing might survive into physical addresses. §2e later showed that contiguity is not the mechanism; color crowding is.
 
 **The test (DESIGN §2c).** Touch the same pages in random order first. The frames scatter (0% consecutive), while the virtual addresses, and with them the L1D sets and the TLB sets, stay identical. Since v6.1 the two touch orders run interleaved in one randomized list, 8 processes each.
 
@@ -147,7 +150,29 @@ With 2 MB pages (THP `always`) the low 21 address bits are physical, so the plan
 
 **With 2 MB pages the penalty is L2 set conflicts.** Moving every bit above 17 buys nothing; moving bits 6–16 buys everything. Strictly, the test places the cost in a structure indexed only by address bits 6–16 other than the L1D; a prefetcher table keyed on those bits would also fit. Two further facts point at the L2. The penalty climbs steeply once the planes outnumber the L2's 16 ways (1.35× at 24 streams, 2.09× at 32). The trace-driven model predicts 4 L2 misses per line for pow2 from 24 streams at 2 MB pages, and 1 for every simulated pad.
 
-**With 4 KB pages the structure is not identified.** If ordered touch put the planes' frames in the same L2 page colors (bits 12–16), L2 conflicts would follow. The measured colors do not show that. At 47 streams the most crowded color holds 11% of the planes with ordered touch and 9% with shuffled touch, against the 16 ways a color offers. (An earlier 4-process check suggested 19%; the interleaved run does not reproduce it.) So either the host maps guest pages to different colors than the guest sees, or the structure is not the L2. The boards settle it with Rule 2's counter version: L2D and L3D refills under both touch orders, and DRAM bytes on the RK3588S.
+### The structure at 4 KB pages: constructed layouts (DESIGN §2e)
+
+**Why.** At 4 KB pages, ordered touch gives a 3× penalty, yet the planes' L2 page colors, as the guest's frame numbers show them, are nearly as spread as random: the busiest color holds 11–15% of the planes, against 9–10% for random frames. So either the planes crowd the L2 in a way those numbers miss, or contiguity hurts by itself, because colliding planes keep colliding for a whole contiguous run.
+
+**Method.** `tools/framebench.c` keeps the k-stream's virtual layout and chooses the frame behind every 4 KB page. It faults a pool of 2 MB huge pages, which are physically contiguous and aligned, and moves single pages or runs out of it with `mremap`, which keeps each frame and changes only its virtual address. pagemap confirms each layout. The rule was tagged (`prereg-v63`, 14:35) before the runs (14:35–14:43); 6 processes per mode, in random order.
+
+| Layout (k = 47) | Contiguity | Busiest color | P = pad 37 / pow2 |
+|---|---|---|---|
+| ordered touch (anchor) | 0.92 | 15% of planes | 3.37 [2.84, 3.55] |
+| shuffled touch (anchor) | 0.00 | 9% | 1.12 [1.05, 1.24] |
+| random frames | 0.00 | 10% | 1.10 [1.02, 1.15] |
+| runs of 4 / 16 / 64 frames, random colors | 0.75 / 0.94 / 0.98 | 10% | 1.05 / 1.09 / 1.08 |
+| same L2 color per page (bits 12–16), not contiguous | 0.00 | 100% | 4.15 [3.92, 4.29] |
+| same bits 12–20 per page, not contiguous | 0.00 | 100% | 4.01 [3.78, 4.49] |
+| whole 2 MB blocks, mapped with 4 KB pages | 1.00 | 100% | 4.46 [4.08, 4.83] |
+
+**What this shows.**
+- Aligning only the L2 color bits reproduces the whole penalty. Aligning bits 17–20 as well adds nothing (4.01 vs 4.15), so the LLC slice hash and the DRAM bits above 17 are not involved. Whole 2 MB blocks add nothing beyond the alignment either (4.46 vs 4.01, CIs overlapping).
+- Contiguity alone, with random colors, costs nothing at any run length. Persistence is ruled out.
+- So at 4 KB pages, as at 2 MB, the penalty is L2 set conflicts through page color: textbook page coloring.
+- At 141 streams the same pattern holds (crowd 6.75×, runs 1.64–1.66×, random 1.67×). The 1.6× floor there is the page-offset L1D effect of Rule 1.
+
+**What it leaves open.** Ordered touch produces the crowding, yet the guest's frame numbers do not show it. The pre-registered rule's verdict is "color crowding: ... points at the host's mapping". A hypervisor that backs guest memory in the order the guest first touches it would produce exactly this: host frames, and with them the L2 colors, would follow the guest's virtual order. That is an inference; the VM gives no view of host frames. On the boards there is no hypervisor, so pagemap's colors are the real ones. The boards will show directly whether Linux's own allocator crowds colors under ordered touch. If it does not, the 4 KB "contiguity effect" is a property of this VM, and only huge pages produce the conflict on bare metal.
 
 ### What the model gets right and wrong (DESIGN §2d Rule 3)
 
@@ -254,6 +279,7 @@ The runbook is in `README.md`. Tier 1 is about 2 h per boot per core cluster, so
 | Every refill, TLB and stall-share clause (RQ1, RQ3c, §2d Rule 1) | hardware counters, resolved per core cluster |
 | Memory, cache or in-core classes (RQ2 judgements, RQ4, theses 1 and 2) | DVFS frequency pairs (RQ5) |
 | Which physical structure pays under ordered touch (§2d Rule 2) | L2D/L3D refills under both touch orders; `rockchip_ddr` DRAM bytes on a mainline kernel |
+| Whether Linux's own allocator crowds L2 colors on bare metal (§2e) | pagemap colors in every record, with no hypervisor in between; the constructed-layout runs on the 4 KB-page kernels |
 | The model's predicted misses (§2d Rule 3) | the pad factorial with cache and TLB counters under shuffled touch, at both Pi 5 page sizes |
 | Same-core / different-memory and same-memory / different-core contrasts | Pi5-A76 vs RK-A76, RK-A76 vs RK-A55 |
 | Energy per scene | the USB-C meter log and the board sensors |
@@ -264,10 +290,10 @@ Before the report, the parity script (`python/ee_parity.py`) settles three thing
 - how Earth Engine's median treats an even count, which decides 50.2% of pixels;
 - how closely its composite and Gi\* match the kernels.
 
-## Next experiments on the dev host (optional, about 2 h together)
+## Next experiment on the dev host (optional, about 1 h)
 
 - **Kernel-level pad factorial.** The fused kernel's 1.60× padding gain matches the k-stream random-frame factor at 141 streams (1.66×), and shuffled touch removes little of it. Running the fused kernel at pads 1 and 64 tests whether it is the same page-offset L1D effect: if pad 1 recovers it and pad 64 does not, the microbenchmark finding carries into the real kernel.
-- **Run-length dose-response for the 4 KB effect.** Shuffle first touch in runs of 1, 4, 16, 64 and 512 pages. If the penalty grows with run length while the color load stays flat, the cause is how long colliding planes keep colliding, not how many share a color.
+- The run-length question is answered by §2e: contiguous runs with random colors cost nothing.
 
 ## Pre-registration record
 
@@ -277,6 +303,7 @@ Each prediction was committed before the data that tests it existed. Git tags ma
 - **`prereg-model`** (c04ebe7, 11:40): the model's predicted counters for every board, written before any board run and before the dev-host pad results were read.
 - **`prereg-v61`** (1011ed5, 13:19): §2d, which splits the power-of-two penalty, names the physical structure (pad 2048) and scores the model. It was written before the interleaved touch-order runs (13:20), the kernels' shuffled-touch rung (13:37) and the pad-2048 run (13:43).
 - **`prereg-v62`** (63d23ae, 14:17): the §2d revisions after the third review (random-frame factor, one-page pad, page-offset L2 clause, counter-based knee), before any board run.
+- **`prereg-v63`** (789fd51, 14:35): §2e, the constructed-layout test, before its runs (14:35–14:43).
 
 Two things were not written in advance, and the report says so where it uses them:
 - §2c (physical layout) was added after the pad results.
@@ -307,5 +334,5 @@ Each of these would have produced a wrong result that looked plausible.
   - a 4 KB-page Pi 5 boot with the 16 KB-page boots;
   - only one end-to-end process per configuration was used.
   - Runs are now keyed by section, prefetch distance, page-size label and touch order.
-- **A model assumption that the hardware does not honor.** The design, and my first prediction, assumed 4 KB pages randomize physical index bits. On this host they do not, because the page allocator returns contiguous memory. That is now a measured factor of the study rather than an assumption.
+- **A model assumption that the hardware does not honor.** The design, and my first prediction, assumed 4 KB pages randomize physical index bits. On this host, with ordered touch, they do not. §2e shows the cost comes from L2 color crowding, not contiguity, and that the guest's frame numbers do not show the crowding. Page order is now a measured factor of the study rather than an assumption.
 - **The residual was measured against one stream,** which is slower than two. It is now measured against the padded plateau.

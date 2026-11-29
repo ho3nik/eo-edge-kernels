@@ -16,7 +16,7 @@ The study separates the possible causes on a microbenchmark, then measures what 
 
 Padding each plane fixes all three set effects at once, so two factors separate them. A pad factorial: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A touch-order factor: the same pages first-touched in random order, which scatters the physical frames behind unchanged virtual addresses. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
 
-On the x86 development host the power-of-two penalty (3× at 47 streams) is mostly physical: scattering the frames removes it, and with 2 MB pages a pad that moves only address bits above 17 recovers none of it, which places the conflict in the L2 sets. A smaller page-offset L1D-set effect appears only at 141 streams, and the model's predicted TLB-set effect does not appear. See `REPORT.md`.
+On the x86 development host the power-of-two penalty (3× at 47 streams) is L2 set conflicts through page color, at 4 KB and 2 MB pages alike. Building the physical layout page by page shows that aligning the planes' L2 color bits reproduces the whole penalty, while contiguous frames with random colors cost nothing. Ordered first touch causes the crowding on this VM although the guest's frame numbers do not show it, most likely through the hypervisor's mapping; the boards, with no hypervisor, show what Linux's allocator does by itself. A smaller page-offset L1D-set effect appears only at 141 streams, and the model's predicted TLB-set effect does not appear. See `REPORT.md`.
 
 `DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far. `docs/predictions/` has the model's predictions.
 
@@ -29,6 +29,7 @@ On the x86 development host the power-of-two penalty (3× at 47 streams) is most
 | `src/k2_median.c`, `src/k2_scalar.c` | temporal median: SIMD sorting networks (float32, int16), quickselects, fused raw-to-median kernels, all five layouts |
 | `src/k3_gistar.c` | Getis-Ord Gi\* hotspots |
 | `src/ceilings.c` | STREAM-style bandwidth, k-stream bandwidth, compute ceilings, branch penalty |
+| `tools/framebench.c` | the k-stream on constructed physical layouts: frames chosen page by page with `mremap` (DESIGN §2e) |
 | `src/e2e.c` | compressed COG tiles → inflate → predictor undo → layout → median → Gi\*, timed per stage |
 | `src/sysinfo.c` | pinning, cpufreq residency, temperatures, hardware counters via `perf_event_open` |
 | `tools/gen_network.py` | generates and verifies the median network (Batcher, 543 → 341 comparators) |
