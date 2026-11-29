@@ -11,6 +11,7 @@
 # Options: --data DIR  --out DIR  --tier 1|2  --only LIST  --quick
 #          --pf N (prefetch distance in groups; default: results of --only tune)
 #          --cluster LABEL (run one cluster, e.g. rk-a55)  --no-clock (skip pinning)
+#          --thp never|always (default never; "always" runs are labelled -thpalways)
 #
 # SECTIONS: tune ceilings kstream knee kernels incore ladder counters dvfs e2e tier2
 #
@@ -30,6 +31,7 @@ QUICK=0
 PF=""
 CLUSTER_ONLY=""
 CLOCK=1
+THP=never
 while [ $# -gt 0 ]; do
   case $1 in
     --data) DATA=$2; shift ;;
@@ -40,6 +42,7 @@ while [ $# -gt 0 ]; do
     --pf) PF=$2; shift ;;
     --cluster) CLUSTER_ONLY=$2; shift ;;
     --no-clock) CLOCK=0 ;;
+    --thp) THP=$2; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -131,7 +134,8 @@ restore_all() {
   [ -n "${PWRPID:-}" ] && kill "$PWRPID" 2>/dev/null
   [ -n "${OUT:-}" ] && [ -d "${OUT:-}" ] && printf '%s' "$NOTES" > "$OUT/notes.txt"
 }
-trap restore_all EXIT INT TERM
+trap restore_all EXIT
+trap 'restore_all; trap - EXIT; exit 130' INT TERM
 
 policy_of() { readlink -f "/sys/devices/system/cpu/cpu$1/cpufreq" 2>/dev/null; }
 policies_of() {  # unique policy dirs for a cpu list
@@ -160,7 +164,7 @@ f_lo() {         # lowest available frequency >= f_hi / 2.5
 pin_board() {    # fixed memory clock, no THP; board-specific power modes
   [ "$IS_ROOT" = 1 ] && [ "$CLOCK" = 1 ] || { note "clocks not pinned (not root or --no-clock)"; return; }
   t=/sys/kernel/mm/transparent_hugepage/enabled
-  save_file $t; echo never > $t 2>/dev/null && note "THP: never"
+  save_file $t; echo "$THP" > $t 2>/dev/null && note "THP: $THP"
   for d in /sys/class/devfreq/*; do
     [ -d "$d" ] || continue
     case $(basename "$d") in
@@ -267,6 +271,7 @@ for CL in $CLIST; do
   [ -n "$CORE" ] || continue
   LABEL="$BOARD-$CORE"
   [ -z "$CLUSTER_ONLY" ] || [ "$CLUSTER_ONLY" = "$LABEL" ] || continue
+  [ "$THP" = never ] || LABEL="$LABEL-thp$THP"
   BENCH=$(bin_for "$CORE" bench); CEIL=$(bin_for "$CORE" ceilings); E2E=$(bin_for "$CORE" e2e)
   [ -x "$BENCH" ] || { echo "no $BENCH (run make cross on the dev machine)" >&2; continue; }
   NT=$(echo "$CPUS" | tr ',' '\n' | wc -l | tr -d ' ')
@@ -307,7 +312,7 @@ for CL in $CLIST; do
     if [ "$QUICK" = 1 ]; then idle 2; else idle 30; fi
     for th in 1 "$NT"; do
       run "$CEIL" --threads "$th" --cpus "$CPUS" --reps "$KREPS" --min-seconds "$KMIN" \
-          --tests read,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch
+          --tests read,read16,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch
     done
     run "$CEIL" --threads 1 --cpus "$CPUS" --tests branch --events "$G_BRANCH" --reps 3
     for th in 1 "$NT"; do                       # refill calibration on STREAM-like reads
@@ -380,7 +385,7 @@ for CL in $CLIST; do
     cluster_clock "$CPUS" lo
     note "DVFS low point: $CUR_KHZ kHz"
     for th in 1 "$NT"; do
-      run "$CEIL" --threads "$th" --cpus "$CPUS" --reps "$KREPS" --min-seconds "$KMIN" --tests read,minmax_i16,minmax_f32,div_f32
+      run "$CEIL" --threads "$th" --cpus "$CPUS" --reps "$KREPS" --min-seconds "$KMIN" --tests read,read16,minmax_i16,minmax_f32,div_f32
       EXTRA_EV=""; kstream_points "$th"
       kernels "$th"
       for v in net_i16 net_f32_i16; do

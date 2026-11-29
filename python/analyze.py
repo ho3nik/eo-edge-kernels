@@ -151,10 +151,9 @@ def index(recs):
             c.threads.add(res["threads"])
             key = (res["kernel"], res["variant"], res["layout"], res.get("order", "real"),
                    res.get("mask", "real"), res["threads"], freq)
-            if is_counter_pass(res):
-                if has_counters(res):
-                    c.kcount[key][boot].append(res)
-            else:
+            if has_counters(res):
+                c.kcount[key][boot].append(res)
+            elif not is_counter_pass(res):
                 c.kernels[key][boot].extend(res["runs"])
                 c.kmeta[key] = res
         elif res.get("kernel") == "e2e":
@@ -164,11 +163,10 @@ def index(recs):
                 c.e2e[(res["decoder"], res["mode"], res["threads"])].append(res)
         elif res.get("test") == "kstream":
             key = (res["k"], res["g"], res["pitch"], res.get("pf_bytes", 0), res["threads"], freq)
-            if res.get("pmu"):
-                if has_counters(res):
-                    c.kspmu[key].append(res)
-            else:
-                c.kstream[key][boot].extend(res.get("reps") or [res["median"]])
+            # bandwidth from every pass (counting costs a few register reads)
+            c.kstream[key][boot].extend(res.get("reps") or [res["median"]])
+            if has_counters(res):
+                c.kspmu[key].append(res)
         elif res.get("test") == "branch":
             c.branch.append(res)
         elif "test" in res:
@@ -191,20 +189,20 @@ def analyze_cluster(c, out, figs):
     T = []          # markdown sections
     nts = sorted(c.threads) or [1]
     ntall = max(nts)
-    thr_name = {1: "1 thread", ntall: f"all ({ntall}) threads"}
+    thr_name = {ntall: f"all ({ntall}) threads", 1: "1 thread"}
 
     # ---- ceilings
     rows = []
     for th in sorted({k[1] for k in c.ceil}):
         r = [th]
-        for t in ("read", "copy", "triad", "fma", "minmax_f32", "minmax_i16", "minmax_scalar", "div_f32", "add_f32"):
+        for t in ("read", "read16", "copy", "triad", "fma", "minmax_f32", "minmax_i16", "minmax_scalar", "div_f32", "add_f32"):
             m = med(c.ceil.get((t, th, "hi"), {}))
             r.append(f"{m:.1f}" if m is not None else "–")
         rows.append(r)
     if rows:
         T.append("### Ceilings\n\nBandwidth in GB/s (STREAM convention), throughput in Gop/s, medians over repetitions.\n\n"
-                 "| threads | read | copy | triad | fma | minmax f32 | minmax i16 | minmax scalar | div f32 | add f32 |\n"
-                 "|---|---|---|---|---|---|---|---|---|---|\n" +
+                 "| threads | read | read (16 B loads) | copy | triad | fma | minmax f32 | minmax i16 | minmax scalar | div f32 | add f32 |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|---|\n" +
                  "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
     if c.branch:
         b = c.branch[0]
@@ -221,7 +219,8 @@ def analyze_cluster(c, out, figs):
     rows = []
     valid1 = {}
     for th in nts:
-        b1, rd = med(c.kstream.get((1, 16, "pad", 0, th, "hi"), {})), med(c.ceil.get(("read", th, "hi"), {}))
+        b1 = med(c.kstream.get((1, 16, "pad", 0, th, "hi"), {}))
+        rd = med(c.ceil.get(("read16", th, "hi"), {})) or med(c.ceil.get(("read", th, "hi"), {}))
         valid1[th] = (b1 / rd) if (b1 and rd) else None
     for th in nts:
         bw1 = ks(1, 16, "pad", 0, th)
@@ -234,7 +233,7 @@ def analyze_cluster(c, out, figs):
             vp = verdict_ge(pf, 1.15, 1.05)
             vr = verdict_le(rs, 0.85, 0.95)
             if valid1.get(th) is not None and valid1[th] < 0.9:
-                vr = f"invalid: BW(k=1) is {valid1[th]:.2f} x STREAM read"
+                vr = f"invalid: BW(k=1) is {valid1[th]:.2f} x the 16-byte read"
             rows.append([thr_name.get(th, th), k, fmt_ci(al), va, fmt_ci(pf), vp, fmt_ci(rs), vr])
             note = "" if cnt else " (refill clause not tested: no counters)"
             V.append(("RQ1 aliasing", f"k={k}, {thr_name.get(th, th)}", fmt_ci(al), va + note))
@@ -266,7 +265,7 @@ def analyze_cluster(c, out, figs):
         for th, (pts, b1, knee, pow2) in sweep.items():
             v = valid1.get(th)
             lines.append(f"- {thr_name.get(th, th)}: BW(k=1) = {b1:.1f} GB/s"
-                         + (f" ({v:.2f} × STREAM read; the harness check needs ≥ 0.9)" if v else "")
+                         + (f" ({v:.2f} × the 16-byte STREAM read; the harness check needs ≥ 0.9)" if v else "")
                          + f"; knee (first k with padded BW ≤ 0.9 × BW(1)): {knee if knee else 'none up to 141'}.")
         T.append("**Padded sweep.**\n\n" + "\n".join(lines))
         fig_kstream(c, sweep, pfb, figs)
@@ -323,9 +322,10 @@ def analyze_cluster(c, out, figs):
                 continue
             start = {"aliasing pow2→pad": "pow2", "prefetch pad→pf": "pad", "residual pf→blk": "pf"}[s]
             judged = rq5 or (C is not None and mpx[start] <= 0.8 * C)
-            v = verdict_ge(ci, 1.05, 1.0) if judged else "not applicable (start may be in-core-bound; no DVFS)"
-            if judged and v == "supported":
-                v = "step helps"
+            if not judged:
+                v = "not applicable (start may be in-core-bound; no DVFS)"
+            else:
+                v = {"supported": "helps", "refuted": "hurts", "inconclusive": "no clear effect"}[verdict_ge(ci, 1.05, 1.0)]
             V.append((f"RQ2 {s}", f"{var}, {thr_name.get(th, th)}", fmt_ci(ci), v))
 
     # ---- RQ3 ladder
@@ -546,6 +546,89 @@ def fig_roofline(c, ladder, inc, sweep, figs):
     plt.close(fig)
 
 
+# ----------------------------------------------------------- knee / THP test
+def knee_table(c, th=1):
+    """per k: (pad BW, pow2 BW, aliasing ratio CI) at g = 16 B"""
+    rows = {}
+    ks_ = sorted({k[0] for k in c.kstream if k[1] == 16 and k[3] == 0 and k[4] == th and k[5] == "hi"})
+    for k in ks_:
+        pad = groups(c.kstream.get((k, 16, "pad", 0, th, "hi"), {}))
+        pw = groups(c.kstream.get((k, 16, "pow2", 0, th, "hi"), {}))
+        if pad and pw:
+            rows[k] = (np.median(np.concatenate(pad)), np.median(np.concatenate(pw)), ratio_ci(pad, pw), pad, pw)
+    return rows
+
+
+def thp_test(cl, out):
+    """dev-host pre-registered test (DESIGN.md §1): gap opens above k ~ 12;
+    with THP always the gap at k >= 24 is larger and the padded curve barely moves"""
+    T, V = [], []
+    for name in sorted(cl):
+        if name.endswith("-thpalways") or name + "-thpalways" not in cl:
+            continue
+        a, b = knee_table(cl[name]), knee_table(cl[name + "-thpalways"])
+        if not a or not b:
+            continue
+        rows = []
+        for k in sorted(set(a) & set(b)):
+            pad_ratio = ratio_ci(b[k][3], a[k][3])
+            gap_ratio = None
+            if a[k][2] and b[k][2]:
+                ra = boot_stat(a[k][3]) / boot_stat(a[k][4])
+                rb = boot_stat(b[k][3]) / boot_stat(b[k][4])
+                q = rb / ra
+                gap_ratio = {"ratio": float(b[k][2]["ratio"] / a[k][2]["ratio"]), "lo": float(np.percentile(q, 2.5)),
+                             "hi": float(np.percentile(q, 97.5))}
+            rows.append((k, a[k], b[k], pad_ratio, gap_ratio))
+        T.append(f"### Pre-registered knee and page-size test ({name}, 1 thread, g = 16 B)\n\n"
+                 "Aliasing gap = padded / power-of-two bandwidth. THP `always` backs the buffer with 2 MB pages.\n\n"
+                 "| k | pad GB/s (never) | pow2 GB/s (never) | gap, THP never | gap, THP always | gap always / never | pad always / never |\n"
+                 "|---|---|---|---|---|---|---|\n" +
+                 "\n".join(f"| {k} | {x[0]:.1f} | {x[1]:.1f} | {fmt_ci(x[2])} | {fmt_ci(y[2])} | {fmt_ci(g)} | {fmt_ci(p)} |"
+                           for k, x, y, p, g in rows))
+        small = [r for r in rows if r[0] <= 8]
+        big = [r for r in rows if r[0] >= 16]
+        if small and big:
+            ok_small = all(r[1][2]["hi"] < 1.1 for r in small)
+            ok_big = all(r[1][2]["lo"] > 1.1 for r in big)
+            bad = any(r[1][2]["lo"] > 1.1 for r in small) or any(r[1][2]["hi"] <= 1.1 for r in big if r[0] >= 24)
+            v = "supported" if ok_small and ok_big else ("refuted" if bad else "inconclusive")
+            first = next((r[0] for r in rows if r[1][2]["lo"] > 1.1), None)
+            V.append(("dev-host knee: gap opens above k ≈ 12", name, f"first k with gap CI > 1.1: {first}", v))
+        big24 = [r for r in rows if r[0] >= 24 and r[4]]
+        if big24:
+            ok = all(r[4]["lo"] > 1.0 for r in big24)
+            padok = all(0.8 <= r[3]["lo"] and r[3]["hi"] <= 1.25 for r in big24 if r[3])   # "unchanged" (DESIGN §2)
+            refuted = all(r[4]["hi"] < 1.0 for r in big24)
+            v = "supported" if ok and padok else ("refuted" if refuted else "inconclusive")
+            V.append(("dev-host THP: gap larger with 2 MB pages at k ≥ 24, padded unchanged", name,
+                      "; ".join(f"k={r[0]}: {fmt_ci(r[4])}" for r in big24), v))
+        fig_knee(name, rows, out)
+    return T, V
+
+
+def fig_knee(name, rows, figs):
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    ks_ = [r[0] for r in rows]
+    for idx, (lab, col, mk) in enumerate((("THP never (4 KB pages)", C1, "o"), ("THP always (2 MB pages)", C2, "s"))):
+        ys = [r[1 + idx][2]["ratio"] for r in rows]
+        lo = [r[1 + idx][2]["ratio"] - r[1 + idx][2]["lo"] for r in rows]
+        hi = [r[1 + idx][2]["hi"] - r[1 + idx][2]["ratio"] for r in rows]
+        ax.errorbar(ks_, ys, yerr=[lo, hi], color=col, marker=mk, ms=5, lw=1.5, capsize=2, label=lab)
+        ax.annotate(lab.split(" (")[0], (ks_[-1], ys[-1]), textcoords="offset points", xytext=(4, 2), fontsize=8, color=INK)
+    ax.axvline(12, color=INK2, lw=0.8, ls=":")
+    ax.annotate("12-way L1D", (12, ax.get_ylim()[1]), textcoords="offset points", xytext=(3, -12), fontsize=8, color=INK2)
+    ax.axhline(1, color=GRID, lw=1)
+    ax.set_xscale("log", base=2)
+    _style(ax, f"{name}: aliasing gap vs streams (1 thread, 16-byte visits)", "concurrent streams k",
+           "padded / power-of-two bandwidth")
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+    fig.tight_layout()
+    fig.savefig(os.path.join(figs, f"fig_knee_{name}.png"), dpi=150)
+    plt.close(fig)
+
+
 # -------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -563,10 +646,15 @@ def main():
         c = cl[name]
         T, V = analyze_cluster(c, out, out)
         allv[name] = [{"question": q, "where": w, "ratio_ci": r, "verdict": v} for q, w, r, v in V]
-        md.append(f"## {name}\n\nISA {c.isa}, page size {c.page} B, threads {sorted(c.threads)}; "
+        md.append(f"## {name}\n\nISA {c.isa or '–'}, page size {c.page or '–'} B, threads {sorted(c.threads) or [1]}; "
                   f"{c.discarded} throttled runs discarded.\n\n" + "\n\n".join(T) +
                   "\n\n### Verdicts\n\n| question | where | ratio [95% CI] | verdict |\n|---|---|---|---|\n" +
                   "\n".join(f"| {q} | {w} | {r} | {v} |" for q, w, r, v in V))
+    T, V = thp_test(cl, out)
+    if T:
+        md.append("## Page-size test\n\n" + "\n\n".join(T) + "\n\n| question | where | result | verdict |\n|---|---|---|---|\n" +
+                  "\n".join(f"| {q} | {w} | {r} | {v} |" for q, w, r, v in V))
+        allv["thp_test"] = [{"question": q, "where": w, "result": r, "verdict": v} for q, w, r, v in V]
     open(os.path.join(out, "summary.md"), "w").write(
         "# Results summary (generated by python/analyze.py)\n\n" + "\n\n".join(md) + "\n")
     json.dump(allv, open(os.path.join(out, "verdicts.json"), "w"), indent=1)

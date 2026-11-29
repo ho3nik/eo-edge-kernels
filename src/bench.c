@@ -379,15 +379,17 @@ static void incore_fn(size_t lo, size_t hi, int tid, void *p) {
     cfg_t *c = p;
     (void)lo; (void)hi;
     for (long it = 0; it < c->iters; it++) {
+        int e;
         if (!strcmp(c->o->kernel, "fused")) {
             k2_raw r = c->raw;
             r.blk = c->pools[tid];
-            k2_fused_range(c->o->variant, &r, 0, (size_t)c->pool_groups, c->pouts[tid]);
+            e = k2_fused_range(c->o->variant, &r, 0, (size_t)c->pool_groups, c->pouts[tid]);
         } else {
             k2_stack st = c->st;
             st.x = c->pools[tid];
-            k2_median_range(c->o->variant, &st, 0, (size_t)c->pool_groups, c->pouts[tid]);
+            e = k2_median_range(c->o->variant, &st, 0, (size_t)c->pool_groups, c->pouts[tid]);
         }
+        if (e) { fprintf(stderr, "in-core run failed (%d)\n", e); exit(1); }
     }
 }
 static void call_incore(void *p) { cfg_t *c = p; eok_team(c->o->threads, incore_fn, c); }
@@ -619,7 +621,8 @@ int main(int argc, char **argv) {
         size_t gbytes = fz ? (size_t)s.T * K2_REC : (size_t)s.T * G * (is16 ? 2 : 4);
         size_t ng = s.P / G;
         c.pool_groups = (int)(o.incore_kb * 1024 / (double)gbytes);
-        if (c.pool_groups < 1) c.pool_groups = 1;
+        if (fz) c.pool_groups &= ~1;          /* fused pools are 2 x 32 blocks laid out as rows of 64 */
+        if (c.pool_groups < (fz ? 2 : 1)) c.pool_groups = fz ? 2 : 1;
         if ((size_t)c.pool_groups * (size_t)o.threads > ng) { fprintf(stderr, "--incore: pool too large\n"); return 2; }
         c.pools = xmalloc(sizeof(void *) * EOK_MAX_THREADS);
         c.pouts = xmalloc(sizeof(float *) * EOK_MAX_THREADS);

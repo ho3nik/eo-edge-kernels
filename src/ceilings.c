@@ -3,14 +3,17 @@
  * Bandwidth (STREAM convention: write-allocate traffic is not counted, the
  * same as the kernels' compulsory-traffic counts):
  *   read    sum of a float32 array          bytes = N*4
+ *   read16  the same with 16-byte loads (the k-stream k = 1 reference)
  *   copy    a[i] = b[i]                      bytes = N*8
  *   triad   a[i] = b[i] + s*c[i]             bytes = N*12
  *   kstream k planes visited round robin, g bytes per visit, each plane read
  *           sequentially; pitch = power of two ("pow2", as the K2 stacks) or
  *           that plus 37 cache lines ("pad"). Thread t reads the t-th slice
- *           of every plane, as the kernels split pixels. The visit loop costs
- *           the same instructions per byte for every k (one flat loop with a
- *           conditional-select stream index), so k = 1 must match `read`.
+ *           of every plane, as the kernels split pixels. Loads are 16 bytes
+ *           on every ISA and no load address depends on an earlier one; k = 1
+ *           is a sequential 16-byte-load read and must come within 10% of
+ *           `read` where `read` also uses 16-byte vectors (NEON); the
+ *           analysis checks it.
  *           --pfd D adds a software prefetch D bytes ahead in the same
  *           stream, once per 64-byte line (the kernels' pad+pf ceiling).
  *   branch  ns per branch on random vs constant loaded bits: the branch
@@ -82,6 +85,27 @@ static void read_fn(size_t lo, size_t hi, int tid, void *p) {
     c->sink[tid] += acc;
 }
 
+/* the same read with 16-byte loads: the reference for the k-stream k = 1
+ * check on ISAs whose vectors are wider than 16 bytes */
+static void read16_fn(size_t lo, size_t hi, int tid, void *p) {
+    ctx_t *c = (ctx_t *)p;
+    v128f s0 = v128_zero(), s1 = s0, s2 = s0, s3 = s0, s4 = s0, s5 = s0, s6 = s0, s7 = s0;
+    const char *b = (const char *)(c->b + lo);
+    size_t n = (hi - lo) * sizeof(float), i = 0;
+    for (; i + 128 <= n; i += 128) {
+        s0 = v128_add(s0, v128_load(b + i));
+        s1 = v128_add(s1, v128_load(b + i + 16));
+        s2 = v128_add(s2, v128_load(b + i + 32));
+        s3 = v128_add(s3, v128_load(b + i + 48));
+        s4 = v128_add(s4, v128_load(b + i + 64));
+        s5 = v128_add(s5, v128_load(b + i + 80));
+        s6 = v128_add(s6, v128_load(b + i + 96));
+        s7 = v128_add(s7, v128_load(b + i + 112));
+    }
+    v128f s = v128_add(v128_add(v128_add(s0, s1), v128_add(s2, s3)), v128_add(v128_add(s4, s5), v128_add(s6, s7)));
+    c->sink[tid] += v128_first(s);
+}
+
 static void copy_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
     (void)tid;
@@ -96,53 +120,59 @@ static void triad_fn(size_t lo, size_t hi, int tid, void *p) {
 }
 
 /* ------------------------------------------------------------- kstream */
-#define VISIT_STEP                                                        \
-    {                                                                     \
-        i++;                                                              \
-        size_t w_ = i == k;                                               \
-        i = w_ ? 0 : i;                                                   \
-        off += w_ ? g : 0;                                                \
-        cur = base + i * pitch + off;                                     \
-    }
-
-#define PFLINE(cur, off)                                                  \
-    if (pfd && ((off) & 63) == 0) __builtin_prefetch((cur) + pfd, 0, 3)
-
+/* Visit order: round r reads bytes [r*g, (r+1)*g) of stream 0, then of
+ * stream 1, ..., stream k-1. The stream pointer advances by `pitch` inside a
+ * round and every load address is independent of earlier loads, so the loop
+ * is limited by the memory system, not by an address dependency chain (a
+ * first version that computed the next address with selects was latency-bound
+ * at about 0.6x STREAM for k = 1). k = 1 is a plain sequential read with the
+ * same 16-byte loads. */
 static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
     (void)lo; (void)hi;
     const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k, pfd = c->pfd;
     const char *base = c->buf + (size_t)tid * span;
-    const size_t nvis = k * (span / g);
-    /* 16-byte loads only, so a visit of g bytes touches exactly g bytes */
     v128f a0 = v128_zero(), a1 = a0, a2 = a0, a3 = a0;
     for (long rep = 0; rep < c->passes; rep++) {
-        size_t i = 0, off = 0;
-        const char *cur = base;
-        if (pfd) {                         /* software prefetch: once per line per stream */
-            for (size_t v = 0; v < nvis; v++) {
-                PFLINE(cur, off);
-                for (size_t u = 0; u < g; u += 16) a0 = v128_add(a0, v128_load(cur + u));
-                VISIT_STEP
+        if (k == 1) {
+            v128f b0 = v128_zero(), b1 = b0, b2 = b0, b3 = b0;
+            for (size_t o = 0; o + 128 <= span; o += 128) {
+                if (pfd) { __builtin_prefetch(base + o + pfd, 0, 3); __builtin_prefetch(base + o + 64 + pfd, 0, 3); }
+                a0 = v128_add(a0, v128_load(base + o));
+                a1 = v128_add(a1, v128_load(base + o + 16));
+                a2 = v128_add(a2, v128_load(base + o + 32));
+                a3 = v128_add(a3, v128_load(base + o + 48));
+                b0 = v128_add(b0, v128_load(base + o + 64));
+                b1 = v128_add(b1, v128_load(base + o + 80));
+                b2 = v128_add(b2, v128_load(base + o + 96));
+                b3 = v128_add(b3, v128_load(base + o + 112));
             }
-        } else if (g == 16) {
-            size_t v = 0;
-            for (; v + 4 <= nvis; v += 4) {
-                a0 = v128_add(a0, v128_load(cur)); VISIT_STEP
-                a1 = v128_add(a1, v128_load(cur)); VISIT_STEP
-                a2 = v128_add(a2, v128_load(cur)); VISIT_STEP
-                a3 = v128_add(a3, v128_load(cur)); VISIT_STEP
+            a0 = v128_add(a0, v128_add(v128_add(b0, b1), v128_add(b2, b3)));
+            continue;
+        }
+        for (size_t off = 0; off < span; off += g) {
+            const char *q = base + off;
+            const int line = (off & 63) == 0;
+            if (pfd && line) {
+                for (size_t i = 0; i < k; i++) __builtin_prefetch(q + i * pitch + pfd, 0, 3);
             }
-            for (; v < nvis; v++) { a0 = v128_add(a0, v128_load(cur)); VISIT_STEP }
-        } else {
-            for (size_t v = 0; v < nvis; v++) {
-                for (size_t u = 0; u < g; u += 64) {
-                    a0 = v128_add(a0, v128_load(cur + u));
-                    a1 = v128_add(a1, v128_load(cur + u + 16));
-                    a2 = v128_add(a2, v128_load(cur + u + 32));
-                    a3 = v128_add(a3, v128_load(cur + u + 48));
+            if (g == 16) {
+                size_t i = 0;
+                for (; i + 4 <= k; i += 4, q += 4 * pitch) {
+                    a0 = v128_add(a0, v128_load(q));
+                    a1 = v128_add(a1, v128_load(q + pitch));
+                    a2 = v128_add(a2, v128_load(q + 2 * pitch));
+                    a3 = v128_add(a3, v128_load(q + 3 * pitch));
                 }
-                VISIT_STEP
+                for (; i < k; i++, q += pitch) a0 = v128_add(a0, v128_load(q));
+            } else {
+                for (size_t i = 0; i < k; i++, q += pitch)
+                    for (size_t u = 0; u < g; u += 64) {
+                        a0 = v128_add(a0, v128_load(q + u));
+                        a1 = v128_add(a1, v128_load(q + u + 16));
+                        a2 = v128_add(a2, v128_load(q + u + 32));
+                        a3 = v128_add(a3, v128_load(q + u + 48));
+                    }
             }
         }
     }
@@ -315,7 +345,7 @@ static void emit(const char *test, int nt, const char *unit, double work, stat2 
 int main(int argc, char **argv) {
     int nt = 1, reps = 10, cpus[EOK_MAX_THREADS], ncpu = 0;
     double mb = 256, kmb = 512, min_s = 0.5;
-    const char *tests = "read,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch,kstream";
+    const char *tests = "read,read16,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch,kstream";
     const char *klist = "1,47,141", *glist = "16,64", *pitches = "pow2,pad", *events = "", *pflist = "0";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) nt = atoi(argv[++i]);
@@ -345,7 +375,7 @@ int main(int argc, char **argv) {
     memset(&c, 0, sizeof c);
     c.nt = nt;
     stat2 s;
-    if (has(tests, "read") || has(tests, "copy") || has(tests, "triad")) {
+    if (has(tests, "read") || has(tests, "read16") || has(tests, "copy") || has(tests, "triad")) {
         c.n = (size_t)(mb * 1024 * 1024 / sizeof(float));
         c.n -= c.n % (64 * 16);
         c.a = malloc(c.n * sizeof(float));
@@ -355,6 +385,7 @@ int main(int argc, char **argv) {
         size_t grain = 4096;
         eok_parallel_for(c.n, nt, grain, init_fn, &c);          /* first touch per thread */
         if (has(tests, "read")) { s = timeit(0, read_fn, &c, c.n, nt, grain, reps, NULL); emit("read", nt, "GB/s", c.n * 4.0, s, NULL); }
+        if (has(tests, "read16")) { s = timeit(0, read16_fn, &c, c.n, nt, grain, reps, NULL); emit("read16", nt, "GB/s", c.n * 4.0, s, NULL); }
         if (has(tests, "copy")) { s = timeit(0, copy_fn, &c, c.n, nt, grain, reps, NULL); emit("copy", nt, "GB/s", c.n * 8.0, s, NULL); }
         if (has(tests, "triad")) { s = timeit(0, triad_fn, &c, c.n, nt, grain, reps, NULL); emit("triad", nt, "GB/s", c.n * 12.0, s, NULL); }
         free(c.a); free(c.b); free(c.c);
