@@ -16,7 +16,7 @@ The study separates the possible causes on a microbenchmark, then measures what 
 
 Padding each plane fixes all three set effects at once, so two factors separate them. A pad factorial: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A touch-order factor: the same pages first-touched in random order, which scatters the physical frames behind unchanged virtual addresses. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
 
-On the x86 development host the power-of-two penalty (3× at 47 streams) is mostly physical: scattering the frames removes it, and with 2 MB pages a pad that moves only address bits above 17 recovers none of it, which places the conflict in the L2 sets. A smaller virtual L1D-set effect appears only at 141 streams, and the model's predicted TLB-set effect does not appear. See `REPORT.md`.
+On the x86 development host the power-of-two penalty (3× at 47 streams) is mostly physical: scattering the frames removes it, and with 2 MB pages a pad that moves only address bits above 17 recovers none of it, which places the conflict in the L2 sets. A smaller page-offset L1D-set effect appears only at 141 streams, and the model's predicted TLB-set effect does not appear. See `REPORT.md`.
 
 `DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far. `docs/predictions/` has the model's predictions.
 

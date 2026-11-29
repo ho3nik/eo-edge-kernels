@@ -21,10 +21,10 @@ Ratios of median bandwidth with bootstrap 95% CIs over boots and processes. Powe
 
 | threads | k | pow2 penalty | verdict | prefetch | verdict | residual | verdict |
 |---|---|---|---|---|---|---|---|
-| 1 thread | 47 | 3.07 [2.86, 3.23] | bandwidth clause met; refill clause not tested (no counters) | 1.04 [0.98, 1.12] | inconclusive | 1.01 [0.93, 1.06] | inconclusive |
-| 1 thread | 141 | 5.34 [4.93, 5.81] | bandwidth clause met; refill clause not tested (no counters) | 1.07 [0.96, 1.11] | inconclusive | 0.86 [0.76, 0.90] | inconclusive |
-| all (2) threads | 47 | 3.38 [2.68, 3.83] | bandwidth clause met; refill clause not tested (no counters) | 1.10 [1.00, 1.28] | inconclusive | 0.98 [0.92, 1.17] | inconclusive |
-| all (2) threads | 141 | 5.94 [5.32, 6.65] | bandwidth clause met; refill clause not tested (no counters) | 1.05 [0.92, 1.18] | inconclusive | 0.84 [0.76, 0.99] | inconclusive |
+| 1 thread | 47 | 3.07 [2.86, 3.23] | bandwidth clause met; refill clause not tested (no counters) | 1.04 [0.98, 1.12] | inconclusive | 1.01 [0.92, 1.03] | inconclusive |
+| 1 thread | 141 | 5.34 [4.94, 5.79] | bandwidth clause met; refill clause not tested (no counters) | 1.07 [0.96, 1.11] | inconclusive | 0.86 [0.75, 0.87] | inconclusive |
+| all (2) threads | 47 | 3.38 [2.67, 3.85] | bandwidth clause met; refill clause not tested (no counters) | 1.10 [1.00, 1.27] | inconclusive | 0.98 [0.92, 1.03] | inconclusive |
+| all (2) threads | 141 | 5.94 [5.32, 6.66] | bandwidth clause met; refill clause not tested (no counters) | 1.05 [0.92, 1.17] | inconclusive | 0.84 [0.75, 0.91] | inconclusive |
 
 **Padded sweep.**
 
@@ -37,15 +37,15 @@ Bandwidth relative to the power-of-two pitch for a pad of n cache lines, and rec
 
 | k | pow2 GB/s | n=1 | n=8 | n=32 | n=37 | n=64 | n=65 | f_1 | f_64 | f_65 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 11.2 | 1.02 [0.97, 1.10] | 0.96 [0.89, 1.07] | 0.99 [0.94, 1.08] | 1.02 [0.94, 1.12] | 1.06 [1.00, 1.15] | 1.05 [0.95, 1.13] | 0.73 [-6.50, 11.58] | 2.41 [-10.09, 32.16] | 1.99 [-7.53, 20.00] |
-| 8 | 12.4 | 1.07 [0.99, 1.13] | 1.11 [0.92, 1.17] | 1.07 [1.02, 1.13] | 1.09 [1.02, 1.14] | 1.03 [0.98, 1.11] | 1.05 [0.98, 1.10] | 0.72 [-0.21, 1.87] | 0.34 [-0.39, 1.38] | 0.55 [-0.33, 1.42] |
-| 16 | 11.7 | 1.08 [1.02, 1.16] | 1.16 [1.11, 1.22] | 1.14 [1.09, 1.19] | 1.12 [1.06, 1.18] | 1.08 [1.03, 1.17] | 1.12 [1.07, 1.19] | 0.64 [0.22, 1.33] | 0.66 [0.36, 1.49] | 0.98 [0.72, 1.62] |
-| 24 | 10.4 | 1.28 [1.18, 1.47] | 1.24 [1.19, 1.42] | 1.20 [1.15, 1.39] | 1.25 [1.17, 1.43] | 1.19 [1.15, 1.36] | 1.27 [1.23, 1.46] | 1.14 [0.74, 1.67] | 0.76 [0.63, 1.19] | 1.11 [0.91, 1.56] |
-| 32 | 7.2 | 1.71 [1.54, 1.91] | 1.72 [1.56, 1.89] | 1.78 [1.60, 1.97] | 1.78 [1.61, 1.95] | 1.70 [1.54, 1.88] | 1.68 [1.53, 1.86] | 0.91 [0.77, 1.07] | 0.90 [0.79, 1.04] | 0.87 [0.80, 1.02] |
-| 47 | 4.3 | 2.77 [2.56, 3.04] | 2.89 [2.75, 3.18] | 2.96 [2.83, 3.25] | 2.99 [2.81, 3.25] | 2.67 [2.55, 2.92] | 2.85 [2.72, 3.18] | 0.89 [0.77, 0.98] | 0.84 [0.77, 0.92] | 0.93 [0.86, 1.07] |
-| 64 | 2.8 | 3.55 [3.39, 3.74] | 2.44 [2.13, 2.59] | 4.47 [4.15, 4.72] | 3.57 [3.34, 3.78] | 4.24 [4.02, 4.43] | 3.44 [3.27, 3.73] | 0.99 [0.91, 1.11] | 1.26 [1.15, 1.39] | 0.95 [0.86, 1.09] |
-| 96 | 2.2 | 4.95 [4.52, 5.25] | 3.25 [2.91, 3.48] | 5.52 [4.72, 5.92] | 5.08 [4.70, 5.20] | 4.72 [4.32, 5.09] | 5.07 [4.68, 5.24] | 0.97 [0.91, 1.06] | 0.91 [0.83, 1.02] | 1.00 [0.94, 1.06] |
-| 141 | 2.1 | 5.04 [4.59, 5.45] | 4.94 [4.76, 5.34] | 5.15 [4.39, 5.75] | 5.13 [4.98, 5.44] | 3.27 [3.19, 3.59] | 4.98 [4.60, 5.44] | 0.98 [0.87, 1.07] | 0.55 [0.52, 0.61] | 0.96 [0.86, 1.06] |
+| 1 | 11.2 | 1.02 [0.97, 1.11] | 0.96 [0.89, 1.07] | 0.99 [0.94, 1.09] | 1.02 [0.94, 1.12] | 1.06 [0.99, 1.16] | 1.05 [0.94, 1.15] | 0.73 [-8.04, 10.62] | 2.41 [-10.79, 33.65] | 1.99 [-12.00, 46.41] |
+| 8 | 12.4 | 1.07 [0.99, 1.13] | 1.11 [0.93, 1.17] | 1.07 [1.02, 1.13] | 1.09 [1.03, 1.14] | 1.03 [0.98, 1.11] | 1.05 [0.98, 1.09] | 0.72 [-0.17, 2.06] | 0.34 [-0.42, 1.32] | 0.55 [-0.42, 1.33] |
+| 16 | 11.7 | 1.08 [1.02, 1.16] | 1.16 [1.10, 1.22] | 1.14 [1.09, 1.19] | 1.12 [1.06, 1.18] | 1.08 [1.03, 1.17] | 1.12 [1.07, 1.18] | 0.64 [0.21, 1.36] | 0.66 [0.35, 1.42] | 0.98 [0.71, 1.61] |
+| 24 | 10.4 | 1.28 [1.18, 1.47] | 1.24 [1.19, 1.41] | 1.20 [1.15, 1.41] | 1.25 [1.17, 1.42] | 1.19 [1.15, 1.36] | 1.27 [1.23, 1.46] | 1.14 [0.75, 1.65] | 0.76 [0.62, 1.19] | 1.11 [0.93, 1.54] |
+| 32 | 7.2 | 1.71 [1.54, 1.90] | 1.72 [1.56, 1.89] | 1.78 [1.60, 1.98] | 1.78 [1.61, 1.95] | 1.70 [1.52, 1.88] | 1.68 [1.53, 1.85] | 0.91 [0.77, 1.08] | 0.90 [0.79, 1.03] | 0.87 [0.80, 1.02] |
+| 47 | 4.3 | 2.77 [2.55, 3.03] | 2.89 [2.75, 3.19] | 2.96 [2.82, 3.26] | 2.99 [2.81, 3.25] | 2.67 [2.55, 2.92] | 2.85 [2.73, 3.20] | 0.89 [0.79, 0.98] | 0.84 [0.78, 0.92] | 0.93 [0.87, 1.06] |
+| 64 | 2.8 | 3.55 [3.39, 3.73] | 2.44 [2.13, 2.59] | 4.47 [4.11, 4.71] | 3.57 [3.34, 3.79] | 4.24 [4.02, 4.43] | 3.44 [3.27, 3.71] | 0.99 [0.91, 1.11] | 1.26 [1.15, 1.39] | 0.95 [0.86, 1.09] |
+| 96 | 2.2 | 4.95 [4.54, 5.25] | 3.25 [2.94, 3.49] | 5.52 [4.72, 5.93] | 5.08 [4.71, 5.22] | 4.72 [4.35, 5.08] | 5.07 [4.64, 5.23] | 0.97 [0.91, 1.06] | 0.91 [0.85, 1.01] | 1.00 [0.93, 1.06] |
+| 141 | 2.1 | 5.04 [4.64, 5.45] | 4.94 [4.76, 5.34] | 5.15 [4.27, 5.81] | 5.13 [5.00, 5.43] | 3.27 [3.19, 3.58] | 4.98 [4.59, 5.43] | 0.98 [0.87, 1.07] | 0.55 [0.52, 0.61] | 0.96 [0.86, 1.06] |
 
 ### Physical layout (DESIGN §2c; 1 thread, g = 16 B)
 
@@ -53,29 +53,29 @@ Gap = BW(pad 37) / BW(pow2) with pages first-touched in order (the default) and 
 
 | k | gap, ordered touch | gap, shuffled touch | shuffled / ordered | contiguity ordered | contiguity shuffled | color load ordered | color load shuffled | f_1 shuffled | f_64 shuffled |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 0.97 [0.87, 1.03] | 0.91 [0.87, 1.00] | 0.94 [0.88, 1.11] | 0.87 | 0.00 | – | – | 0.36 [-1.16, 1.43] | 0.41 [-1.56, 2.23] |
-| 16 | 1.11 [1.02, 1.18] | 1.10 [1.03, 1.18] | 0.99 [0.90, 1.10] | 0.87 | 0.00 | 0.16 | 0.15 | 0.84 [0.27, 1.83] | 0.73 [0.01, 2.12] |
-| 24 | 1.33 [1.15, 1.49] | 1.07 [1.00, 1.10] | 0.81 [0.71, 0.94] | 0.87 | 0.00 | 0.13 | 0.12 | 0.51 [0.19, 2.64] | -0.27 [-1.39, 0.84] |
-| 32 | 1.68 [1.50, 1.79] | 1.02 [0.96, 1.09] | 0.61 [0.55, 0.70] | 0.87 | 0.00 | 0.12 | 0.11 | 0.90 [-8.77, 7.19] | -2.49 [-18.81, 13.29] |
-| 47 | 2.96 [2.78, 3.22] | 0.98 [0.91, 1.11] | 0.33 [0.29, 0.37] | 0.87 | 0.00 | 0.11 | 0.09 | 1.94 [-8.88, 16.92] | 5.33 [-17.42, 37.85] |
-| 64 | 3.91 [3.63, 4.11] | 0.87 [0.81, 0.94] | 0.22 [0.20, 0.25] | 0.87 | 0.00 | 0.11 | 0.08 | 0.85 [0.62, 1.57] | -0.10 [-1.08, 0.72] |
-| 141 | 5.63 [5.20, 6.06] | 1.66 [1.50, 1.96] | 0.29 [0.26, 0.35] | 0.87 | 0.00 | 0.15 | 0.06 | 0.97 [0.85, 1.26] | -0.00 [-0.16, 0.19] |
+| 1 | 0.97 [0.85, 1.03] | 0.91 [0.88, 1.00] | 0.94 [0.88, 1.10] | 0.87 | 0.00 | – | – | 0.36 [-0.95, 1.30] | 0.41 [-1.99, 2.15] |
+| 16 | 1.11 [1.02, 1.18] | 1.10 [1.03, 1.17] | 0.99 [0.90, 1.11] | 0.87 | 0.00 | 0.16 | 0.15 | 0.84 [0.26, 1.94] | 0.73 [0.02, 1.92] |
+| 24 | 1.33 [1.15, 1.50] | 1.07 [1.02, 1.11] | 0.81 [0.71, 0.94] | 0.87 | 0.00 | 0.13 | 0.12 | 0.51 [0.21, 2.97] | -0.27 [-1.48, 0.72] |
+| 32 | 1.68 [1.49, 1.80] | 1.02 [0.96, 1.09] | 0.61 [0.55, 0.70] | 0.87 | 0.00 | 0.12 | 0.11 | 0.90 [-7.65, 7.58] | -2.49 [-16.78, 13.94] |
+| 47 | 2.96 [2.79, 3.25] | 0.98 [0.91, 1.09] | 0.33 [0.30, 0.38] | 0.87 | 0.00 | 0.11 | 0.09 | 1.94 [-9.10, 16.92] | 5.33 [-22.10, 35.21] |
+| 64 | 3.91 [3.64, 4.11] | 0.87 [0.81, 0.94] | 0.22 [0.20, 0.25] | 0.87 | 0.00 | 0.11 | 0.08 | 0.85 [0.60, 1.52] | -0.10 [-1.10, 0.73] |
+| 141 | 5.63 [5.27, 6.07] | 1.66 [1.50, 1.93] | 0.29 [0.26, 0.35] | 0.87 | 0.00 | 0.15 | 0.06 | 0.97 [0.85, 1.27] | -0.00 [-0.15, 0.20] |
 
 ### Splitting the power-of-two penalty (DESIGN §2d Rule 1; 1 thread, g = 16 B)
 
-P_o and P_s are BW(pad 37) / BW(pow2) with ordered and shuffled first touch; P_o = (P_o / P_s) × P_s, a physical factor times a virtual one. f_1 and f_64 are the shuffled-touch recovery fractions.
+P_o and P_s are BW(pad 37) / BW(pow2) with ordered and shuffled first touch; P_o = (P_o / P_s) × P_s, a physical factor times the random-frame factor. f_1 and f_64 (the one-page pad) are the shuffled-touch recovery fractions.
 
-| k | P_o | physical factor | virtual factor P_s | f_1 shuffled | f_64 shuffled | physical | TLB sets | L1D sets | larger |
-|---|---|---|---|---|---|---|---|---|---|
-| 24 | 1.33 [1.15, 1.50] | 1.24 [1.06, 1.42] | 1.07 [1.01, 1.11] | 0.51 [0.18, 4.02] | -0.27 [-1.89, 0.90] | partial | inconclusive | inconclusive | neither ranked first |
-| 32 | 1.68 [1.48, 1.79] | 1.64 [1.43, 1.82] | 1.02 [0.96, 1.09] | 0.90 [-8.11, 7.84] | -2.49 [-13.96, 12.33] | present | absent | absent | physical |
-| 47 | 2.96 [2.79, 3.24] | 3.01 [2.70, 3.41] | 0.98 [0.91, 1.11] | 1.94 [-8.40, 16.92] | 5.33 [-19.99, 32.17] | present | inconclusive | inconclusive | physical |
-| 64 | 3.91 [3.65, 4.11] | 4.48 [4.03, 4.88] | 0.87 [0.81, 0.94] | 0.85 [0.61, 1.62] | -0.10 [-0.91, 0.75] | present | absent | absent | physical |
-| 141 | 5.63 [5.21, 6.04] | 3.39 [2.82, 3.87] | 1.66 [1.49, 1.93] | 0.97 [0.86, 1.25] | -0.00 [-0.14, 0.19] | present | absent | present, by bandwidth only | physical |
+| k | P_o | physical factor | random-frame factor P_s | f_1 shuffled | f_64 shuffled | physical | TLB sets | page-offset L1D sets | page-offset L2 sets | larger |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 24 | 1.33 [1.16, 1.50] | 1.24 [1.07, 1.42] | 1.07 [1.01, 1.11] | 0.51 [0.19, 2.40] | -0.27 [-1.66, 0.91] | partial | inconclusive | inconclusive | inconclusive | neither ranked first |
+| 32 | 1.68 [1.48, 1.80] | 1.64 [1.43, 1.80] | 1.02 [0.96, 1.09] | 0.90 [-7.70, 10.82] | -2.49 [-15.53, 13.65] | present | absent | absent | absent | physical |
+| 47 | 2.96 [2.80, 3.22] | 3.01 [2.69, 3.39] | 0.98 [0.91, 1.09] | 1.94 [-8.88, 18.31] | 5.33 [-17.58, 30.33] | present | absent | absent | absent | physical |
+| 64 | 3.91 [3.65, 4.10] | 4.48 [4.04, 4.89] | 0.87 [0.81, 0.94] | 0.85 [0.60, 1.61] | -0.10 [-0.94, 0.71] | present | absent | absent | absent | physical |
+| 141 | 5.63 [5.23, 6.04] | 3.39 [2.84, 3.88] | 1.66 [1.49, 1.93] | 0.97 [0.85, 1.26] | -0.00 [-0.15, 0.19] | present | absent | present, by bandwidth only | not tested | physical |
 
 ### Model agreement (DESIGN §2d Rule 3; x86-devhost, 4K pages, compared with shuffled-touch data)
 
-Measured knee (P stays ≥ 1.25 from): 141.
+Measured knee (P ≥ 1.25 from): 141.
 
 | model variant | comparisons | agree | verdict | first disagreements |
 |---|---|---|---|---|
@@ -88,10 +88,10 @@ Mpx/s per layout. Steps are speedups (time before / time after) with 95% CIs ove
 
 | variant | threads | pow2 | pow2+pf | pad | pad+pf | blk | blk+pf | pow2 penalty | prefetch | residual | total | blk→blk+pf | C | blk / M_STREAM |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| net_i16 | 1 thread | 57 | 67 | 60 | 66 | 47 | 59 | 1.06 [0.91, 1.13] | 1.08 [1.01, 1.23] | 0.72 [0.68, 0.77] | 0.83 [0.76, 0.88] | 1.25 [1.19, 1.40] | 101 | 0.35 |
-| net_i16 | all (2) threads | 97 | 128 | 98 | 128 | 104 | 122 | 1.00 [0.73, 1.50] | 1.31 [0.87, 1.75] | 0.81 [0.69, 1.21] | 1.07 [0.91, 1.52] | 1.18 [1.10, 1.38] | 175 | 0.40 |
-| fused_i16 | 1 thread | 12 | 11 | 18 | 18 | 21 | 18 | 1.60 [1.54, 1.71] | 0.98 [0.93, 1.06] | 1.13 [0.97, 1.20] | 1.78 [1.56, 1.89] | 0.88 [0.84, 1.06] | 34 | 0.32 |
-| fused_i16 | all (2) threads | 21 | 22 | 31 | 33 | 32 | 34 | 1.46 [1.35, 1.79] | 1.07 [0.93, 1.15] | 0.98 [0.91, 1.09] | 1.53 [1.41, 1.82] | 1.05 [0.94, 1.13] | 45 | 0.26 |
+| net_i16 | 1 thread | 57 | 67 | 60 | 66 | 47 | 59 | 1.06 [0.91, 1.13] | 1.08 [1.02, 1.22] | 0.72 [0.68, 0.77] | 0.83 [0.76, 0.88] | 1.25 [1.19, 1.40] | 101 | 0.35 |
+| net_i16 | all (2) threads | 97 | 128 | 98 | 128 | 104 | 122 | 1.00 [0.72, 1.51] | 1.31 [0.90, 1.79] | 0.81 [0.69, 1.20] | 1.07 [0.91, 1.51] | 1.18 [1.10, 1.39] | 175 | 0.40 |
+| fused_i16 | 1 thread | 12 | 11 | 18 | 18 | 21 | 18 | 1.60 [1.54, 1.73] | 0.98 [0.93, 1.06] | 1.13 [0.97, 1.20] | 1.78 [1.56, 1.89] | 0.88 [0.84, 1.06] | 34 | 0.32 |
+| fused_i16 | all (2) threads | 21 | 22 | 31 | 33 | 32 | 34 | 1.46 [1.35, 1.79] | 1.07 [0.92, 1.15] | 0.98 [0.90, 1.09] | 1.53 [1.41, 1.83] | 1.05 [0.93, 1.13] | 45 | 0.26 |
 
 ### In-core ceilings (pools of distinct blocked groups, half of L2 per thread)
 
@@ -137,95 +137,100 @@ Cold-cache read of the compressed tiles: median 51 ms over 5 runs.
 | RQ5 boundedness (DVFS) | all | – |  | not tested (no f_lo runs) |
 | RQ1 power-of-two penalty (pad / pow2; any set effect) | k=47, 1 thread | 3.07 [2.86, 3.23] |  | bandwidth clause met; refill clause not tested (no counters) |
 | RQ1 prefetch coverage/MLP (pad+pf / pad) | k=47, 1 thread | 1.04 [0.98, 1.12] |  | inconclusive |
-| RQ1 residual (pad+pf / padded plateau) | k=47, 1 thread | 1.01 [0.93, 1.06] |  | inconclusive |
+| RQ1 residual (pad+pf / padded plateau) | k=47, 1 thread | 1.01 [0.92, 1.03] |  | inconclusive |
 | RQ1 TLB pressure (DTLB refills per KB, k vs 1) | k=47, 1 thread | – |  | not tested (no counters) |
 | RQ1 largest mechanism | k=47, 1 thread | – |  | power-of-two penalty (split by §2d Rule 1 below) |
-| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=141, 1 thread | 5.34 [4.93, 5.81] |  | bandwidth clause met; refill clause not tested (no counters) |
+| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=141, 1 thread | 5.34 [4.94, 5.79] |  | bandwidth clause met; refill clause not tested (no counters) |
 | RQ1 prefetch coverage/MLP (pad+pf / pad) | k=141, 1 thread | 1.07 [0.96, 1.11] |  | inconclusive |
-| RQ1 residual (pad+pf / padded plateau) | k=141, 1 thread | 0.86 [0.76, 0.90] |  | inconclusive |
+| RQ1 residual (pad+pf / padded plateau) | k=141, 1 thread | 0.86 [0.75, 0.87] |  | inconclusive |
 | RQ1 TLB pressure (DTLB refills per KB, k vs 1) | k=141, 1 thread | – |  | not tested (no counters) |
 | RQ1 largest mechanism | k=141, 1 thread | – |  | power-of-two penalty (split by §2d Rule 1 below) |
 | RQ1 knee (smallest k with padded BW ≤ 0.9 × BW(1) from there on) | 1 thread | – |  | none |
 | Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9–1.1, point estimate) | 1 thread | 0.92 [0.87, 0.98] |  | valid; the CI extends beyond 0.9–1.1 |
-| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=47, all (2) threads | 3.38 [2.68, 3.83] |  | bandwidth clause met; refill clause not tested (no counters) |
-| RQ1 prefetch coverage/MLP (pad+pf / pad) | k=47, all (2) threads | 1.10 [1.00, 1.28] |  | inconclusive |
-| RQ1 residual (pad+pf / padded plateau) | k=47, all (2) threads | 0.98 [0.92, 1.17] |  | inconclusive |
+| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=47, all (2) threads | 3.38 [2.67, 3.85] |  | bandwidth clause met; refill clause not tested (no counters) |
+| RQ1 prefetch coverage/MLP (pad+pf / pad) | k=47, all (2) threads | 1.10 [1.00, 1.27] |  | inconclusive |
+| RQ1 residual (pad+pf / padded plateau) | k=47, all (2) threads | 0.98 [0.92, 1.03] |  | inconclusive |
 | RQ1 TLB pressure (DTLB refills per KB, k vs 1) | k=47, all (2) threads | – |  | not tested (no counters) |
 | RQ1 largest mechanism | k=47, all (2) threads | – |  | power-of-two penalty (split by §2d Rule 1 below) |
-| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=141, all (2) threads | 5.94 [5.32, 6.65] |  | bandwidth clause met; refill clause not tested (no counters) |
-| RQ1 prefetch coverage/MLP (pad+pf / pad) | k=141, all (2) threads | 1.05 [0.92, 1.18] |  | inconclusive |
-| RQ1 residual (pad+pf / padded plateau) | k=141, all (2) threads | 0.84 [0.76, 0.99] |  | inconclusive |
+| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=141, all (2) threads | 5.94 [5.32, 6.66] |  | bandwidth clause met; refill clause not tested (no counters) |
+| RQ1 prefetch coverage/MLP (pad+pf / pad) | k=141, all (2) threads | 1.05 [0.92, 1.17] |  | inconclusive |
+| RQ1 residual (pad+pf / padded plateau) | k=141, all (2) threads | 0.84 [0.75, 0.91] |  | inconclusive |
 | RQ1 TLB pressure (DTLB refills per KB, k vs 1) | k=141, all (2) threads | – |  | not tested (no counters) |
 | RQ1 largest mechanism | k=141, all (2) threads | – |  | power-of-two penalty (split by §2d Rule 1 below) |
 | RQ1 knee (smallest k with padded BW ≤ 0.9 × BW(1) from there on) | all (2) threads | – |  | none |
 | Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9–1.1, point estimate) | all (2) threads | 0.93 [0.83, 0.97] |  | valid; the CI extends beyond 0.9–1.1 |
-| RQ1 residual grows from 1 to all threads | k=47 | – |  | inconclusive (1 thread 1.01 [0.92, 1.06], all 0.98 [0.92, 1.16]) |
-| RQ1 residual grows from 1 to all threads | k=141 | – |  | inconclusive (1 thread 0.86 [0.76, 0.90], all 0.84 [0.76, 1.00]) |
-| §2b pad factorial: which set effect | k=24, 1 thread | – |  | not evaluated (BW(37)/BW(0) CI not above 1.25) (f_1 1.14 [0.74, 1.67], f_64 0.76 [0.63, 1.19], f_65 1.11 [0.91, 1.56]); f_65 not unchanged from 1 |
-| §2b pad factorial: which set effect | k=32, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.91 [0.77, 1.07], f_64 0.90 [0.79, 1.04], f_65 0.87 [0.80, 1.02]) |
-| §2b pad factorial: which set effect | k=47, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.89 [0.77, 0.98], f_64 0.84 [0.77, 0.92], f_65 0.93 [0.86, 1.07]) |
+| RQ1 residual grows from 1 to all threads | k=47 | – |  | inconclusive (1 thread 1.01 [0.93, 1.03], all 0.98 [0.91, 1.03]) |
+| RQ1 residual grows from 1 to all threads | k=141 | – |  | inconclusive (1 thread 0.86 [0.75, 0.87], all 0.84 [0.75, 0.91]) |
+| §2b pad factorial: which set effect | k=24, 1 thread | – |  | not evaluated (BW(37)/BW(0) CI not above 1.25) (f_1 1.14 [0.75, 1.65], f_64 0.76 [0.62, 1.19], f_65 1.11 [0.93, 1.54]); f_65 not unchanged from 1 |
+| §2b pad factorial: which set effect | k=32, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.91 [0.77, 1.08], f_64 0.90 [0.79, 1.03], f_65 0.87 [0.80, 1.02]) |
+| §2b pad factorial: which set effect | k=47, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.89 [0.79, 0.98], f_64 0.84 [0.78, 0.92], f_65 0.93 [0.87, 1.06]) |
 | §2b pad factorial: which set effect | k=64, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.99 [0.91, 1.11], f_64 1.26 [1.15, 1.39], f_65 0.95 [0.86, 1.09]) |
 | §2b dev-host prediction: TLB-set dominant (f_64 > f_1) at k = 24, 32, 47, 64 | 1 thread | – |  | refuted: pad 1 recovers more than half the gap at k = 32, 47, 64 |
 | §2c physical layout: is the pow2 gap physical or virtual? | k=32, 1 thread | 0.61 [0.55, 0.70] |  | physical (gap shrinks under shuffled touch) |
-| §2c physical layout: is the pow2 gap physical or virtual? | k=47, 1 thread | 0.33 [0.29, 0.37] |  | physical (gap shrinks under shuffled touch) |
+| §2c physical layout: is the pow2 gap physical or virtual? | k=47, 1 thread | 0.33 [0.30, 0.38] |  | physical (gap shrinks under shuffled touch) |
 | §2c physical layout: is the pow2 gap physical or virtual? | k=64, 1 thread | 0.22 [0.20, 0.25] |  | physical (gap shrinks under shuffled touch) |
 | §2c physical layout: is the pow2 gap physical or virtual? | k=141, 1 thread | 0.29 [0.26, 0.35] |  | physical (gap shrinks under shuffled touch) |
 | §2d Rule 1 physical effect (q = P_s / P_o) | k=24, 1 thread | 0.81 [0.70, 0.94] |  | partial |
-| §2d Rule 1 TLB-set effect | k=24, 1 thread | 1.07 [1.01, 1.11] |  | inconclusive (shuffled-touch penalty between 1.1 and 1.25) (f_1 0.51 [0.18, 4.02], f_64 -0.27 [-1.89, 0.90]) |
-| §2d Rule 1 virtual L1D-set effect | k=24, 1 thread | 1.07 [1.01, 1.11] |  | inconclusive (shuffled-touch penalty between 1.1 and 1.25) |
-| §2d Rule 1 larger factor | k=24, 1 thread | – |  | neither ranked first (physical P_o / P_s 1.24 [1.06, 1.42], virtual P_s 1.07 [1.01, 1.11]) |
-| §2d Rule 1 physical effect (q = P_s / P_o) | k=32, 1 thread | 0.61 [0.55, 0.70] |  | present |
-| §2d Rule 1 TLB-set effect | k=32, 1 thread | 1.02 [0.96, 1.09] |  | absent (shuffled-touch penalty below 1.1) (f_1 0.90 [-8.11, 7.84], f_64 -2.49 [-13.96, 12.33]) |
-| §2d Rule 1 virtual L1D-set effect | k=32, 1 thread | 1.02 [0.96, 1.09] |  | absent (shuffled-touch penalty below 1.1) |
-| §2d Rule 1 larger factor | k=32, 1 thread | – |  | physical (physical P_o / P_s 1.64 [1.43, 1.82], virtual P_s 1.02 [0.96, 1.09]) |
-| §2d Rule 1 physical effect (q = P_s / P_o) | k=47, 1 thread | 0.33 [0.29, 0.37] |  | present |
-| §2d Rule 1 TLB-set effect | k=47, 1 thread | 0.98 [0.91, 1.11] |  | inconclusive (shuffled-touch penalty between 1.1 and 1.25) (f_1 1.94 [-8.40, 16.92], f_64 5.33 [-19.99, 32.17]) |
-| §2d Rule 1 virtual L1D-set effect | k=47, 1 thread | 0.98 [0.91, 1.11] |  | inconclusive (shuffled-touch penalty between 1.1 and 1.25) |
-| §2d Rule 1 larger factor | k=47, 1 thread | – |  | physical (physical P_o / P_s 3.01 [2.70, 3.41], virtual P_s 0.98 [0.91, 1.11]) |
+| §2d Rule 1 TLB-set effect | k=24, 1 thread | 1.07 [1.01, 1.11] |  | inconclusive (random-frame penalty between 1.1 and 1.25) (f_1 0.51 [0.19, 2.40], f_64 -0.27 [-1.66, 0.91]) |
+| §2d Rule 1 page-offset L1D-set effect | k=24, 1 thread | 1.07 [1.01, 1.11] |  | inconclusive (random-frame penalty between 1.1 and 1.25) |
+| §2d Rule 1 page-offset L2 set conflicts (L2D clause) | k=24, 1 thread | – |  | inconclusive (random-frame penalty between 1.1 and 1.25) |
+| §2d Rule 1 larger factor | k=24, 1 thread | – |  | neither ranked first (physical P_o / P_s 1.24 [1.07, 1.42], random-frame P_s 1.07 [1.01, 1.11]) |
+| §2d Rule 1 physical effect (q = P_s / P_o) | k=32, 1 thread | 0.61 [0.56, 0.70] |  | present |
+| §2d Rule 1 TLB-set effect | k=32, 1 thread | 1.02 [0.96, 1.09] |  | absent (random-frame penalty below 1.1) (f_1 0.90 [-7.70, 10.82], f_64 -2.49 [-15.53, 13.65]) |
+| §2d Rule 1 page-offset L1D-set effect | k=32, 1 thread | 1.02 [0.96, 1.09] |  | absent (random-frame penalty below 1.1) |
+| §2d Rule 1 page-offset L2 set conflicts (L2D clause) | k=32, 1 thread | – |  | absent (random-frame penalty below 1.1) |
+| §2d Rule 1 larger factor | k=32, 1 thread | – |  | physical (physical P_o / P_s 1.64 [1.43, 1.80], random-frame P_s 1.02 [0.96, 1.09]) |
+| §2d Rule 1 physical effect (q = P_s / P_o) | k=47, 1 thread | 0.33 [0.30, 0.37] |  | present |
+| §2d Rule 1 TLB-set effect | k=47, 1 thread | 0.98 [0.91, 1.09] |  | absent (random-frame penalty below 1.1) (f_1 1.94 [-8.88, 18.31], f_64 5.33 [-17.58, 30.33]) |
+| §2d Rule 1 page-offset L1D-set effect | k=47, 1 thread | 0.98 [0.91, 1.09] |  | absent (random-frame penalty below 1.1) |
+| §2d Rule 1 page-offset L2 set conflicts (L2D clause) | k=47, 1 thread | – |  | absent (random-frame penalty below 1.1) |
+| §2d Rule 1 larger factor | k=47, 1 thread | – |  | physical (physical P_o / P_s 3.01 [2.69, 3.39], random-frame P_s 0.98 [0.91, 1.09]) |
 | §2d Rule 1 physical effect (q = P_s / P_o) | k=64, 1 thread | 0.22 [0.20, 0.25] |  | present |
-| §2d Rule 1 TLB-set effect | k=64, 1 thread | 0.87 [0.81, 0.94] |  | absent (shuffled-touch penalty below 1.1) (f_1 0.85 [0.61, 1.62], f_64 -0.10 [-0.91, 0.75]) |
-| §2d Rule 1 virtual L1D-set effect | k=64, 1 thread | 0.87 [0.81, 0.94] |  | absent (shuffled-touch penalty below 1.1) |
-| §2d Rule 1 larger factor | k=64, 1 thread | – |  | physical (physical P_o / P_s 4.48 [4.03, 4.88], virtual P_s 0.87 [0.81, 0.94]) |
+| §2d Rule 1 TLB-set effect | k=64, 1 thread | 0.87 [0.81, 0.94] |  | absent (random-frame penalty below 1.1) (f_1 0.85 [0.60, 1.61], f_64 -0.10 [-0.94, 0.71]) |
+| §2d Rule 1 page-offset L1D-set effect | k=64, 1 thread | 0.87 [0.81, 0.94] |  | absent (random-frame penalty below 1.1) |
+| §2d Rule 1 page-offset L2 set conflicts (L2D clause) | k=64, 1 thread | – |  | absent (random-frame penalty below 1.1) |
+| §2d Rule 1 larger factor | k=64, 1 thread | – |  | physical (physical P_o / P_s 4.48 [4.04, 4.89], random-frame P_s 0.87 [0.81, 0.94]) |
 | §2d Rule 1 physical effect (q = P_s / P_o) | k=141, 1 thread | 0.29 [0.26, 0.35] |  | present |
-| §2d Rule 1 TLB-set effect | k=141, 1 thread | 1.66 [1.49, 1.93] |  | absent (f_1 exceeds f_64) (f_1 0.97 [0.86, 1.25], f_64 -0.00 [-0.14, 0.19]) |
-| §2d Rule 1 virtual L1D-set effect | k=141, 1 thread | 1.66 [1.49, 1.93] |  | present, by bandwidth only (no counters) |
-| §2d Rule 1 larger factor | k=141, 1 thread | – |  | physical (physical P_o / P_s 3.39 [2.82, 3.87], virtual P_s 1.66 [1.49, 1.93]) |
+| §2d Rule 1 TLB-set effect | k=141, 1 thread | 1.66 [1.49, 1.93] |  | absent (f_1 exceeds f_64) (f_1 0.97 [0.85, 1.26], f_64 -0.00 [-0.15, 0.19]) |
+| §2d Rule 1 page-offset L1D-set effect | k=141, 1 thread | 1.66 [1.49, 1.93] |  | present, by bandwidth only (no counters) |
+| §2d Rule 1 page-offset L2 set conflicts (L2D clause) | k=141, 1 thread | – |  | not tested (no counters) |
+| §2d Rule 1 larger factor | k=141, 1 thread | – |  | physical (physical P_o / P_s 3.39 [2.84, 3.88], random-frame P_s 1.66 [1.49, 1.93]) |
 | §2d Rule 2 physical structure (counters, ordered / shuffled refills) | k=47, 1 thread | – |  | not tested (no counters) (L2D –, last level –) |
 | §2d Rule 2 physical structure (counters, ordered / shuffled refills) | k=141, 1 thread | – |  | not tested (no counters) (L2D –, last level –) |
 | §2d Rule 3 model agreement | x86-devhost, 4K, DTLB 64 fully assoc. | – |  | disagrees (2/5 comparisons agree); disagreements: knee: model k=16, measured k=141; pad 1 k=141: model does not, measured recovers; pad 8 k=141: model does not, measured recovers |
 | §2d Rule 3 model agreement | x86-devhost, 4K, DTLB 64x4-way | – |  | disagrees (2/5 comparisons agree); disagreements: knee: model k=16, measured k=141; pad 1 k=141: model does not, measured recovers; pad 8 k=141: model does not, measured recovers |
 | §2d Rule 3 preferred model variant | x86-devhost, 4K | – |  | neither (shares 40% and 40% differ by < 20 points) |
 | RQ2 pow2 penalty pow2→pad | net_i16, 1 thread | 1.06 [0.91, 1.13] |  | no clear difference (no RQ5; start at 0.56 × in-core ceiling) |
-| RQ2 prefetch pad→pf | net_i16, 1 thread | 1.08 [1.01, 1.23] |  | faster (no RQ5; start at 0.60 × in-core ceiling) |
+| RQ2 prefetch pad→pf | net_i16, 1 thread | 1.08 [1.02, 1.22] |  | faster (no RQ5; start at 0.60 × in-core ceiling) |
 | RQ2 residual pf→blk | net_i16, 1 thread | 0.72 [0.68, 0.77] |  | slower (no RQ5; start at 0.65 × in-core ceiling) |
-| RQ2 order check pow2→pow2pf | net_i16, 1 thread | 1.17 [1.08, 1.27] |  | faster (reported) |
+| RQ2 order check pow2→pow2pf | net_i16, 1 thread | 1.17 [1.08, 1.26] |  | faster (reported) |
 | RQ2 total pow2→blk | net_i16, 1 thread | 0.83 [0.76, 0.88] |  | slower (reported) |
 | RQ2 blk→blk+pf | net_i16, 1 thread | 1.25 [1.19, 1.40] |  | faster (reported) |
-| RQ2 physical share: pow2 ordered → pow2 shuffled touch | net_i16, 1 thread | 0.94 [0.81, 1.08] |  | no clear difference; recovers -1.21 [-34.32, 9.59] of the pow2→pad step (reported; contiguity ordered 0.81, shuffled 0.00) |
-| Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units | net_i16, 1 thread | 0.35 [0.33, 0.38] |  | not tested (no RQ5) |
-| RQ2 pow2 penalty pow2→pad | net_i16, all (2) threads | 1.00 [0.73, 1.50] |  | no clear difference (no RQ5; start at 0.56 × in-core ceiling) |
-| RQ2 prefetch pad→pf | net_i16, all (2) threads | 1.31 [0.87, 1.75] |  | no clear difference (no RQ5; start at 0.56 × in-core ceiling) |
-| RQ2 residual pf→blk | net_i16, all (2) threads | 0.81 [0.69, 1.21] |  | no clear difference (no RQ5; start at 0.73 × in-core ceiling) |
-| RQ2 order check pow2→pow2pf | net_i16, all (2) threads | 1.32 [1.18, 1.89] |  | faster (reported) |
-| RQ2 total pow2→blk | net_i16, all (2) threads | 1.07 [0.91, 1.52] |  | no clear difference (reported) |
-| RQ2 blk→blk+pf | net_i16, all (2) threads | 1.18 [1.10, 1.38] |  | faster (reported) |
-| RQ2 physical share: pow2 ordered → pow2 shuffled touch | net_i16, all (2) threads | 1.04 [0.91, 1.51] |  | no clear difference; recovers 10.52 [-6.83, 20.02] of the pow2→pad step (reported; contiguity ordered 0.88, shuffled 0.00) |
+| RQ2 physical share: pow2 ordered → pow2 shuffled touch | net_i16, 1 thread | 0.98 [0.82, 1.14] |  | no clear difference; recovers -18.17 [-116.60, 70.07] of the pow2→pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.81, pow2 shuffled 0.00, pad 0.91) |
+| Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units | net_i16, 1 thread | 0.35 [0.33, 0.39] |  | not tested (no RQ5) |
+| RQ2 pow2 penalty pow2→pad | net_i16, all (2) threads | 1.00 [0.72, 1.51] |  | no clear difference (no RQ5; start at 0.56 × in-core ceiling) |
+| RQ2 prefetch pad→pf | net_i16, all (2) threads | 1.31 [0.90, 1.79] |  | no clear difference (no RQ5; start at 0.56 × in-core ceiling) |
+| RQ2 residual pf→blk | net_i16, all (2) threads | 0.81 [0.69, 1.20] |  | no clear difference (no RQ5; start at 0.73 × in-core ceiling) |
+| RQ2 order check pow2→pow2pf | net_i16, all (2) threads | 1.32 [1.18, 1.92] |  | faster (reported) |
+| RQ2 total pow2→blk | net_i16, all (2) threads | 1.07 [0.91, 1.51] |  | no clear difference (reported) |
+| RQ2 blk→blk+pf | net_i16, all (2) threads | 1.18 [1.10, 1.39] |  | faster (reported) |
+| RQ2 physical share: pow2 ordered → pow2 shuffled touch | net_i16, all (2) threads | 1.26 [0.91, 1.68] |  | no clear difference; recovers 0.90 [-1.94, 2.72] of the pow2→pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.88, pow2 shuffled 0.00, pad 0.89) |
 | Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units | net_i16, all (2) threads | 0.40 [0.34, 0.42] |  | not tested (no RQ5) |
-| RQ2 pow2 penalty pow2→pad | fused_i16, 1 thread | 1.60 [1.54, 1.71] |  | faster (no RQ5; start at 0.33 × in-core ceiling) |
+| RQ2 pow2 penalty pow2→pad | fused_i16, 1 thread | 1.60 [1.54, 1.73] |  | faster (no RQ5; start at 0.33 × in-core ceiling) |
 | RQ2 prefetch pad→pf | fused_i16, 1 thread | 0.98 [0.93, 1.06] |  | no clear difference (no RQ5; start at 0.54 × in-core ceiling) |
 | RQ2 residual pf→blk | fused_i16, 1 thread | 1.13 [0.97, 1.20] |  | no clear difference (no RQ5; start at 0.53 × in-core ceiling) |
 | RQ2 order check pow2→pow2pf | fused_i16, 1 thread | 0.99 [0.95, 1.09] |  | no clear difference (reported) |
 | RQ2 total pow2→blk | fused_i16, 1 thread | 1.78 [1.56, 1.89] |  | faster (reported) |
 | RQ2 blk→blk+pf | fused_i16, 1 thread | 0.88 [0.84, 1.06] |  | no clear difference (reported) |
-| RQ2 physical share: pow2 ordered → pow2 shuffled touch | fused_i16, 1 thread | 1.04 [1.00, 1.12] |  | faster; recovers 0.10 [0.02, 0.24] of the pow2→pad step (reported; contiguity ordered 0.29, shuffled 0.00) |
+| RQ2 physical share: pow2 ordered → pow2 shuffled touch | fused_i16, 1 thread | 1.06 [1.01, 1.21] |  | faster; recovers 0.13 [0.01, 0.38] of the pow2→pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.29, pow2 shuffled 0.00, pad 0.77) |
 | Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units | fused_i16, 1 thread | 0.32 [0.27, 0.34] |  | not tested (no RQ5) |
 | RQ2 pow2 penalty pow2→pad | fused_i16, all (2) threads | 1.46 [1.35, 1.79] |  | faster (no RQ5; start at 0.47 × in-core ceiling) |
-| RQ2 prefetch pad→pf | fused_i16, all (2) threads | 1.07 [0.93, 1.15] |  | no clear difference (no RQ5; start at 0.68 × in-core ceiling) |
-| RQ2 residual pf→blk | fused_i16, all (2) threads | 0.98 [0.91, 1.09] |  | no clear difference (no RQ5; start at 0.73 × in-core ceiling) |
+| RQ2 prefetch pad→pf | fused_i16, all (2) threads | 1.07 [0.92, 1.15] |  | no clear difference (no RQ5; start at 0.68 × in-core ceiling) |
+| RQ2 residual pf→blk | fused_i16, all (2) threads | 0.98 [0.90, 1.09] |  | no clear difference (no RQ5; start at 0.73 × in-core ceiling) |
 | RQ2 order check pow2→pow2pf | fused_i16, all (2) threads | 1.02 [0.91, 1.22] |  | no clear difference (reported) |
-| RQ2 total pow2→blk | fused_i16, all (2) threads | 1.53 [1.41, 1.82] |  | faster (reported) |
-| RQ2 blk→blk+pf | fused_i16, all (2) threads | 1.05 [0.94, 1.13] |  | no clear difference (reported) |
-| RQ2 physical share: pow2 ordered → pow2 shuffled touch | fused_i16, all (2) threads | 1.07 [0.99, 1.29] |  | no clear difference; recovers 0.21 [-0.04, 0.51] of the pow2→pad step (reported; contiguity ordered 0.28, shuffled 0.00) |
+| RQ2 total pow2→blk | fused_i16, all (2) threads | 1.53 [1.41, 1.83] |  | faster (reported) |
+| RQ2 blk→blk+pf | fused_i16, all (2) threads | 1.05 [0.93, 1.13] |  | no clear difference (reported) |
+| RQ2 physical share: pow2 ordered → pow2 shuffled touch | fused_i16, all (2) threads | 1.03 [0.95, 1.34] |  | no clear difference; recovers 0.09 [-0.14, 0.54] of the pow2→pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.28, pow2 shuffled 0.00, pad 0.59) |
 | Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units | fused_i16, all (2) threads | 0.26 [0.24, 0.27] |  | not tested (no RQ5) |
 | RQ3 (a) select vs branch, real order | 1 thread | 1.16 [1.03, 1.33] |  | inconclusive |
 | RQ3 (b) real vs shuffled, branch variant | 1 thread | 1.13 [1.04, 1.26] |  | not tested (the instructions-per-pixel precondition needs counters) |
@@ -235,7 +240,7 @@ Cold-cache read of the compressed tiles: median 51 ms over 5 runs.
 | RQ4a fusion (unfused / fused time) | 1 thread | 1.39 [1.20, 1.45] |  | not tested (no RQ5) |
 | RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time) | 1 thread | 1.16 [1.09, 1.20] |  | not tested (no RQ5) |
 | RQ4a fusion (unfused / fused time) | all (2) threads | 1.23 [1.16, 1.48] |  | not tested (no RQ5) |
-| RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time) | all (2) threads | 1.29 [1.06, 1.86] |  | not tested (no RQ5) |
+| RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time) | all (2) threads | 1.29 [1.07, 1.71] |  | not tested (no RQ5) |
 | RQ6 decode / median (inflate + predictor vs fused blocked int16 median) | libdeflate, all (2) threads | 9.38 [7.88, 11.99] |  | supported (reported; the Pi 5 decides) |
 | RQ6 decode / median with zlib | all (2) threads | 19.92 [15.66, 23.63] |  | reported |
 
@@ -249,8 +254,8 @@ Ratios of median bandwidth with bootstrap 95% CIs over boots and processes. Powe
 
 | threads | k | pow2 penalty | verdict | prefetch | verdict | residual | verdict |
 |---|---|---|---|---|---|---|---|
-| 1 thread | 47 | 4.08 [3.88, 4.31] | bandwidth clause met; refill clause not tested (no counters) | – | not tested | – | not tested |
-| 1 thread | 141 | 6.96 [6.33, 7.46] | bandwidth clause met; refill clause not tested (no counters) | – | not tested | – | not tested |
+| 1 thread | 47 | 4.08 [3.88, 4.33] | bandwidth clause met; refill clause not tested (no counters) | – | not tested | – | not tested |
+| 1 thread | 141 | 6.96 [6.37, 7.44] | bandwidth clause met; refill clause not tested (no counters) | – | not tested | – | not tested |
 
 **Padded sweep.**
 
@@ -262,15 +267,15 @@ Bandwidth relative to the power-of-two pitch for a pad of n cache lines, and rec
 
 | k | pow2 GB/s | n=1 | n=8 | n=32 | n=37 | n=64 | n=65 | f_1 | f_64 | f_65 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 13.3 | 0.95 [0.81, 1.03] | 0.98 [0.91, 1.04] | 0.96 [0.92, 1.08] | 0.93 [0.90, 0.98] | 0.95 [0.92, 1.01] | 0.96 [0.91, 1.02] | 0.74 [-0.74, 3.17] | 0.67 [-0.50, 1.49] | 0.53 [-0.43, 1.46] |
-| 8 | 12.2 | 1.15 [1.08, 1.22] | 1.20 [1.13, 1.26] | 1.12 [1.08, 1.17] | 1.19 [1.06, 1.24] | 1.08 [1.03, 1.12] | 1.12 [1.06, 1.17] | 0.80 [0.52, 2.20] | 0.43 [0.18, 1.07] | 0.62 [0.39, 1.97] |
-| 16 | 11.1 | 1.24 [1.14, 1.37] | 1.28 [1.20, 1.37] | 1.20 [1.14, 1.29] | 1.30 [1.16, 1.38] | 1.17 [1.09, 1.28] | 1.29 [1.18, 1.39] | 0.79 [0.56, 1.47] | 0.58 [0.35, 1.01] | 0.95 [0.69, 1.63] |
-| 24 | 9.8 | 1.27 [1.13, 1.45] | 1.31 [1.22, 1.46] | 1.36 [1.23, 1.49] | 1.35 [1.26, 1.50] | 1.27 [1.18, 1.44] | 1.35 [1.20, 1.52] | 0.77 [0.37, 1.18] | 0.78 [0.55, 1.12] | 1.01 [0.62, 1.40] |
-| 32 | 6.1 | 1.78 [1.59, 2.05] | 2.02 [1.84, 2.28] | 2.06 [1.86, 2.27] | 2.06 [1.85, 2.27] | 2.05 [1.74, 2.28] | 2.12 [1.93, 2.35] | 0.74 [0.66, 0.92] | 1.00 [0.80, 1.12] | 1.06 [1.00, 1.18] |
-| 47 | 3.1 | 3.74 [3.29, 4.19] | 4.09 [3.36, 4.67] | 3.97 [3.83, 4.48] | 3.97 [3.69, 4.39] | 3.88 [3.52, 4.52] | 4.12 [3.80, 4.59] | 0.92 [0.78, 1.03] | 0.97 [0.84, 1.13] | 1.05 [0.95, 1.19] |
-| 64 | 2.3 | 4.32 [4.04, 4.59] | 2.54 [2.40, 2.67] | 5.26 [4.86, 5.68] | 4.35 [4.07, 4.59] | 4.95 [4.56, 5.30] | 4.42 [4.13, 4.65] | 0.99 [0.92, 1.07] | 1.18 [1.08, 1.28] | 1.02 [0.94, 1.10] |
-| 96 | 1.8 | 5.84 [5.60, 6.22] | 3.21 [3.06, 3.39] | 6.34 [4.93, 7.07] | 6.12 [5.87, 6.35] | 6.11 [4.61, 6.33] | 6.13 [5.45, 6.40] | 0.94 [0.89, 1.02] | 1.00 [0.71, 1.04] | 1.00 [0.87, 1.06] |
-| 141 | 1.7 | 6.06 [5.75, 6.70] | 6.14 [5.49, 6.95] | 6.33 [6.01, 7.06] | 6.54 [6.21, 7.17] | 4.39 [4.08, 4.88] | 6.33 [5.86, 7.08] | 0.91 [0.86, 0.98] | 0.61 [0.56, 0.67] | 0.96 [0.88, 1.04] |
+| 1 | 13.3 | 0.95 [0.81, 1.03] | 0.98 [0.91, 1.04] | 0.96 [0.92, 1.08] | 0.93 [0.91, 0.98] | 0.95 [0.91, 1.01] | 0.96 [0.92, 1.01] | 0.74 [-0.76, 2.97] | 0.67 [-0.23, 1.66] | 0.53 [-0.46, 1.47] |
+| 8 | 12.2 | 1.15 [1.09, 1.22] | 1.20 [1.13, 1.26] | 1.12 [1.08, 1.17] | 1.19 [1.04, 1.24] | 1.08 [1.03, 1.12] | 1.12 [1.06, 1.17] | 0.80 [0.53, 2.63] | 0.43 [0.21, 1.07] | 0.62 [0.38, 2.09] |
+| 16 | 11.1 | 1.24 [1.14, 1.36] | 1.28 [1.19, 1.37] | 1.20 [1.13, 1.29] | 1.30 [1.17, 1.38] | 1.17 [1.08, 1.28] | 1.29 [1.18, 1.40] | 0.79 [0.54, 1.47] | 0.58 [0.32, 1.06] | 0.95 [0.70, 1.58] |
+| 24 | 9.8 | 1.27 [1.13, 1.46] | 1.31 [1.23, 1.45] | 1.36 [1.23, 1.49] | 1.35 [1.26, 1.50] | 1.27 [1.19, 1.43] | 1.35 [1.20, 1.52] | 0.77 [0.39, 1.21] | 0.78 [0.55, 1.11] | 1.01 [0.60, 1.39] |
+| 32 | 6.1 | 1.78 [1.59, 2.05] | 2.02 [1.84, 2.32] | 2.06 [1.85, 2.27] | 2.06 [1.85, 2.26] | 2.05 [1.73, 2.28] | 2.12 [1.93, 2.35] | 0.74 [0.65, 0.92] | 1.00 [0.80, 1.13] | 1.06 [1.00, 1.17] |
+| 47 | 3.1 | 3.74 [3.29, 4.18] | 4.09 [3.34, 4.67] | 3.97 [3.83, 4.46] | 3.97 [3.62, 4.39] | 3.88 [3.52, 4.52] | 4.12 [3.80, 4.59] | 0.92 [0.80, 1.04] | 0.97 [0.84, 1.13] | 1.05 [0.95, 1.18] |
+| 64 | 2.3 | 4.32 [4.05, 4.58] | 2.54 [2.40, 2.67] | 5.26 [4.84, 5.68] | 4.35 [4.06, 4.60] | 4.95 [4.58, 5.29] | 4.42 [4.08, 4.65] | 0.99 [0.92, 1.07] | 1.18 [1.08, 1.28] | 1.02 [0.94, 1.09] |
+| 96 | 1.8 | 5.84 [5.60, 6.23] | 3.21 [3.06, 3.38] | 6.34 [4.93, 7.07] | 6.12 [5.91, 6.33] | 6.11 [4.66, 6.34] | 6.13 [5.45, 6.40] | 0.94 [0.89, 1.02] | 1.00 [0.71, 1.05] | 1.00 [0.87, 1.06] |
+| 141 | 1.7 | 6.06 [5.76, 6.61] | 6.14 [5.49, 6.94] | 6.33 [6.01, 7.09] | 6.54 [6.25, 7.13] | 4.39 [4.09, 4.90] | 6.33 [5.89, 7.01] | 0.91 [0.86, 0.98] | 0.61 [0.56, 0.67] | 0.96 [0.88, 1.04] |
 
 ### Which physical structure: pad 2048 at 2 MB pages (DESIGN §2d Rule 2; 1 thread, g = 16 B)
 
@@ -278,16 +283,16 @@ A 2048-line pad (128 KiB) leaves set indices below bit 17 (L1D, L2) aliased and 
 
 | k | pow2 GB/s | pad 37 / pow2 | pad 2048 / pow2 | f_2048 | verdict |
 |---|---|---|---|---|---|
-| 16 | 10.6 | 1.40 [1.21, 1.51] | 1.07 [0.97, 1.22] | 0.17 [-0.09, 0.47] | not evaluated (penalty CI not above 1.25) |
-| 24 | 9.3 | 1.48 [1.23, 1.90] | 1.03 [0.89, 1.36] | 0.06 [-0.39, 0.45] | not evaluated (penalty CI not above 1.25) |
-| 32 | 6.5 | 1.96 [1.82, 2.17] | 0.96 [0.70, 1.01] | -0.04 [-0.35, 0.01] | L2 sets |
-| 47 | 3.2 | 4.18 [3.94, 4.42] | 0.99 [0.89, 1.07] | -0.00 [-0.03, 0.02] | L2 sets |
-| 64 | 2.4 | 4.31 [4.05, 4.57] | 0.99 [0.94, 1.03] | -0.00 [-0.02, 0.01] | L2 sets |
-| 141 | 1.7 | 6.85 [6.31, 7.25] | 1.03 [0.95, 1.09] | 0.00 [-0.01, 0.02] | L2 sets |
+| 16 | 10.6 | 1.40 [1.23, 1.50] | 1.07 [0.98, 1.21] | 0.17 [-0.10, 0.48] | not evaluated (penalty CI not above 1.25) |
+| 24 | 9.3 | 1.48 [1.24, 1.90] | 1.03 [0.88, 1.37] | 0.06 [-0.35, 0.44] | not evaluated (penalty CI not above 1.25) |
+| 32 | 6.5 | 1.96 [1.81, 2.16] | 0.96 [0.68, 1.01] | -0.04 [-0.35, 0.01] | L2 sets |
+| 47 | 3.2 | 4.18 [3.94, 4.40] | 0.99 [0.89, 1.06] | -0.00 [-0.03, 0.02] | L2 sets |
+| 64 | 2.4 | 4.31 [4.04, 4.56] | 0.99 [0.94, 1.03] | -0.00 [-0.02, 0.01] | L2 sets |
+| 141 | 1.7 | 6.85 [6.32, 7.27] | 1.03 [0.95, 1.10] | 0.00 [-0.01, 0.02] | L2 sets |
 
 ### Model agreement (DESIGN §2d Rule 3; x86-devhost, 2M pages, compared with ordered-touch data)
 
-Measured knee (P stays ≥ 1.25 from): 16.
+Measured knee (P ≥ 1.25 from): 16.
 
 | model variant | comparisons | agree | verdict | first disagreements |
 |---|---|---|---|---|
@@ -299,24 +304,24 @@ Measured knee (P stays ≥ 1.25 from): 16.
 | question | where | ratio [95% CI] | per boot | verdict |
 |---|---|---|---|---|
 | RQ5 boundedness (DVFS) | all | – |  | not tested (no f_lo runs) |
-| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=47, 1 thread | 4.08 [3.88, 4.31] |  | bandwidth clause met; refill clause not tested (no counters) |
+| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=47, 1 thread | 4.08 [3.88, 4.33] |  | bandwidth clause met; refill clause not tested (no counters) |
 | RQ1 prefetch coverage/MLP (pad+pf / pad) | k=47, 1 thread | – |  | not tested |
 | RQ1 residual (pad+pf / padded plateau) | k=47, 1 thread | – |  | not tested |
 | RQ1 TLB pressure (DTLB refills per KB, k vs 1) | k=47, 1 thread | – |  | not tested (no counters) |
 | RQ1 largest mechanism | k=47, 1 thread | – |  | no single largest |
-| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=141, 1 thread | 6.96 [6.33, 7.46] |  | bandwidth clause met; refill clause not tested (no counters) |
+| RQ1 power-of-two penalty (pad / pow2; any set effect) | k=141, 1 thread | 6.96 [6.37, 7.44] |  | bandwidth clause met; refill clause not tested (no counters) |
 | RQ1 prefetch coverage/MLP (pad+pf / pad) | k=141, 1 thread | – |  | not tested |
 | RQ1 residual (pad+pf / padded plateau) | k=141, 1 thread | – |  | not tested |
 | RQ1 TLB pressure (DTLB refills per KB, k vs 1) | k=141, 1 thread | – |  | not tested (no counters) |
 | RQ1 largest mechanism | k=141, 1 thread | – |  | no single largest |
 | RQ1 knee (smallest k with padded BW ≤ 0.9 × BW(1) from there on) | 1 thread | – |  | k = 64 |
-| §2b pad factorial: which set effect | k=24, 1 thread | – |  | unresolved (f_1 0.77 [0.37, 1.18], f_64 0.78 [0.55, 1.12], f_65 1.01 [0.62, 1.40]); f_65 not unchanged from 1 |
-| §2b pad factorial: which set effect | k=32, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.74 [0.66, 0.92], f_64 1.00 [0.80, 1.12], f_65 1.06 [1.00, 1.18]) |
-| §2b pad factorial: which set effect | k=47, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.92 [0.78, 1.03], f_64 0.97 [0.84, 1.13], f_65 1.05 [0.95, 1.19]) |
-| §2b pad factorial: which set effect | k=64, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.99 [0.92, 1.07], f_64 1.18 [1.08, 1.28], f_65 1.02 [0.94, 1.10]) |
+| §2b pad factorial: which set effect | k=24, 1 thread | – |  | unresolved (f_1 0.77 [0.39, 1.21], f_64 0.78 [0.55, 1.11], f_65 1.01 [0.60, 1.39]); f_65 not unchanged from 1 |
+| §2b pad factorial: which set effect | k=32, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.74 [0.65, 0.92], f_64 1.00 [0.80, 1.13], f_65 1.06 [1.00, 1.17]) |
+| §2b pad factorial: which set effect | k=47, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.92 [0.80, 1.04], f_64 0.97 [0.84, 1.13], f_65 1.05 [0.95, 1.18]) |
+| §2b pad factorial: which set effect | k=64, 1 thread | – |  | neither: both pads recover more than half the gap (f_1 0.99 [0.92, 1.07], f_64 1.18 [1.08, 1.28], f_65 1.02 [0.94, 1.09]) |
 | §2b dev-host prediction: TLB-set dominant (f_64 > f_1) at k = 24, 32, 47, 64 | 1 thread | – |  | refuted: pad 1 recovers more than half the gap at k = 32, 47, 64 |
-| §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=16, 1 thread | 0.17 [-0.09, 0.47] |  | not evaluated (penalty CI not above 1.25) |
-| §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=24, 1 thread | 0.06 [-0.39, 0.45] |  | not evaluated (penalty CI not above 1.25) |
+| §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=16, 1 thread | 0.17 [-0.10, 0.48] |  | not evaluated (penalty CI not above 1.25) |
+| §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=24, 1 thread | 0.06 [-0.35, 0.44] |  | not evaluated (penalty CI not above 1.25) |
 | §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=32, 1 thread | -0.04 [-0.35, 0.01] |  | L2 sets |
 | §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=47, 1 thread | -0.00 [-0.03, 0.02] |  | L2 sets |
 | §2d Rule 2 physical structure, 2 MB pages (f_2048) | k=64, 1 thread | -0.00 [-0.02, 0.01] |  | L2 sets |
@@ -333,28 +338,28 @@ Gap = padded / power-of-two bandwidth. THP `always` backs the buffers with 2 MB 
 
 | k | pad GB/s | pow2 GB/s | gap, 4 KB pages | gap, 2 MB pages | gap 2 MB / 4 KB | pad 2 MB / 4 KB |
 |---|---|---|---|---|---|---|
-| 1 | 11.7 | 11.8 | 0.99 [0.94, 1.08] | 1.00 [0.94, 1.04] | 1.01 [0.91, 1.08] | 1.14 [1.05, 1.19] |
-| 2 | 13.2 | 13.1 | 1.01 [0.95, 1.06] | 1.01 [0.95, 1.10] | 1.00 [0.93, 1.12] | 1.12 [1.05, 1.22] |
-| 4 | 13.4 | 13.1 | 1.02 [0.98, 1.12] | 1.05 [0.98, 1.20] | 1.03 [0.92, 1.20] | 1.05 [0.95, 1.14] |
-| 8 | 13.3 | 12.6 | 1.05 [1.01, 1.12] | 1.16 [1.07, 1.28] | 1.10 [0.98, 1.23] | 1.06 [0.98, 1.16] |
-| 12 | 13.3 | 12.1 | 1.10 [1.01, 1.16] | 1.20 [1.10, 1.31] | 1.09 [0.99, 1.22] | 1.07 [1.00, 1.15] |
-| 16 | 13.0 | 11.7 | 1.11 [1.07, 1.14] | 1.22 [1.16, 1.33] | 1.10 [1.03, 1.20] | 1.06 [1.02, 1.11] |
-| 24 | 13.5 | 10.2 | 1.32 [1.19, 1.37] | 1.35 [1.26, 1.45] | 1.03 [0.95, 1.18] | 0.99 [0.94, 1.05] |
-| 32 | 12.8 | 7.5 | 1.70 [1.60, 1.77] | 2.09 [1.98, 2.25] | 1.23 [1.15, 1.36] | 1.01 [0.97, 1.07] |
-| 47 | 13.0 | 4.2 | 3.07 [2.87, 3.23] | 4.08 [3.88, 4.33] | 1.33 [1.24, 1.47] | 0.97 [0.92, 1.05] |
-| 64 | 10.4 | 2.7 | 3.87 [3.60, 3.97] | 4.48 [4.08, 4.87] | 1.16 [1.07, 1.30] | 0.99 [0.90, 1.04] |
-| 96 | 11.2 | 2.1 | 5.26 [5.05, 5.50] | 5.79 [5.43, 6.13] | 1.10 [1.01, 1.19] | 0.97 [0.91, 1.00] |
-| 141 | 10.6 | 2.0 | 5.34 [4.93, 5.77] | 6.96 [6.34, 7.45] | 1.30 [1.15, 1.45] | 1.06 [0.97, 1.11] |
+| 1 | 11.7 | 11.8 | 0.99 [0.94, 1.08] | 1.00 [0.93, 1.04] | 1.01 [0.90, 1.08] | 1.14 [1.05, 1.19] |
+| 2 | 13.2 | 13.1 | 1.01 [0.95, 1.06] | 1.01 [0.95, 1.11] | 1.00 [0.92, 1.12] | 1.12 [1.05, 1.21] |
+| 4 | 13.4 | 13.1 | 1.02 [0.98, 1.11] | 1.05 [0.99, 1.22] | 1.03 [0.92, 1.19] | 1.05 [0.96, 1.14] |
+| 8 | 13.3 | 12.6 | 1.05 [1.01, 1.13] | 1.16 [1.07, 1.30] | 1.10 [0.99, 1.24] | 1.06 [0.99, 1.15] |
+| 12 | 13.3 | 12.1 | 1.10 [1.01, 1.16] | 1.20 [1.10, 1.31] | 1.09 [0.98, 1.23] | 1.07 [1.00, 1.15] |
+| 16 | 13.0 | 11.7 | 1.11 [1.07, 1.14] | 1.22 [1.16, 1.32] | 1.10 [1.03, 1.20] | 1.06 [1.02, 1.11] |
+| 24 | 13.5 | 10.2 | 1.32 [1.19, 1.37] | 1.35 [1.26, 1.45] | 1.03 [0.95, 1.17] | 0.99 [0.94, 1.05] |
+| 32 | 12.8 | 7.5 | 1.70 [1.61, 1.77] | 2.09 [1.98, 2.27] | 1.23 [1.15, 1.36] | 1.01 [0.97, 1.07] |
+| 47 | 13.0 | 4.2 | 3.07 [2.85, 3.24] | 4.08 [3.88, 4.33] | 1.33 [1.24, 1.46] | 0.97 [0.92, 1.04] |
+| 64 | 10.4 | 2.7 | 3.87 [3.60, 3.98] | 4.48 [4.10, 4.87] | 1.16 [1.06, 1.29] | 0.99 [0.90, 1.04] |
+| 96 | 11.2 | 2.1 | 5.26 [5.03, 5.50] | 5.79 [5.41, 6.16] | 1.10 [1.02, 1.19] | 0.97 [0.91, 1.00] |
+| 141 | 10.6 | 2.0 | 5.34 [4.93, 5.79] | 6.96 [6.31, 7.46] | 1.30 [1.15, 1.45] | 1.06 [0.97, 1.11] |
 
 ### Verdicts
 
 | question | where | ratio [95% CI] | per boot | verdict |
 |---|---|---|---|---|
 | Dev-host pre-registered: gap opens above k ≈ 12 (4 KB pages) | vm-x86 | – |  | refuted; first k with gap CI > 1.1: 24 |
-| Dev-host pre-registered: with 2 MB pages the gap at k ≥ 24 is larger, padded unchanged | vm-x86 | – |  | inconclusive; k=24: gap ratio 1.03 [0.95, 1.18], pad 0.99 [0.94, 1.05]; k=32: gap ratio 1.23 [1.15, 1.36], pad 1.01 [0.97, 1.07]; k=47: gap ratio 1.33 [1.24, 1.47], pad 0.97 [0.92, 1.05]; k=64: gap ratio 1.16 [1.07, 1.30], pad 0.99 [0.90, 1.04]; k=96: gap ratio 1.10 [1.01, 1.19], pad 0.97 [0.91, 1.00]; k=141: gap ratio 1.30 [1.15, 1.45], pad 1.06 [0.97, 1.11] |
-| §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=24 | 0.78 [0.56, 1.12] |  | supported |
+| Dev-host pre-registered: with 2 MB pages the gap at k ≥ 24 is larger, padded unchanged | vm-x86 | – |  | inconclusive; k=24: gap ratio 1.03 [0.95, 1.17], pad 0.99 [0.94, 1.05]; k=32: gap ratio 1.23 [1.15, 1.36], pad 1.01 [0.97, 1.07]; k=47: gap ratio 1.33 [1.24, 1.46], pad 0.97 [0.92, 1.04]; k=64: gap ratio 1.16 [1.06, 1.29], pad 0.99 [0.90, 1.04]; k=96: gap ratio 1.10 [1.02, 1.19], pad 0.97 [0.91, 1.00]; k=141: gap ratio 1.30 [1.15, 1.45], pad 1.06 [0.97, 1.11] |
+| §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=24 | 0.78 [0.57, 1.12] |  | supported |
 | §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=32 | 1.00 [0.80, 1.12] |  | supported |
 | §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=47 | 0.97 [0.85, 1.13] |  | supported |
 | §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=64 | 1.18 [1.08, 1.29] |  | supported |
-| §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=96 | 1.00 [0.71, 1.05] |  | supported |
-| §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=141 | 0.61 [0.57, 0.67] |  | supported |
+| §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=96 | 1.00 [0.71, 1.04] |  | supported |
+| §2b dev-host prediction, 2 MB pages: f_64 ≥ 0.5 | vm-x86-thpalways, k=141 | 0.61 [0.56, 0.67] |  | supported |

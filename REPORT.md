@@ -7,13 +7,13 @@
 
 **What the development VM shows** (x86, 1 thread, 16-byte visits, 1 GB footprint, 8 processes per point; 95% bootstrap CIs):
 1. **A power-of-two plane pitch cuts read bandwidth 3.1× at 47 streams and 5.3× at 141.**
-   - The ratios are 3.07 [2.86, 3.23] and 5.34 [4.93, 5.81]; the bandwidths behind them are 4.2 vs 13.0 GB/s and 2.0 vs 10.6 GB/s.
+   - The ratios are 3.07 [2.86, 3.23] and 5.34 [4.94, 5.79]; the bandwidths behind them are 4.2 vs 13.0 GB/s and 2.0 vs 10.6 GB/s.
    - Padding each plane by 37 cache lines removes the loss.
-2. **Most of the penalty comes from the physical layout of memory.** Same virtual addresses, pages first-touched in random order so the physical frames scatter: the 47-stream penalty falls from 2.96× to 0.98×. The ratio of the two, 0.33 [0.29, 0.37], replicates the first, non-interleaved run (0.36).
+2. **Most of the penalty comes from the physical layout of memory.** Same virtual addresses, pages first-touched in random order so the physical frames scatter: the 47-stream penalty falls from 2.96× to 0.98×. The ratio of the two, 0.33 [0.30, 0.38], replicates the first, non-interleaved run (0.36).
 3. **With 2 MB pages the collision is in the L2 cache's sets.** A 128 KiB pad keeps every set-index bit below bit 17 aligned across planes and recovers none of the penalty (f_2048 = 0.00 [−0.03, 0.02] at 47 streams), while a 4 KB pad recovers all of it. With 4 KB pages the VM cannot name the structure (see "Which physical structure").
-4. **What remains with scattered frames is a smaller virtual effect, at 141 streams only:** 1.66× [1.49, 1.93]. A 1-line pad removes it and a 64-line pad does not, which points to L1D sets (bandwidth evidence only). There is no TLB-set effect at any k.
+4. **What remains with scattered frames is a smaller effect, at 141 streams only:** 1.66× [1.49, 1.93]. A 1-line pad removes it and a one-page pad does not, which points to L1D sets inside the page offset (bandwidth evidence only). No TLB-set effect larger than about 10% appears at any k.
 5. **The cache/TLB model disagrees with the bandwidth data on this host** (2 of 5 comparisons agree). It predicts L1D and second-level-TLB set conflicts from 16 streams on; with scattered frames the measured penalty appears only at 141. The predicted misses may well happen and cost little; only the boards' counters can tell.
-6. **2 MB pages make the penalty larger:** 4.08× at 47 streams vs 3.07× with 4 KB pages (ratio 1.33 [1.24, 1.47]). Padded bandwidth does not move.
+6. **2 MB pages make the penalty larger:** 4.08× at 47 streams vs 3.07× with 4 KB pages (ratio 1.33 [1.24, 1.46]). Padded bandwidth does not move.
 7. **End to end, decompression dominates:** libdeflate inflate plus predictor undo take 9.4× as long as the fused median kernel (CI [7.9, 12.0]); with zlib, 19.9×. The median takes 33 ms of a 400 ms pipeline.
 
 **A caveat that applies to points 2–4.** On a VM, `/proc/self/pagemap` shows guest-physical frames. How the host maps guest memory to its own is not visible. The penalty tracks guest-physical contiguity, which suggests the host backs the guest with pages of at least 2 MB, but that is an inference.
@@ -75,12 +75,12 @@ The bandwidth harness was rebuilt after the first review. Each change removes an
 
 | Mechanism (design rule) | k = 47 | k = 141 | Verdict |
 |---|---|---|---|
-| Power-of-two penalty: pad / pow2 ≥ 1.25 and refills ≥ 1.5× | 3.07 [2.86, 3.23] | 5.34 [4.93, 5.81] | bandwidth clause met at both k and both thread counts; refill clause needs counters |
+| Power-of-two penalty: pad / pow2 ≥ 1.25 and refills ≥ 1.5× | 3.07 [2.86, 3.23] | 5.34 [4.94, 5.79] | bandwidth clause met at both k and both thread counts; refill clause needs counters |
 | Prefetch coverage: pad+pf / pad ≥ 1.15 | 1.04 [0.98, 1.12] | 1.07 [0.96, 1.11] | inconclusive |
-| Residual: pad+pf / padded plateau ≤ 0.85 | 1.01 [0.93, 1.06] | 0.86 [0.76, 0.90] | inconclusive at both |
+| Residual: pad+pf / padded plateau ≤ 0.85 | 1.01 [0.92, 1.03] | 0.86 [0.75, 0.87] | inconclusive at both |
 | TLB pressure | — | — | needs counters |
 
-The residual's reference is now the padded plateau, the best padded bandwidth at k ≤ 16, not BW(1). One stream is limited by its own prefetch depth (11.7 vs 13.2 GB/s at k = 2), so BW(1) made 47 padded streams look faster than compulsory traffic allows (1.16 in v6).
+The residual's reference is now the padded plateau, the best padded bandwidth at k ≤ 16, taken inside each bootstrap replicate so that choosing the best point does not inflate it. It replaces BW(1). One stream is limited by its own prefetch depth (11.7 vs 13.2 GB/s at k = 2), so BW(1) made 47 padded streams look faster than compulsory traffic allows (1.16 in v6).
 
 ### Pad factorial: neither virtual explanation holds
 
@@ -95,7 +95,7 @@ The test was a factorial of pads:
 - a 1-line pad keeps the TLB sets colliding (for k ≤ 64) but spreads the cache sets;
 - a 64-line pad does the reverse, because it keeps every plane at the same page offset.
 
-**The prediction is refuted.** At k = 47 the 1-line pad recovers f_1 = 0.89 [0.77, 0.98] of the penalty and the 64-line pad f_64 = 0.84 [0.77, 0.92]. At k = 32 and 64 the two pads recover 0.90–1.26. The textbook alternative, L1D set conflicts, fails the same way, because the 64-line pad keeps L1D sets aligned and still recovers most of the penalty.
+**The prediction is refuted.** At k = 47 the 1-line pad recovers f_1 = 0.89 [0.79, 0.98] of the penalty and the 64-line pad f_64 = 0.84 [0.78, 0.92]. At k = 32 and 64 the two pads recover 0.90–1.26. The textbook alternative, L1D set conflicts, fails the same way, because the 64-line pad keeps L1D sets aligned and still recovers most of the penalty.
 
 The §2b rule named three outcomes: TLB-set dominant, cache-set dominant, unresolved. "Both pads recover more than half" fits none of them, so the analysis's label "neither" was added after the data. The refutation follows from the rule as written.
 
@@ -109,42 +109,43 @@ The §2b rule named three outcomes: TLB-set dominant, cache-set dominant, unreso
 
 | k | P, pages touched in order | P, touched in random order | ratio (shuffled / ordered) |
 |---|---|---|---|
-| 24 | 1.33 [1.15, 1.49] | 1.07 [1.00, 1.10] | 0.81 [0.71, 0.94] |
-| 32 | 1.68 [1.50, 1.79] | 1.02 [0.96, 1.09] | 0.61 [0.55, 0.70] |
-| 47 | 2.96 [2.78, 3.22] | 0.98 [0.91, 1.11] | 0.33 [0.29, 0.37] |
-| 64 | 3.91 [3.63, 4.11] | 0.87 [0.81, 0.94] | 0.22 [0.20, 0.25] |
-| 141 | 5.63 [5.20, 6.06] | 1.66 [1.50, 1.96] | 0.29 [0.26, 0.35] |
+| 24 | 1.33 [1.15, 1.50] | 1.07 [1.02, 1.11] | 0.81 [0.71, 0.94] |
+| 32 | 1.68 [1.49, 1.80] | 1.02 [0.96, 1.09] | 0.61 [0.55, 0.70] |
+| 47 | 2.96 [2.79, 3.25] | 0.98 [0.91, 1.09] | 0.33 [0.30, 0.38] |
+| 64 | 3.91 [3.64, 4.11] | 0.87 [0.81, 0.94] | 0.22 [0.20, 0.25] |
+| 141 | 5.63 [5.27, 6.07] | 1.66 [1.50, 1.93] | 0.29 [0.26, 0.35] |
 
 The physical effect is present at every k from 32 up (ratio CI below 0.8) and partial at 24. At 64 streams with scattered frames, the padded pitch is slower than pow2 (P_s = 0.87); the 37-line pad has some cost of its own there that this study does not explain.
 
 ### Splitting the penalty (DESIGN §2d Rule 1)
 
-P_o = (P_o / P_s) × P_s: a physical factor times a virtual one. The virtual factor is read from shuffled touch, where only virtual indexing is left, and split by the shuffled-touch pads.
+P_o = (P_o / P_s) × P_s: a physical factor times the random-frame factor P_s, which is what remains when frames are random. P_s holds the TLB-set effect and set conflicts indexed inside the page offset. Under shuffled touch, a 1-line pad and a one-page pad (64 lines here) split them.
 
-| k | physical factor P_o / P_s | virtual factor P_s | f_1, shuffled | f_64, shuffled | verdict |
+| k | physical factor P_o / P_s | random-frame factor P_s | f_1, shuffled | f_64, shuffled | verdict |
 |---|---|---|---|---|---|
-| 32 | 1.64 [1.43, 1.82] | 1.02 [0.96, 1.09] | – | – | physical only |
-| 47 | 3.01 [2.70, 3.41] | 0.98 [0.91, 1.11] | – | – | physical; virtual inconclusive (CI reaches 1.11) |
-| 64 | 4.48 [4.03, 4.88] | 0.87 [0.81, 0.94] | – | – | physical only |
-| 141 | 3.39 [2.82, 3.87] | 1.66 [1.49, 1.93] | 0.97 [0.86, 1.25] | 0.00 [−0.14, 0.19] | physical, plus a virtual L1D-set effect |
+| 32 | 1.64 [1.43, 1.80] | 1.02 [0.96, 1.09] | – | – | physical only |
+| 47 | 3.01 [2.69, 3.39] | 0.98 [0.91, 1.09] | – | – | physical only |
+| 64 | 4.48 [4.04, 4.89] | 0.87 [0.81, 0.94] | – | – | physical only |
+| 141 | 3.39 [2.84, 3.88] | 1.66 [1.49, 1.93] | 0.97 [0.85, 1.26] | 0.00 [−0.15, 0.19] | physical, plus page-offset L1D sets |
 
 - The physical factor is the larger one at every k from 32 up.
-- The TLB-set effect is absent everywhere: it would need f_64 above f_1 under shuffled touch, and at 141 streams the opposite holds.
-- The L1D-set effect at 141 streams rests on bandwidth only; the boards' L1D refill counters test it. It also explains why the 64-line pad recovers only 0.55 [0.52, 0.61] of the ordered-touch penalty at 141.
+- No TLB-set effect larger than about 10% appears. At k = 24–64, P_s stays below 1.11. At k = 47 its CI ends right at the rule's 1.1 threshold: this draw says "absent", and an earlier bootstrap draw said "inconclusive". At 141 streams the pads point the other way: f_1 exceeds f_64.
+- The page-offset L1D effect at 141 streams rests on bandwidth only; the boards' L1D refill counters test it. It also explains why the 64-line pad recovers only 0.55 [0.52, 0.61] of the ordered-touch penalty at 141.
 - This rule was written knowing the first shuffled-touch run, which showed the same pattern at 141 streams, so on the dev host it is a replication.
+- v6.2 changed the rule before any board run. The third review found that v6.1 would misfile a Pi 5 L2 conflict as virtual. At 16 KB pages the A76 L2 takes only two index bits from the frame, so 47 planes crowd 4 colors × 8 ways even with random frames, and the model predicts it. Two changes cover this. A page-offset L2 clause reads the L2D refills under shuffled touch. At 16 KB pages, a 256-line pad, one page, replaces the 64-line pad, which is only a quarter page there. A synthetic 16 KB case tests both.
 
 ### Which physical structure (DESIGN §2d Rule 2)
 
-With 2 MB pages (THP `always`) the low 21 address bits are physical, so the planes share every set-index bit below bit 21. A 2048-line pad (128 KiB) moves plane i by i × 2^17 bytes. It keeps the L1D (bits 6–11) and the 2048-set L2 (bits 6–16) aligned and moves the bits above 17, which the LLC slice hash and the DRAM mapping use. §2b's 64-line pad already excluded the L1D at 2 MB pages.
+With 2 MB pages (THP `always`) the low 21 address bits are physical, so the planes share every set-index bit below bit 21. A 2048-line pad (128 KiB) moves plane i by i × 2^17 bytes. It keeps the L1D (bits 6–11) and the 2048-set L2 (bits 6–16) aligned and moves the bits above 17, which the LLC slice hash and the DRAM mapping use. The 64-line pad excludes the L1D: at each of these k it recovers at least half the 2 MB-page penalty (f_64 = 0.61–1.18), and since v6.2 the rule checks that per k.
 
 | k | P (pad 37 / pow2) | pad 2048 / pow2 | f_2048 | verdict |
 |---|---|---|---|---|
-| 32 | 1.96 [1.82, 2.17] | 0.96 [0.70, 1.01] | −0.04 [−0.35, 0.01] | L2 sets |
-| 47 | 4.18 [3.94, 4.42] | 0.99 [0.89, 1.07] | 0.00 [−0.03, 0.02] | L2 sets |
-| 64 | 4.31 [4.05, 4.57] | 0.99 [0.94, 1.03] | 0.00 [−0.02, 0.01] | L2 sets |
-| 141 | 6.85 [6.31, 7.25] | 1.03 [0.95, 1.09] | 0.00 [−0.01, 0.02] | L2 sets |
+| 32 | 1.96 [1.81, 2.16] | 0.96 [0.68, 1.01] | −0.04 [−0.35, 0.01] | L2 sets |
+| 47 | 4.18 [3.94, 4.40] | 0.99 [0.89, 1.06] | 0.00 [−0.03, 0.02] | L2 sets |
+| 64 | 4.31 [4.04, 4.56] | 0.99 [0.94, 1.03] | 0.00 [−0.02, 0.01] | L2 sets |
+| 141 | 6.85 [6.32, 7.27] | 1.03 [0.95, 1.10] | 0.00 [−0.01, 0.02] | L2 sets |
 
-**With 2 MB pages the penalty is L2 set conflicts.** Moving every bit above 17 buys nothing; moving bits 6–16 buys everything. The trace-driven model predicts the same: 4 L2 misses per line for pow2 from 24 streams at 2 MB pages, and 1 for every pad that moves bits 6–16.
+**With 2 MB pages the penalty is L2 set conflicts.** Moving every bit above 17 buys nothing; moving bits 6–16 buys everything. Strictly, the test places the cost in a structure indexed only by address bits 6–16 other than the L1D; a prefetcher table keyed on those bits would also fit. Two further facts point at the L2. The penalty climbs steeply once the planes outnumber the L2's 16 ways (1.35× at 24 streams, 2.09× at 32). The trace-driven model predicts 4 L2 misses per line for pow2 from 24 streams at 2 MB pages, and 1 for every simulated pad.
 
 **With 4 KB pages the structure is not identified.** If ordered touch put the planes' frames in the same L2 page colors (bits 12–16), L2 conflicts would follow. The measured colors do not show that. At 47 streams the most crowded color holds 11% of the planes with ordered touch and 9% with shuffled touch, against the 16 ways a color offers. (An earlier 4-process check suggested 19%; the interleaved run does not reproduce it.) So either the host maps guest pages to different colors than the guest sees, or the structure is not the L2. The boards settle it with Rule 2's counter version: L2D and L3D refills under both touch orders, and DRAM bytes on the RK3588S.
 
@@ -157,7 +158,7 @@ The model counts misses with random frames, the shuffled-touch condition. On the
 | 4 KB (vs shuffled touch) | 2 of 5 | disagrees | the model's penalty starts at 16 streams (L1D sets, second-level-TLB sets); the measured one at 141 |
 | 2 MB (vs ordered touch) | 16 of 30 | partial | the model predicts that pads 32 and 64, which keep L1D sets aligned, leave misses; bandwidth recovers fully anyway |
 
-Both DTLB variants score the same, so neither is preferred. The common reason is that the model predicts misses and the rule asks about bandwidth. On this host, L1D misses served by the L2 and page walks for 24–64 streams cost little bandwidth. The boards test the misses themselves with refill and walk counters, which is the comparison the model was built for.
+The 2 MB comparison is not a pre-registered test: it reads the pads campaign that ran (12:18–12:29) before Rule 3 was written (13:19). Both DTLB variants score the same, so neither is preferred. The common reason is that the model predicts misses and the rule asks about bandwidth. On this host, L1D misses served by the L2 and page walks for 24–64 streams cost little bandwidth. The boards test the misses themselves with refill and walk counters, which is the comparison the model was built for.
 
 ### Page size
 
@@ -165,7 +166,7 @@ Both DTLB variants score the same, so neither is preferred. The common reason is
 
 **v5 pre-registered predictions** (tag `prereg-devhost-knee`):
 - "The penalty opens above k ≈ 12": **refuted.** It stays within 1.11 up to k = 16, and the first k whose CI lies above 1.1 is 24.
-- "With 2 MB pages the penalty at k ≥ 24 is larger and padded bandwidth is unchanged": **inconclusive** on the rule's own terms. At every k from 32 up the penalty is 1.10–1.33× larger and padded bandwidth unchanged (0.97–1.06), but at k = 24 the ratio's CI includes 1 (1.03 [0.95, 1.18]).
+- "With 2 MB pages the penalty at k ≥ 24 is larger and padded bandwidth is unchanged": **inconclusive** on the rule's own terms. At every k from 32 up the penalty is 1.10–1.33× larger and padded bandwidth unchanged (0.97–1.06), but at k = 24 the ratio's CI includes 1 (1.03 [0.95, 1.17]).
 
 **v6 pre-registered prediction:** "with 2 MB pages a 64-line pad recovers at least half of the penalty at k ≥ 24": **supported** at every k (f_64 = 0.61–1.18).
 
@@ -179,7 +180,7 @@ Both DTLB variants score the same, so neither is preferred. The common reason is
 
 **Fused int16 kernel** (raw bands in, median out; 141 streams, 200 MB):
 - it gains 1.60× [1.54, 1.71] from padding at 1 thread and reaches 21 Mpx/s blocked, against an in-core ceiling of 34.5;
-- shuffled touch recovers only 10% [2, 24] of that step. Its ordered stack was already only 29% contiguous (the int16 network's was 81%), so in this L3-resident kernel most of the padding gain is not the contiguity effect.
+- shuffled touch recovers only 13% [1, 38] of that step, measured within the interleaved campaign. But its ordered pow2 stack was only 29% contiguous, against 77% for its padded stack and 81% for the int16 network's: how contiguous an ordered allocation comes out depends on what the process allocated before. So this rung says little either way. A cleaner test, a kernel-level pad factorial, is listed under next steps.
 
 **Neither kernel is classified.** On the design's rule a kernel is in-core-bound only at ≥ 0.8 of its in-core ceiling without DVFS (RQ5). These kernels run at 0.33–0.73 of it, so "compute-limited" would be a guess. The boards' DVFS runs decide, comparing frequencies only at matching contiguity.
 
@@ -263,17 +264,24 @@ Before the report, the parity script (`python/ee_parity.py`) settles three thing
 - how Earth Engine's median treats an even count, which decides 50.2% of pixels;
 - how closely its composite and Gi\* match the kernels.
 
+## Next experiments on the dev host (optional, about 2 h together)
+
+- **Kernel-level pad factorial.** The fused kernel's 1.60× padding gain matches the k-stream random-frame factor at 141 streams (1.66×), and shuffled touch removes little of it. Running the fused kernel at pads 1 and 64 tests whether it is the same page-offset L1D effect: if pad 1 recovers it and pad 64 does not, the microbenchmark finding carries into the real kernel.
+- **Run-length dose-response for the 4 KB effect.** Shuffle first touch in runs of 1, 4, 16, 64 and 512 pages. If the penalty grows with run length while the color load stays flat, the cause is how long colliding planes keep colliding, not how many share a color.
+
 ## Pre-registration record
 
 Each prediction was committed before the data that tests it existed. Git tags mark the commits:
-- **`prereg-devhost-knee`:** the v5 dev-host knee and page-size predictions, written before the corrected harness ran.
-- **`prereg-devhost-pads`:** the pad factorial and the TLB-set prediction, written before the pad runs.
-- **`prereg-model`:** the model's predicted counters for every board, written before any board run and before the dev-host pad results were read.
-- **`prereg-v61`:** §2d, which splits the power-of-two penalty into three effects, names the physical structure (pad 2048) and scores the model. It was written before the interleaved touch-order runs, the kernels' shuffled-touch rung and the pad-2048 run.
+- **`prereg-devhost-knee`** (bbfeb70, 09:04 UTC): the v5 dev-host knee and page-size predictions, written before the corrected harness ran.
+- **`prereg-devhost-pads`** (3ba0e39, 11:21): the pad factorial and the TLB-set prediction, written before the pad runs (11:35).
+- **`prereg-model`** (c04ebe7, 11:40): the model's predicted counters for every board, written before any board run and before the dev-host pad results were read.
+- **`prereg-v61`** (1011ed5, 13:19): §2d, which splits the power-of-two penalty, names the physical structure (pad 2048) and scores the model. It was written before the interleaved touch-order runs (13:20), the kernels' shuffled-touch rung (13:37) and the pad-2048 run (13:43).
+- **`prereg-v62`** (63d23ae, 14:17): the §2d revisions after the third review (random-frame factor, one-page pad, page-offset L2 clause, counter-based knee), before any board run.
 
 Two things were not written in advance, and the report says so where it uses them:
 - §2c (physical layout) was added after the pad results.
 - The "neither" label for the §2b outcome was added after the data.
+- Rule 3's 2 MB-page verdict uses data that predate the rule.
 
 §2d's Rule 1 was written knowing the first shuffled-touch run (pads 0, 1, 37 and 64), so on the dev host it is partly a replication. Rules 2 and 3 use runs that did not exist when they were written.
 
