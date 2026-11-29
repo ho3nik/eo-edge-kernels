@@ -4,17 +4,17 @@ What changed between versions of [DESIGN.md](../DESIGN.md), newest first, and wh
 
 ## From v5 (after a review of the built study)
 
-1. **TLB-set aliasing** separated from cache-set aliasing: a corrected mechanism table and the pad factorial (§2b), with a dev-host prediction committed before the pad runs (tag `prereg-devhost-pads`).
-2. **Trace-driven cache/TLB model** (`tools/cachesim.c`, `tools/predict.py`): predicted refills and page walks per line for every cluster, pow2 and every pad, both page sizes; committed before any board run (`docs/predictions/`).
-3. **Replication at the process level:** 8 processes per k-stream point and 5 per kernel configuration, in random order; the bootstrap resamples processes, not repetitions.
-4. **k-stream instrument:** generated straight-line loops with near-constant instructions per byte (measured per build); 2 MiB-aligned buffers (plain `malloc` returned 16 mod 64, so 64-byte visits spanned two lines); footprint ≥ 4 × LLC at every k; the k = 1 validity check is two-sided and gates every RQ1 verdict.
-5. **Analysis implements every rule:** RQ5 σ classes, all counter clauses, the ranking, theses 1 and 2, K1, the contrasts, per-boot ratios, energy per scene; `tests/test_analyze.py` checks them on synthetic runs with known answers.
-6. **Runner:** a 4 KB-page Pi 5 boot is its own cluster (`pi5-a76-p4k`); the prefetch distance is tuned only on request and stored; analysis keys include the prefetch distance and exclude tuning runs; `--check` runs on every board first; idle DRAM traffic is counted for subtraction.
-7. **Thread pool:** persistent workers, so kernels that dispatch many short passes (unfused: 48 per call) no longer pay thread creation per pass; counted runs keep per-call threads, which perf's inherited counters require.
-8. **Physical layout as a factor (§2c):** shuffled first touch, and the measured physical layout in every k-stream record. Added after the dev-host pad results refuted both virtual explanations.
-9. **v6.1 (after the second review of the built study):** the power-of-two penalty split into a physical and two virtual effects with their own verdicts, a rule naming the physical structure, and a rule scoring the model against the data (§2d); both touch orders interleaved in one list; a shuffled-touch kernel rung and contiguity in every kernel record, with RQ5 comparing two frequencies only at matching contiguity; the residual measured against the padded plateau; the validity gate's convention stated; Pi 5 firmware throttling read before and after every run.
-10. **v6.2 (after the third review):** Rule 1 names P_s the random-frame factor, uses the one-page pad (256 lines at 16 KB pages) for the TLB-set test, and adds the page-offset L2 clause, so a Pi 5 L2 conflict that random frames keep is not filed as virtual; a 16 KB-page synthetic case tests it. Rule 2 checks the L1D exclusion per k. Rule 3 takes the measured knee from counters where they exist. The residual plateau is taken inside each bootstrap replicate. The physical share uses interleaved campaigns only. The pre-registration status of the 2 MB-page model verdict is corrected.
-11. **v6.3:** §2e, constructed physical layouts (`tools/framebench.c`), to name the structure behind the 4 KB ordered-touch penalty on the dev host.
+1. TLB-set aliasing separated from cache-set aliasing: a corrected mechanism table and the pad factorial (§2b), with a dev-host prediction committed before the pad runs (tag `prereg-devhost-pads`).
+2. Trace-driven cache/TLB model (`tools/cachesim.c`, `tools/predict.py`): predicted refills and page walks per line for every cluster, pow2 and every pad, both page sizes; committed before any board run (`docs/predictions/`).
+3. Replication at the process level: 8 processes per k-stream point and 5 per kernel configuration, in random order; the bootstrap resamples processes, not repetitions.
+4. k-stream instrument: generated straight-line loops with near-constant instructions per byte (measured per build); 2 MiB-aligned buffers (plain `malloc` returned 16 mod 64, so 64-byte visits spanned two lines); footprint ≥ 4 × LLC at every k; the k = 1 validity check is two-sided and gates every RQ1 verdict.
+5. Analysis implements every rule: RQ5 σ classes, all counter clauses, the ranking, theses 1 and 2, K1, the contrasts, per-boot ratios, energy per scene; `tests/test_analyze.py` checks them on synthetic runs with known answers.
+6. Runner: a 4 KB-page Pi 5 boot is its own cluster (`pi5-a76-p4k`); the prefetch distance is tuned only on request and stored; analysis keys include the prefetch distance and exclude tuning runs; `--check` runs on every board first; idle DRAM traffic is counted for subtraction.
+7. Thread pool: persistent workers, so kernels that dispatch many short passes (unfused: 48 per call) no longer pay thread creation per pass; counted runs keep per-call threads, which perf's inherited counters require.
+8. Physical layout as a factor (§2c): shuffled first touch, and the measured physical layout in every k-stream record. Added after the dev-host pad results refuted both virtual explanations.
+9. v6.1 (after the second review of the built study): the power-of-two penalty split into a physical and two virtual effects with their own verdicts, a rule naming the physical structure, and a rule scoring the model against the data (§2d); both touch orders interleaved in one list; a shuffled-touch kernel rung and contiguity in every kernel record, with RQ5 comparing two frequencies only at matching contiguity; the residual measured against the padded plateau; the validity gate's convention stated; Pi 5 firmware throttling read before and after every run.
+10. v6.2 (after the third review): Rule 1 names P_s the random-frame factor, uses the one-page pad (256 lines at 16 KB pages) for the TLB-set test, and adds the page-offset L2 clause, so a Pi 5 L2 conflict that random frames keep is not filed as virtual; a 16 KB-page synthetic case tests it. Rule 2 checks the L1D exclusion per k. Rule 3 takes the measured knee from counters where they exist. The residual plateau is taken inside each bootstrap replicate. The physical share uses interleaved campaigns only. The pre-registration status of the 2 MB-page model verdict is corrected.
+11. v6.3: §2e, constructed physical layouts (`tools/framebench.c`), to name the structure behind the 4 KB ordered-touch penalty on the dev host.
 
 ## From v4 (reviewer approved v4; minor items applied)
 
@@ -34,20 +34,20 @@ What changed between versions of [DESIGN.md](../DESIGN.md), newest first, and wh
 
 **Major items**
 
-1. **RQ3 (MAJOR 1):**
+1. RQ3 (MAJOR 1):
    - both quickselects use one Lomuto partition and one hashed median-of-3 pivot, so they differ only in branch vs select; Wirth is kept as a reported baseline;
    - (b) counts only if instructions per pixel differ ≤ 3%;
    - partial shuffles at 25/50/75%;
    - swaps as a regressor, so the p-fit has three residual degrees of freedom;
    - a branch-penalty microbenchmark cross-checks p;
    - comparisons and swaps per pixel come from an instrumented, untimed run.
-2. **Conditional verdicts (MAJOR 2):**
+2. Conditional verdicts (MAJOR 2):
    - the thesis 1 kernel clause applies only where blk is memory-bound;
    - RQ2 steps are judged only from memory-, cache- or mixed-bound starting layouts;
    - class rules for RQ4a (both memory-bound) and RQ4b (by variant);
    - "not applicable" and "not tested" defined, with the roofline-predicted ratio always reported;
    - "met", "differ" and the hierarchical bootstrap defined.
-3. **Mechanisms (MAJOR 3, the most useful change):**
+3. Mechanisms (MAJOR 3, the most useful change):
    - mechanisms are decided on the k-stream microbenchmark (RQ1), and the kernel ladder measures their cost (RQ2) as a decomposition with pow2+pf as an order check;
    - padded k sweep in tier 1;
    - a TLB-pressure row;
@@ -72,24 +72,24 @@ What changed between versions of [DESIGN.md](../DESIGN.md), newest first, and wh
 
 **Major items**
 
-1. **Mechanisms separated (MAJOR 1):**
+1. Mechanisms separated (MAJOR 1):
    - pitch is a k-stream factor (power of two matching the kernel vs padded);
    - kernel layouts pow2 / pad / pad+pf / blk, with optional copyin;
    - Pi 5 4 KB vs 16 KB pages; THP fixed and recorded;
    - 1 and all threads for every cutoff;
    - one prediction and signature per mechanism (RQ2a–c, signature table);
    - thesis part 1 now predicts the decomposition.
-2. **Bytes evidence (MAJOR 2):**
+2. Bytes evidence (MAJOR 2):
    - core-PMU refill/LLC proxy required everywhere;
    - `rockchip_ddr` on a mainline kernel if the vendor kernel lacks it, headless and idle-subtracted, validating the proxy;
    - DRAM clauses "not tested" elsewhere.
-3. **Unit of analysis (MAJOR 3):**
+3. Unit of analysis (MAJOR 3):
    - platform-cluster, with the two contrasts;
    - RQ4b holds bytes fixed (float32 network on the int16 stack);
    - added cutoffs: blocked ≥ 0.85× STREAM, A55/A57 layout ≤ 1.1×, K1 divide;
    - RQ5 decided first, normalized by the ceilings' own frequency sensitivity, with a weak flag for narrow frequency ranges and a cache-bound class from refills;
    - RQ6 names libdeflate as deciding, the Pi 5, and the storage device.
-4. **RQ3 (MAJOR 4):**
+4. RQ3 (MAJOR 4):
    - renamed a ladder;
    - valid-only shuffle with the mask fixed;
    - instructions and comparisons reported per input;
@@ -97,13 +97,13 @@ What changed between versions of [DESIGN.md](../DESIGN.md), newest first, and wh
    - sorted input as a work bound;
    - (c) names its input;
    - scalar builds without vectorization, with disassembly checks.
-5. **Roofline (MAJOR 5):**
+5. Roofline (MAJOR 5):
    - L2-sized pool of distinct blocks, accepted only if mispredicts match the DRAM-resident run within 10%;
    - no-overlap bound reported;
    - classification by RQ5;
    - matched k-stream point;
    - K3 in-core on a strip.
-6. **Feasibility (MAJOR 6):**
+6. Feasibility (MAJOR 6):
    - 1 s timing runs; 20 s only for energy; reboots only for tier 1;
    - tier 1 / tier 2 split, about 1–2 h per cluster for tier 1.
 

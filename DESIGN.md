@@ -15,12 +15,16 @@ The rest of this document is written for specialists.
 
 ## 1. Thesis
 
-**The workload.** One growing season of Sentinel-2 imagery is a deep temporal stack: 47 scenes here. The per-pixel temporal median at the heart of a watershed-monitoring pipeline reads every scene for every output pixel.
+#### The workload
+
+One growing season of Sentinel-2 imagery is a deep temporal stack: 47 scenes here. The per-pixel temporal median at the heart of a watershed-monitoring pipeline reads every scene for every output pixel.
 - Scenes arrive one image at a time, so the natural storage is date-major: one plane per scene.
 - At the study size each plane is 2 MiB (int16) or 4 MiB (float32), a power-of-two pitch.
 - The median kernel reads 47 concurrent streams. The fused kernel, which reads the B04, B08 and scene-classification (SCL) planes of each scene, reads 141.
 
-**Platform-clusters.** The memory system belongs to the SoC, so every prediction is made per platform-cluster:
+#### Platform-clusters
+
+The memory system belongs to the SoC, so every prediction is made per platform-cluster:
 
 | Platform-cluster | Board | Cores | Caches | DRAM |
 |---|---|---|---|---|
@@ -33,23 +37,27 @@ Two contrasts carry the attribution:
 - same core, different memory: Pi5-A76 vs RK-A76;
 - same memory, different core: RK-A76 vs RK-A55.
 
-**The study has two levels.**
-- **What limits many-stream reads.** Each mechanism is decided on a k-stream microbenchmark, where compute cannot hide it (RQ1).
-- **What each mechanism costs the real kernel.** The layout ladder pow2 → pad → pad+pf → blk splits the date-major kernel's time into steps (RQ2), and DVFS classifies every configuration as memory-, cache- or in-core-bound (RQ5).
+#### The study has two levels
 
-**Three predictions.**
-1. **Pi5-A76 and RK-A76: the power-of-two penalty.** With 47–141 power-of-two-pitched streams and 16-byte visits, the power-of-two penalty P = BW(pad) / BW(pow2) is the largest mechanism on the Pi 5 with its default 16 KB pages, and it is a cache-set effect.
+- What limits many-stream reads: Each mechanism is decided on a k-stream microbenchmark, where compute cannot hide it (RQ1).
+- What each mechanism costs the real kernel: The layout ladder pow2 → pad → pad+pf → blk splits the date-major kernel's time into steps (RQ2), and DVFS classifies every configuration as memory-, cache- or in-core-bound (RQ5).
+
+#### Three predictions
+
+1. Pi5-A76 and RK-A76: the power-of-two penalty. With 47–141 power-of-two-pitched streams and 16-byte visits, the power-of-two penalty P = BW(pad) / BW(pow2) is the largest mechanism on the Pi 5 with its default 16 KB pages, and it is a cache-set effect.
    - "Largest" means its ratio's CI lies above the CIs of the prefetch ratio and the residual ratio. TLB pressure has no bandwidth ratio in RQ1, so it is ranked only through the kernel ladder.
    - "A cache-set effect" is decided by §2d Rule 1, which splits P into a physical factor and a random-frame factor and attributes the latter to TLB sets or page-offset cache sets (L1D, and at 16 KB pages the L2), each with its own verdict. v6 found on the dev host that P is mostly physical; the boards decide it for the A76.
    - On RK-A76 (4 KB pages), the L2 holds 128 same-offset lines. So L2 aliasing should appear only at k = 141, and the aliasing ratio at k = 47 should be smaller than on the Pi 5.
    - The other mechanisms each get their own test: prefetch coverage/MLP, TLB pressure, and a residual at compulsory traffic consistent with DRAM-side conflicts.
    - In the kernel, the ladder recovers the date-major penalty. Where the blocked kernel is memory-bound, it reaches ≥ 0.85× the STREAM-read ceiling in pixel units.
-2. **RK-A55 and Nano-A57: in-core.** The int16 network on the padded layout is in-core-bound.
+2. RK-A55 and Nano-A57: in-core. The int16 network on the padded layout is in-core-bound.
    - Blocked vs padded is ≤ 1.1×.
    - Narrowing to int16, with bytes held fixed, gives ≥ 1.5×.
-3. **Pi 5 end to end: decode dominates.** Inflate plus predictor undo take ≥ 3× the time of the fused blocked int16 median.
+3. Pi 5 end to end: decode dominates. Inflate plus predictor undo take ≥ 3× the time of the fused blocked int16 median.
 
-**Why aliasing is expected.** At the same pixel offset, every plane maps to the same cache sets.
+#### Why aliasing is expected
+
+At the same pixel offset, every plane maps to the same cache sets.
 - How many of those lines can coexist is associativity × 2^(physically indexed set bits above the page offset):
 
 | Cache | Lines that can coexist |
@@ -60,8 +68,8 @@ Two contrasts carry the attribution:
 | A57 L1D (32 KB, 2-way) | 8 |
 | A76 L1D | 4 if it takes index bits 12–13 from the virtual address, at both page sizes; otherwise 16 with 4 KB pages |
 
-- **Pre-registered knees.** Refills per data line should jump once k exceeds a level's capacity in this table. Bandwidth should drop only where the level serving the refetches cannot keep up.
-  - **Dev host (x86, Emerald Rapids).** L1D is 48 KB, 12-way, with all index bits inside the 4 KB page offset, so 12 same-offset lines coexist at any page size. L2 is 2 MB, 16-way: about 512 lines with 4 KB pages, but 16 with 2 MB transparent huge pages, because then the planes are physically aligned.
+- Pre-registered knees: Refills per data line should jump once k exceeds a level's capacity in this table. Bandwidth should drop only where the level serving the refetches cannot keep up.
+  - Dev host (x86, Emerald Rapids): L1D is 48 KB, 12-way, with all index bits inside the 4 KB page offset, so 12 same-offset lines coexist at any page size. L2 is 2 MB, 16-way: about 512 lines with 4 KB pages, but 16 with 2 MB transparent huge pages, because then the planes are physically aligned.
   - Predicted for the dev host:
     - the pow2 / pad bandwidth gap opens above k ≈ 12;
     - with THP `always`, the gap at k ≥ 24 is larger than with THP `never`, while the padded curve barely moves.
@@ -73,7 +81,9 @@ Two contrasts carry the attribution:
 - With fewer coexisting lines than streams, a line can be refetched up to 4 times.
 - On the dev host (x86, one thread, 47 streams × 8 MiB), padding the pitch by 37 lines raised 16-byte-visit bandwidth from about 2 to about 12 GB/s. That was a preliminary measurement made during the design review; the report uses its own.
 
-**Source pipeline.** The author's Earth Engine codebase computes:
+#### Source pipeline
+
+The author's Earth Engine codebase computes:
 - cloud-masked NDVI per scene, NDVI = `normalizedDifference(B8, B4)`;
 - the growing-season median of per-scene NDVI;
 - Getis-Ord Gi\* hotspots on season layers (square binary window, r = 3 at 30 m).
@@ -83,16 +93,21 @@ The kernels follow its definitions. Known differences:
 - Gi\* statistics are taken over the raster, not a watershed polygon;
 - Earth Engine's even-count median rule is undocumented. It decides 50.2% of pixels here, and the parity script settles it (§6).
 
-**Motivation, stated conditionally.** Earth Engine's terms forbid use that breaches export-control laws, defined to include US Treasury (OFAC) sanctions [Earth Engine Terms §2.2(c), §14.15]. Iran is under comprehensive US sanctions (31 CFR Part 560).
+#### Motivation, stated conditionally
+
+Earth Engine's terms forbid use that breaches export-control laws, defined to include US Treasury (OFAC) sanctions [Earth Engine Terms §2.2(c), §14.15]. Iran is under comprehensive US sanctions (31 CFR Part 560).
 - Whether a given team there may use Earth Engine is a legal question this study does not answer. If a team cannot, the analysis has to run on local hardware.
 - The data still has to be downloaded: about 10–13 GB of compressed imagery per tile-season.
 - The study measures what limits commodity boards on the computing part.
 
-**On-board relevance is limited.** SCL comes from ground processing, and a season median is not an on-board workload. Only K1-style per-scene screening with an on-board mask is relevant on board, as Φ-sat-1 did on a Myriad 2 vision processor. The report says this in one paragraph.
+#### On-board relevance is limited
+
+SCL comes from ground processing, and a season median is not an on-board workload. Only K1-style per-scene screening with an on-board mask is relevant on board, as Φ-sat-1 did on a Myriad 2 vision processor. The report says this in one paragraph.
 
 ## 2. Research questions and decision rules
 
-**Definitions.**
+#### Definitions
+
 - A cutoff is **met** when the whole bootstrap 95% CI of the ratio lies beyond it. "**Supported**", "**refuted**" and "**inconclusive**" follow from that.
 - Two ratios **differ** when their 95% CIs do not overlap. A ratio is **unchanged** when its CI lies inside [0.8, 1.25]. One ratio **exceeds** another when its CI lies wholly above the other's.
 - The k = 1 **validity gate** (BW(k = 1, g = 16) / the 16-byte STREAM read within 0.9–1.1) is an instrument check, applied to the point estimate; its CI is reported and flagged when it extends beyond the band.
@@ -113,7 +128,7 @@ The kernels follow its definitions. Known differences:
 | RQ6 | **Decode share, end to end** (Pi 5, all threads, warm page cache). | libdeflate inflate + predictor undo ≥ 3× the fused blocked int16 median: supported; ≤ 1.5× refuted. zlib is reported alongside. Cold-cache read time is reported, with the storage device named. |
 | K1 | **Is the vector divide the K1 bound?** | On A55/A57, reciprocal + Newton ≥ 1.3× faster than IEEE divide (refuted < 1.1×); on A76, ≤ 1.15×. The fused kernels use the IEEE vector divide (FDIV), 47 per pixel, which can set the fused in-core limit on A55/A57. |
 
-**Mechanism signatures (k-stream, RQ1):**
+#### Mechanism signatures (k-stream, RQ1)
 
 | Mechanism | Padding helps | Prefetch helps | Refills vs padded | DTLB refills | Page size (Pi 5) | Scaling |
 |---|---|---|---|---|---|---|
@@ -129,7 +144,9 @@ v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does n
 
 ### 2b. Pad factorial (v6; written before the pad runs)
 
-**Design.** The k-stream benchmark with 16-byte visits and 1 thread, 8 processes per point, on every cluster and both Pi 5 page sizes. The pitch is 2 MiB plus n cache lines.
+#### Design
+
+The k-stream benchmark with 16-byte visits and 1 thread, 8 processes per point, on every cluster and both Pi 5 page sizes. The pitch is 2 MiB plus n cache lines.
 
 | Factor | Levels |
 |---|---|
@@ -142,49 +159,72 @@ v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does n
 - n = 37 spreads both (the v5 pad).
 - Every cluster's expected per-level misses for each n will come from a trace-driven simulation (`tools/cachesim.c`), committed before any board run.
 
-**Statistic.** The recovery fraction $f_{n}$ = (BW(n) − BW(0)) / (BW(37) − BW(0)) per (cluster, k), with a bootstrap CI. It is evaluated only where the pow2 aliasing ratio BW(37)/BW(0) has its CI above 1.25.
-- **TLB-set dominant:** $f_{64}$ exceeds $f_{1}$ (CIs disjoint) at k ∈ {24, 32, 47, 64}.
-- **Cache-set dominant:** $f_{1}$ exceeds $f_{64}$ at those k.
+#### Statistic
+
+The recovery fraction $f_{n}$ = (BW(n) − BW(0)) / (BW(37) − BW(0)) per (cluster, k), with a bootstrap CI. It is evaluated only where the pow2 aliasing ratio BW(37)/BW(0) has its CI above 1.25.
+- TLB-set dominant: $f_{64}$ exceeds $f_{1}$ (CIs disjoint) at k ∈ {24, 32, 47, 64}.
+- Cache-set dominant: $f_{1}$ exceeds $f_{64}$ at those k.
 - Otherwise unresolved. $f_{65}$ should be unchanged from 1 (CI inside [0.8, 1.25]) in every case; if it is not, the pad changes something this model does not include.
 
-**Disclosure.** The rule above names only "TLB-set dominant", "cache-set dominant" and "unresolved". The result that refuted the dev-host prediction, both pads recovering more than half the gap, fits none of them, so the analysis added a fourth outcome, "neither: $f_{1}$ and $f_{64}$ both have their CI above 0.5", after the data came in. The refutation of the prediction ($f_{64}$ does not exceed $f_{1}$) follows from the rule as written; the "neither" label does not.
+#### Disclosure
 
-**Dev-host prediction (x86 Emerald Rapids, 4 KB pages, THP never).** The pow2 penalty comes from the set-associative structures behind the L1D, not from L1D aliasing itself:
+The rule above names only "TLB-set dominant", "cache-set dominant" and "unresolved". The result that refuted the dev-host prediction, both pads recovering more than half the gap, fits none of them, so the analysis added a fourth outcome, "neither: $f_{1}$ and $f_{64}$ both have their CI above 0.5", after the data came in. The refutation of the prediction ($f_{64}$ does not exceed $f_{1}$) follows from the rule as written; the "neither" label does not.
+
+#### Dev-host prediction (x86 Emerald Rapids, 4 KB pages, THP never)
+
+The pow2 penalty comes from the set-associative structures behind the L1D, not from L1D aliasing itself:
 - 4 KB pages: the second-level TLB (2048 entries, reported 16-way) holds at most 16 of the k same-set pages, matching the measured gap opening between k = 16 and 24. So **$f_{64}$ exceeds $f_{1}$ at k ∈ {24, 32, 47, 64} (TLB-set dominant).**
 - 2 MB pages (THP always): the 2 MB page numbers of the planes are consecutive, so TLB sets do not collide, while physically aligned planes collide in L2 sets. A 64-line pad moves bits 12–16 and spreads L2 sets but not L1D sets. So **$f_{64}$ ≥ 0.5 (CI) at k ≥ 24** if L1D aliasing alone costs little.
 - The x86 L1D has 12 ways, so if L1D refetches from L2 were costly the gap would open above k = 12; v5's knee test found it within 1.1 up to k = 16.
 
 ### 2c. Physical layout (v6; added after the dev-host pad results)
 
-**Why.** On the dev host the pad factorial refuted the §2b prediction in an unexpected way: every pad, including 1 line (TLB sets still collide) and 64 lines (L1D sets still collide), recovered most of the power-of-two penalty. Neither virtually indexed structure explains it. A physically indexed one could, if the planes' physical addresses keep their virtual spacing. Linux's page allocator often returns physically contiguous runs for memory touched in order (70–99% of consecutive pages on the dev host), so a power-of-two virtual pitch can also be a power-of-two physical distance.
+#### Why
 
-**Design.** The same k-stream points with the pages first-touched in a random order (`--touch shuffle`). The virtual addresses, and so the VIPT L1D sets and the TLB sets, are unchanged, while the kernel assigns frames in touch order and physical colors scatter. The first run used 1 thread, 16-byte visits, pads 0, 1, 37 and 64, and 8 processes per point, with stream counts from 1 to 141; its ordered-touch counterpart was the §2b data. Every k-stream record now carries the measured physical layout (share of consecutive pages that are physically consecutive, and the L2 page-color load of the k planes) read from `/proc/self/pagemap`.
+On the dev host the pad factorial refuted the §2b prediction in an unexpected way: every pad, including 1 line (TLB sets still collide) and 64 lines (L1D sets still collide), recovered most of the power-of-two penalty. Neither virtually indexed structure explains it. A physically indexed one could, if the planes' physical addresses keep their virtual spacing. Linux's page allocator often returns physically contiguous runs for memory touched in order (70–99% of consecutive pages on the dev host), so a power-of-two virtual pitch can also be a power-of-two physical distance.
 
-**Rule.** Where the ordered-touch gap BW(37)/BW(0) has its CI above 1.25, q = gap(shuffled) / gap(ordered):
+#### Design
+
+The same k-stream points with the pages first-touched in a random order (`--touch shuffle`). The virtual addresses, and so the VIPT L1D sets and the TLB sets, are unchanged, while the kernel assigns frames in touch order and physical colors scatter. The first run used 1 thread, 16-byte visits, pads 0, 1, 37 and 64, and 8 processes per point, with stream counts from 1 to 141; its ordered-touch counterpart was the §2b data. Every k-stream record now carries the measured physical layout (share of consecutive pages that are physically consecutive, and the L2 page-color load of the k planes) read from `/proc/self/pagemap`.
+
+#### Rule
+
+Where the ordered-touch gap BW(37)/BW(0) has its CI above 1.25, q = gap(shuffled) / gap(ordered):
 - **physical** if q's CI lies below 0.8;
 - **virtual** if q is unchanged (CI inside [0.8, 1.25]);
 - otherwise partly physical or unresolved.
 
-**Status.** A 3-process check before this section was written already showed the gap at k = 47 falling from 1.7–4.2× to about 1.0× under shuffled touch, so the dev-host run is a replication, not a test written in advance. On the boards it is a test: the model in §5 assumes random frames, which is the shuffled condition, and the boards' L2D/LLC refill counters and (on the RK3588S) DRAM counters can name the physically indexed structure, which the dev host cannot.
+#### Status
+
+A 3-process check before this section was written already showed the gap at k = 47 falling from 1.7–4.2× to about 1.0× under shuffled touch, so the dev-host run is a replication, not a test written in advance. On the boards it is a test: the model in §5 assumes random frames, which is the shuffled condition, and the boards' L2D/LLC refill counters and (on the RK3588S) DRAM counters can name the physically indexed structure, which the dev host cannot.
 
 ### 2d. Splitting the penalty, the physical structure, and model agreement (v6.1, revised in v6.2; written before the runs it decides)
 
-**Terms.** The **power-of-two penalty** is P(k) = BW(pad 37) / BW(pow2) on the k-stream at 1 thread and g = 16 B. Earlier versions called it "aliasing". The dev-host data show it has more than one cause, so v6.1 splits it into three effects and gives each its own verdict. The §2b and §2c verdicts already reported stand as written.
+#### Terms
 
-**What was known when this was written.** The first shuffled-touch run (pads 0, 1, 37 and 64 only; not interleaved with ordered touch) showed P ≈ 1.6 at k = 141 under shuffled touch, with $f_{1}$ ≈ 1 and $f_{64}$ ≈ 0. Rule 1 on the dev host is therefore partly a replication. Pads 8, 32 and 65 under shuffled touch, the interleaved design and pad 2048 have not been run. Every board run is a test. One exception was missed in v6.1 and is disclosed in v6.2: Rule 3 at 2 MB pages reads the pads-section data of the THP campaign from 12:18–12:29, which existed before this section was written (13:19). That verdict is therefore not a pre-registered test.
+The **power-of-two penalty** is P(k) = BW(pad 37) / BW(pow2) on the k-stream at 1 thread and g = 16 B. Earlier versions called it "aliasing". The dev-host data show it has more than one cause, so v6.1 splits it into three effects and gives each its own verdict. The §2b and §2c verdicts already reported stand as written.
 
-**Data.** The phys section now runs both touch orders in one randomized list, so their processes alternate and drift hits both equally. It uses the §2b pads at k ∈ {1, 16, 24, 32, 47, 64, 141}, with 8 processes per order. On the boards the same list also runs with the cache and TLB counter groups (3 processes each). The kernels gain a shuffled-touch pow2 rung (int16 network and fused int16, both thread counts and both RQ5 frequencies), and every kernel record carries its measured contiguity. The physical share of the kernel's pow2 step is computed only from campaigns that ran both touch orders interleaved, and it is reported with the contiguity of each layout, because ordered-touch contiguity depends on what the process allocated before. RQ5 reports how many date-major configurations its contiguity gate leaves unclassified.
+#### What was known when this was written
 
-**Rule 1: the physical factor and the random-frame factor, per cluster and k ∈ {24, 32, 47, 64, 141}** (v6.2). Write $P_o$ and $P_s$ for the penalty under ordered and shuffled touch. $P_o$ = ($P_o$ / $P_s$) × $P_s$: a physical factor $P_o$ / $P_s$ times the random-frame factor $P_s$, which is what remains when frames are random.
+The first shuffled-touch run (pads 0, 1, 37 and 64 only; not interleaved with ordered touch) showed P ≈ 1.6 at k = 141 under shuffled touch, with $f_{1}$ ≈ 1 and $f_{64}$ ≈ 0. Rule 1 on the dev host is therefore partly a replication. Pads 8, 32 and 65 under shuffled touch, the interleaved design and pad 2048 have not been run. Every board run is a test. One exception was missed in v6.1 and is disclosed in v6.2: Rule 3 at 2 MB pages reads the pads-section data of the THP campaign from 12:18–12:29, which existed before this section was written (13:19). That verdict is therefore not a pre-registered test.
+
+#### Data
+
+The phys section now runs both touch orders in one randomized list, so their processes alternate and drift hits both equally. It uses the §2b pads at k ∈ {1, 16, 24, 32, 47, 64, 141}, with 8 processes per order. On the boards the same list also runs with the cache and TLB counter groups (3 processes each). The kernels gain a shuffled-touch pow2 rung (int16 network and fused int16, both thread counts and both RQ5 frequencies), and every kernel record carries its measured contiguity. The physical share of the kernel's pow2 step is computed only from campaigns that ran both touch orders interleaved, and it is reported with the contiguity of each layout, because ordered-touch contiguity depends on what the process allocated before. RQ5 reports how many date-major configurations its contiguity gate leaves unclassified.
+
+#### Rule 1: the physical factor and the random-frame factor, per cluster and k ∈ {24, 32, 47, 64, 141} (v6.2)
+
+Write $P_o$ and $P_s$ for the penalty under ordered and shuffled touch. $P_o$ = ($P_o$ / $P_s$) × $P_s$: a physical factor $P_o$ / $P_s$ times the random-frame factor $P_s$, which is what remains when frames are random.
 - **Physical effect** (a physically indexed structure fed by contiguous frames): present if q = $P_s$ / $P_o$ has its CI below 0.8; absent if q is unchanged; partial otherwise. This is the §2c statistic.
-- **Random-frame factor.** It holds whatever does not depend on frame contiguity: TLB sets, and cache sets indexed inside the page offset. That includes a physically indexed cache whose set index lies mostly inside the page: the A76 L2 at 16 KB pages takes only bits 14–15 from the frame, so 47 planes share 4 colors × 8 ways = 32 lines even with random frames. $P_s$ is attributed as follows:
+- Random-frame factor: It holds whatever does not depend on frame contiguity: TLB sets, and cache sets indexed inside the page offset. That includes a physically indexed cache whose set index lies mostly inside the page: the A76 L2 at 16 KB pages takes only bits 14–15 from the frame, so 47 planes share 4 colors × 8 ways = 32 lines even with random frames. $P_s$ is attributed as follows:
   - all effects absent if $P_s$ has its CI below 1.1; inconclusive between 1.1 and 1.25;
   - if $P_s$ has its CI above 1.25, the shuffled-touch recovery fractions of pad 1 and of the **one-page pad** (64 lines at 4 KB pages, 256 at 16 KB pages; it moves whole pages and keeps every plane at the same page offset) split it: **TLB-set effect** if $f_{page}$ exceeds $f_{1}$; **page-offset cache-set effect** if $f_{1}$ exceeds $f_{page}$; unresolved otherwise. v6.1 used pad 64 at every page size, which at 16 KB pages is a quarter page and moves L1D and L2 index bits 12–13.
   - Counter clauses under shuffled touch, on the boards: DTLB walks per KB, pow2 / pad 37, ≥ 4× for the TLB-set effect; L1D refills per data line ≥ 1.5× for the page-offset L1D effect. Without counters a verdict reads "by bandwidth only".
   - **Page-offset L2 set conflicts** are reported beside that split: present if L2D refills per data line under shuffled touch, pow2 / pad 37, have their CI above 1.5.
-- **Larger factor at each k:** the physical factor or the random-frame factor, whichever has its CI wholly above the other's; otherwise neither is ranked first. This replaces the single "aliasing" entry in RQ1's ranking; the power-of-two penalty as a whole is still ranked against prefetch and the residual.
+- Larger factor at each k: the physical factor or the random-frame factor, whichever has its CI wholly above the other's; otherwise neither is ranked first. This replaces the single "aliasing" entry in RQ1's ranking; the power-of-two penalty as a whole is still ranked against prefetch and the residual.
 
-**Rule 2: which physical structure.**
+#### Rule 2: which physical structure
+
 - **Dev host** (no counters; THP always, so the low 21 address bits are physical): pads of 0, 37 and 2048 lines, with the Rule 1 stream counts plus 16, 8 processes, 1 thread. A pad of 2048 lines (128 KiB) moves plane i by i × 2¹⁷ bytes. It keeps every set index below bit 17 aliased, which covers the L1D and the 2048-set L2, and it moves the bits above 17 that the LLC slice hash and the DRAM mapping use. §2b's $f_{64}$ ≥ 0.5 at 2 MB pages already excludes the L1D. Where the 2 MB-page penalty has its CI above 1.25: **L2 sets** if $f_{2048}$ has its CI below 0.25 and §2b's $f_{64}$ at 2 MB pages has its CI above 0.5 at the same k (v6.2: checked per k, not assumed); **LLC or DRAM side** if $f_{2048}$ is above 0.75; mixed otherwise. "L2 sets" means a structure indexed only by bits 6–16 other than the L1D; that it is the L2 rests on the penalty's rise past the L2's 16 ways and on the model's L2 prediction, not on this test alone. On a VM this holds only if the host keeps guest-physical address bits 12–20 when it maps guest memory.
 - **Boards** (counters; 4 KB or 16 KB pages): at k ∈ {47, 141}, pow2, wherever Rule 1 finds a physical effect (present or partial). On the A57, whose L2 is the last level, the L3 step is skipped and the DRAM step uses L2 refills:
   - **L2 sets** if L2D refills per data line, ordered / shuffled, have their CI above 1.5;
@@ -192,18 +232,24 @@ v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does n
   - else **DRAM side** if L3D refills per data line are within 1.15× the STREAM calibration at both touch orders; on the RK3588S, `rockchip_ddr` bytes per data line are reported at both orders;
   - unresolved otherwise.
 
-**Rule 3: model agreement.** The model (`tools/cachesim.c`, predictions committed in `docs/predictions/predictions.csv` before any board run) assumes random frames. That is the shuffled-touch condition at 4 KB and 16 KB pages. At 2 MB pages the frame order cannot change bits below 21, so the ordered (pads-section) data are used. For each cluster, page size and model variant, every comparison below that the data decide counts as agree or disagree:
+#### Rule 3: model agreement
+
+The model (`tools/cachesim.c`, predictions committed in `docs/predictions/predictions.csv` before any board run) assumes random frames. That is the shuffled-touch condition at 4 KB and 16 KB pages. At 2 MB pages the frame order cannot change bits below 21, so the ordered (pads-section) data are used. For each cluster, page size and model variant, every comparison below that the data decide counts as agree or disagree:
 - (a) **Refill ratios.** For L1D and L2D at each k with counters: the measured pow2 / pad 37 ratio of refills per data line agrees if it is within a factor of 1.5 of the predicted ratio of misses per line.
 - (b) **Walk class.** At each k with TLB counters: walks per KB, pow2 / pad 37, are high if ≥ 4× and low if < 2×; it agrees if the class matches the predicted class. A measurement between 2× and 4× is not counted.
 - (c) **Knee.** The model's knee is the smallest k from which its pow2 / pad 37 ratio at some level (L1, L2 or L3 misses per line, or walks per KB) stays ≥ 1.5. Where counters exist at three or more k, the measured knee uses the same definition on the measured refill and walk ratios (v6.2), so like is compared with like; without counters it is the smallest k from which P stays ≥ 1.25. Point estimates; it agrees if the two are within one step of the measured k grid.
 - (d) **Sign of each pad.** For n ∈ {1, 8, 32, 64, 65}, at each k where P has its CI above 1.25: the model predicts recovery if pad n removes at least half the pow2 excess, ($m_{0}$ − $m_{n}$) / ($m_{0}$ − $m_{37}$) ≥ 0.5, at every level where $m_{0}$ / $m_{37}$ ≥ 1.5, and no recovery otherwise. The measurement shows recovery if $f_{n}$ has its CI above 0.5 and none if below; a CI straddling 0.5 is not counted.
-- **Verdict per variant:** agrees if ≥ 80% of counted comparisons agree; disagrees if < 50%; partial otherwise; not tested with fewer than 5 counted comparisons. Where two variants are simulated (the x86 DTLB ways, the A76 and A55 L1D index bits), one is preferred only if its share is ≥ 20 points higher.
+- Verdict per variant: agrees if ≥ 80% of counted comparisons agree; disagrees if < 50%; partial otherwise; not tested with fewer than 5 counted comparisons. Where two variants are simulated (the x86 DTLB ways, the A76 and A55 L1D index bits), one is preferred only if its share is ≥ 20 points higher.
 
 ### 2e. Which structure at 4 KB pages: constructed physical layouts (v6.3; dev host; written before the runs it decides)
 
-**Why.** At 4 KB pages, ordered touch gives P ≈ 3 at k = 47, yet the planes' guest-visible L2 page colors are as spread as with random frames: the busiest color holds 11% of the planes ordered and 9% shuffled. Two explanations remain. (a) The planes crowd some structure through address bits the color measure does not capture, for instance because the host maps guest pages differently than the guest sees. (b) Persistence: with contiguous runs, planes that collide keep colliding for the length of a run, while random frames re-draw collisions at every page.
+#### Why
 
-**Method.** `tools/framebench.c` keeps the k-stream's virtual layout and chooses the frame behind every 4 KB page: it faults a pool of 2 MB transparent huge pages (physically contiguous and 2 MB-aligned) and moves pages or runs out of it with `mremap`, which keeps the frame and changes only the virtual address. pagemap confirms each layout. Modes:
+At 4 KB pages, ordered touch gives P ≈ 3 at k = 47, yet the planes' guest-visible L2 page colors are as spread as with random frames: the busiest color holds 11% of the planes ordered and 9% shuffled. Two explanations remain. (a) The planes crowd some structure through address bits the color measure does not capture, for instance because the host maps guest pages differently than the guest sees. (b) Persistence: with contiguous runs, planes that collide keep colliding for the length of a run, while random frames re-draw collisions at every page.
+
+#### Method
+
+`tools/framebench.c` keeps the k-stream's virtual layout and chooses the frame behind every 4 KB page: it faults a pool of 2 MB transparent huge pages (physically contiguous and 2 MB-aligned) and moves pages or runs out of it with `mremap`, which keeps the frame and changes only the virtual address. pagemap confirms each layout. Modes:
 - `ordered`, `shuffled`: plain allocation with ordered or random first touch, the anchors from §2c;
 - `rand`: random pool frames;
 - `run4`, `run16`, `run64`: runs of 4, 16 or 64 contiguous frames with random start colors;
@@ -213,24 +259,30 @@ v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does n
 
 Each layout runs at 47 and 141 streams, with pads of 0 and 37 lines, 1 thread and a footprint of at least 1040 MiB, in 6 processes per layout drawn in one randomized list.
 
-**Statistic.** P(mode) = BW(pad 37) / BW(pow2); k = 47 decides, 141 is reported.
+#### Statistic
 
-**Rules.**
-- **Validity:** P(ordered) has its CI above 2 and P(shuffled) below 1.25, or the test is void.
+P(mode) = BW(pad 37) / BW(pow2); k = 47 decides, 141 is reported.
+
+#### Rules
+
+- Validity: P(ordered) has its CI above 2 and P(shuffled) below 1.25, or the test is void.
 - **Color crowding suffices** if P(crowd) has its CI above 1.5. **Persistence suffices** if P(run64) has its CI above 1.5 (its colors are random by construction).
 - **Bits 17–20 add** if P(align) exceeds P(crowd); they do not if P(align) / P(crowd) is unchanged; unresolved otherwise. **Contiguity adds to alignment** by the same test on P(block) and P(align).
-- **The ordered-touch structure:**
+- The ordered-touch structure:
   - "run persistence" if persistence suffices and P(run64) and P(ordered) have overlapping CIs;
   - "color crowding" if crowding suffices and P(run64) has its CI below 1.25. Then ordered touch needs crowding that the guest-visible colors do not show, which points at the host's mapping;
   - "neither" if P(crowd) and P(run64) both have CIs below 1.25;
   - "mixed" otherwise.
 - P against run length (1, 4, 16, 64, then ordered) is reported as a dose-response.
 
-**Caveat.** As in §2c, the frames are guest-physical. The boards repeat this section on 4 KB-page kernels (RK3588S, Nano), where the counters can also name the structure.
+#### Caveat
+
+As in §2c, the frames are guest-physical. The boards repeat this section on 4 KB-page kernels (RK3588S, Nano), where the counters can also name the structure.
 
 ## 3. Data and kernels
 
-**Data semantics.**
+#### Data semantics
+
 - The Earth Search `sentinel-2-l2a` DNs already have the −1000 baseline offset removed. The item flag `earthsearch:boa_offset_applied` cannot be trusted:
   - it is false on 9 of the 47 scenes;
   - the pixels show the offset removed on all 9;
@@ -247,7 +299,8 @@ Each layout runs at 47 and 141 streams, with pads of 0 and 37 lines, 1 thread an
 - A pixel is valid if SCL ∈ {4, 5, 6, 7} and B04 > 0 and B08 > 0.
 - This matches `COPERNICUS/S2_SR_HARMONIZED` plus `normalizedDifference`.
 
-**Study block.**
+#### Study block
+
 - One COG-aligned 1024² tile (rows 8192–9215, cols 5120–6143 of tile 40SGF). It is the quadrant of the selected 2048 window with the largest composite-NDVI variance.
 - It is one 1024² tile of each 10 m band COG and one 512² tile of the 20 m SCL COG. The end to end therefore decodes exactly what it uses.
 - Statistics:
@@ -257,7 +310,8 @@ Each layout runs at 47 and 141 streams, with pads of 0 and 37 lines, 1 thread an
   - adjacent-pixel mask disagreement 0.32%.
 - The same block is used on every board. The 2048 window is a size check only.
 
-**K1: per-scene mask + NDVI.**
+#### K1: per-scene mask + NDVI
+
 - Input: the full tile (10980²), the clearest April 2025 scene.
 - Variants:
   - plain C, auto-vectorized, with the vectorization report kept;
@@ -265,22 +319,24 @@ Each layout runs at 47 and 141 streams, with pads of 0 and 37 lines, 1 thread an
   - SIMD with reciprocal + Newton steps (two on NEON, one on AVX-512; tolerance 2×10⁻⁶);
   - int16 output, which can write straight into the blocked layout.
 
-**K2: temporal median.** Output = `numpy.nanmedian` over valid scenes.
+#### K2: temporal median
+
+Output = `numpy.nanmedian` over valid scenes.
 
 *Layouts* (median kernel on an NDVI stack):
-- **pow2:** date-major, plane pitch = P elements (a power of two).
-- **pad:** date-major, pitch P + 37 lines.
-- **pad+pf:** pad with software prefetch (PRFM). The distance is tuned once per platform-cluster, and the k-stream benchmark uses the same distance for its matching ceiling.
-- **pow2+pf:** an order check on the ladder.
-- **blk+pf:** blocked with the same software prefetch. Added after the dev-host dry run, where blocked was slower than pad+pf; reported, not a verdict.
-- **blk:** date-blocked, [P/64][T][64], one contiguous stream.
+- pow2: date-major, plane pitch = P elements (a power of two).
+- pad: date-major, pitch P + 37 lines.
+- pad+pf: pad with software prefetch (PRFM). The distance is tuned once per platform-cluster, and the k-stream benchmark uses the same distance for its matching ceiling.
+- pow2+pf: an order check on the ladder.
+- blk+pf: blocked with the same software prefetch. Added after the dev-host dry run, where blocked was slower than pad+pf; reported, not a verdict.
+- blk: date-blocked, [P/64][T][64], one contiguous stream.
 - Optional, tier 2: **copyin**, which strip-mines each 256-pixel strip of all dates into an L1 buffer, the g = 1 KB case.
 
 *Fused raw layouts:*
-- **pow2 and pad:** 64-pixel groups along a row. For each scene, a group reads 128 B of B04, 128 B of B08 and 32 B of SCL. Each SCL row is read for both 10 m rows it serves: +0.25 B/px if the second read misses.
+- pow2 and pad: 64-pixel groups along a row. For each scene, a group reads 128 B of B04, 128 B of B08 and 32 B of SCL. Each SCL row is read for both 10 m rows it serves: +0.25 B/px if the second read misses.
   - That is 94 streams at 128-byte visits plus 47 at 32-byte visits.
   - Its memory ceiling is bracketed by the k = 141 points at g = 64 and 128 B, an approximation stated with the result.
-- **blk:** 2 × 32-pixel blocks, each date's B04 (64 × u16), B08 (64 × u16) and SCL (16 × u8) interleaved in one array. That is one stream at exactly the compulsory 4.25 B per pixel-date.
+- blk: 2 × 32-pixel blocks, each date's B04 (64 × u16), B08 (64 × u16) and SCL (16 × u8) interleaved in one array. That is one stream at exactly the compulsory 4.25 B per pixel-date.
 
 *Variants:*
 - Wirth's quickselect (pivot a[k]), the reported baseline;
@@ -317,14 +373,18 @@ Scalar variants are built with `-fno-tree-vectorize -fno-tree-slp-vectorize`. Th
 - variants: both quickselects, float32 and int16 SIMD networks;
 - 1 thread, on the A76 clusters.
 
-**K3: Gi\*.** Variants: naive O(r²), separable running sums, separable fused (ring buffer).
+#### K3: Gi\*
+
+Variants: naive O(r²), separable running sums, separable fused (ring buffer).
 - Input: the April single-scene K1 NDVI, not a season composite. Cost depends on size and NaN share, not on which layer it is.
 - Pipeline setting: 3 × 3 mean of valid pixels to 30 m (3660², 53.6 MB), r = 3.
 - 10 m setting: r = 9 on a 3660² crop.
 - Tolerance: |Δz| ≤ 10⁻³ and ≥ 99.99% agreement on |z| > 1.96, with float64 statistics.
 - K3 is tier 2. Its in-core ceiling is measured on a 256-wide strip, because the ring buffer at width 3660 (102 KB at r = 3) is not L1-resident.
 
-**E2E.** The study block's compressed tiles (47 dates × B04, B08, SCL; deflate, TIFF Predictor = 2, read from the COG tags), stored locally. Stages:
+#### E2E
+
+The study block's compressed tiles (47 dates × B04, B08, SCL; deflate, TIFF Predictor = 2, read from the COG tags), stored locally. Stages:
 1. read;
 2. inflate (libdeflate, statically linked; zlib alongside);
 3. predictor undo;
@@ -336,62 +396,68 @@ Time per stage, threads across dates. Warm runs decide RQ6; cold runs (`drop_cac
 
 ## 4. Platforms and toolchain
 
-- **Boards:** the four platform-clusters in §1.
-- **Dev host:** an x86-64 VM (Emerald Rapids, 2 vCPU, AVX-512) for development, correctness and dry runs. Its 260 MB L3 holds the 1024 block, so its numbers are labelled development-only.
-- **Mac:** a MacBook Pro (Apple M-series, chip recorded), ceilings only, kept out of cross-platform plots.
-- **Toolchain:** static aarch64 binaries cross-compiled with one compiler (GCC 13), `-mcpu=cortex-a76 / cortex-a55 / cortex-a57`, `-ffp-contract=off`.
+- Boards: the four platform-clusters in §1.
+- Dev host: an x86-64 VM (Emerald Rapids, 2 vCPU, AVX-512) for development, correctness and dry runs. Its 260 MB L3 holds the 1024 block, so its numbers are labelled development-only.
+- Mac: a MacBook Pro (Apple M-series, chip recorded), ceilings only, kept out of cross-platform plots.
+- Toolchain: static aarch64 binaries cross-compiled with one compiler (GCC 13), `-mcpu=cortex-a76 / cortex-a55 / cortex-a57`, `-ffp-contract=off`.
   - NEON paths are verified under qemu-aarch64 before any board run.
   - Boards need only the binary, the data directory and a POSIX shell. Data is prepared once and copied with rsync.
-- **Pi 5 page size:** the default `kernel_2712.img` uses 16 KB pages; `kernel=kernel8.img` in config.txt boots 4 KB pages.
-- **THP:** set to `never` for all runs (recorded); tier 2 repeats the layouts with `always`.
-- **GPU:** out of scope. The Nano's GPU shares its LPDDR4 with the CPU.
+- Pi 5 page size: the default `kernel_2712.img` uses 16 KB pages; `kernel=kernel8.img` in config.txt boots 4 KB pages.
+- THP: set to `never` for all runs (recorded); tier 2 repeats the layouts with `always`.
+- GPU: out of scope. The Nano's GPU shares its LPDDR4 with the CPU.
 
 ## 5. Method
 
-**Pixel roofline.** For each variant and configuration:
-- **In-core ceiling C:** pixels/s on a pool of distinct blocks sized to half of L2. Spills and selection overhead are included.
+#### Pixel roofline
+
+For each variant and configuration:
+- In-core ceiling C: pixels/s on a pool of distinct blocks sized to half of L2. Spills and selection overhead are included.
   - A pool, not one replayed block, so the branch predictor cannot memorize inputs.
   - A quickselect ceiling is accepted only if its mispredicts per pixel are within 10% of the DRAM-resident run.
-- **Memory ceiling M:** bandwidth / compulsory bytes per pixel. The bandwidth is the k-stream point matching the variant's (k, g, pitch, prefetch, threads); the STREAM-read line is drawn too.
-- **Both bounds reported:** full overlap min(C, M) and no overlap 1/(1/C + 1/M). The in-order A55 overlaps poorly.
-- **Classification:** by RQ5, never by the plot.
-- **Byte convention:** no write-allocate, for roofs and kernels alike.
+- Memory ceiling M: bandwidth / compulsory bytes per pixel. The bandwidth is the k-stream point matching the variant's (k, g, pitch, prefetch, threads); the STREAM-read line is drawn too.
+- Both bounds reported: full overlap min(C, M) and no overlap 1/(1/C + 1/M). The in-order A55 overlaps poorly.
+- Classification: by RQ5, never by the plot.
+- Byte convention: no write-allocate, for roofs and kernels alike.
 
-**Ceilings, per platform-cluster, 1 thread and all:**
+#### Ceilings, per platform-cluster, 1 thread and all
+
 - STREAM read/copy/triad;
 - k-stream read;
 - fp32 and int16 min/max throughput, scalar compare/select, fp32 divide and add.
 
 The k-stream loop keeps instructions per byte nearly constant across k: one generated straight-line loop per (k, g, prefetch), with the compiler held to the round order and to one running pointer (`tools/gen_kstream.py`). `tools/kstream_ipb.py` measures instructions per byte from each build's disassembly (v6 dev-host build: 0.126–0.139 at g = 16 B for every k on x86, 0.189–0.213 on the ARM builds). Buffers are 2 MiB-aligned, so a 64-byte visit is one line. The footprint at every k is at least max(512 MiB, 4 × LLC). The loop is valid only if BW(k = 1, g = 16 B) is within 10% of the 16-byte STREAM read, both ways; every RQ1 verdict at a thread count where this fails is "invalid".
 
-**Byte and refill evidence.**
-- **Required on every board, from the core PMU:**
+#### Byte and refill evidence
+
+- Required on every board, from the core PMU:
   - L1D refills, which carry the aliasing signature;
   - L2D refills and write-backs;
   - LLC traffic = (refills + write-backs) × 64 B, using `L3D_CACHE_REFILL` and `L3D_CACHE_WB` on the A76 and A55 where implemented, and L2D on the A57;
   - DTLB refills and walks.
-- **RK3588S:** the `rockchip_ddr` DRAM PMU (mainline driver, 2023) validates the LLC proxy on STREAM and on one kernel.
+- RK3588S: the `rockchip_ddr` DRAM PMU (mainline driver, 2023) validates the LLC proxy on STREAM and on one kernel.
   - Day 1 checks whether the board's kernel has it. If not, the RK3588S counter runs use a mainline image.
   - It counts every bus master, so runs are headless and idle bytes/s are subtracted.
   - On mainline, the DDR clock is checked with `rockchip_ddr/cycles`. On the vendor kernel, the `dmc` devfreq is pinned.
-- **Elsewhere:** DRAM-side bytes clauses are "not tested", and no DRAM-side mechanism is claimed there.
-- **Optional:** tegrastats EMC% on the Nano.
+- Elsewhere: DRAM-side bytes clauses are "not tested", and no DRAM-side mechanism is claimed there.
+- Optional: tegrastats EMC% on the Nano.
 
-**Control.**
-- **Pinning and clocks:**
+#### Control
+
+- Pinning and clocks:
   - threads pinned with `pthread_setaffinity_np`;
   - cpufreq fixed: performance governor, or a fixed pair for RQ5;
   - on the RK3588S, all three cpufreq policies set;
   - Jetson `nvpmodel -m 0` + `jetson_clocks`.
-- **Throttling:** checked from cpufreq `time_in_state` deltas per run. A run with < 99% of its time at the target frequency is discarded and counted.
-- **Recorded per run:** page size, THP, kernel version.
+- Throttling: checked from cpufreq `time_in_state` deltas per run. A run with < 99% of its time at the target frequency is discarded and counted.
+- Recorded per run: page size, THP, kernel version.
 - **Runs per configuration** (v6: replicated across processes, in a new random order for every process):
   - timing: 5 processes × (2 warm-ups, then 2 runs of ≥ 1 s);
   - k-stream: 8 processes × 2 repetitions of ≥ 0.5 s per point; counter passes 3 processes;
   - energy: 5 runs of ≥ 20 s.
   - Tier-1 configurations repeat over 3 boots. Bootstrap 95% CIs on every ratio.
 
-**Counters (arm64).**
+#### Counters (arm64)
+
 - Raw retired branch events (`BR_RETIRED`, `BR_MIS_PRED_RETIRED`) where the core implements them; otherwise the speculative events, named as such.
 - Events are resolved by name against the PMU that owns the pinned CPU.
 - They run in fixed groups that fit the six programmable counters, so nothing is multiplexed. Each group is a separate 3-run pass, budgeted in tier 1:
@@ -400,11 +466,14 @@ The k-stream loop keeps instructions per byte nearly constant across k: one gene
   - TLB: cycles, L1D TLB refills, DTLB walks.
 - A branch-penalty microbenchmark (a branch on a loaded random bit vs a loaded constant) gives p per core for RQ3's cross-check.
 
-**Energy.**
+#### Energy
+
 - One logging USB-C meter on all boards. Pi 5 PMIC and Nano INA3221 readings are calibrated against it.
 - Idle power is measured under the same governor; energy per scene = ($P_\mathrm{run}$ − $P_\mathrm{idle}$) × t.
 
-**Correctness.** Every variant is checked against the NumPy reference:
+#### Correctness
+
+Every variant is checked against the NumPy reference:
 - integer paths: exact;
 - float paths: ≤ 2 ulp;
 - reciprocal paths: ≤ 2×10⁻⁶;
@@ -422,15 +491,16 @@ The dev host has no Earth Engine credentials.
 
 ## 7. Threats to validity
 
-- **One tile, one season.** The coherent-mask sweep tests sensitivity to cloud fraction at realistic mask correlation.
-- **Mask choice.** SCL vs Cloud Score+ changes which pixels are valid. It does not change kernel cost at a given valid count and mask correlation.
-- **Compiler.** Cross-compiled binaries isolate hardware from compiler. A native build is reported separately, tier 2.
-- **DRAM evidence.** The DRAM-side mechanism is only claimed where a DRAM counter exists.
-- **Energy.** Instruments disagree. The single meter is the reference, and calibration offsets are reported.
+- One tile, one season: The coherent-mask sweep tests sensitivity to cloud fraction at realistic mask correlation.
+- Mask choice: SCL vs Cloud Score+ changes which pixels are valid. It does not change kernel cost at a given valid count and mask correlation.
+- Compiler: Cross-compiled binaries isolate hardware from compiler. A native build is reported separately, tier 2.
+- DRAM evidence: The DRAM-side mechanism is only claimed where a DRAM counter exists.
+- Energy: Instruments disagree. The single meter is the reference, and calibration offsets are reported.
 
 ## 8. Scope, tiers and schedule (two weeks)
 
-**Tier 1 (decides verdicts), per platform-cluster:**
+#### Tier 1 (decides verdicts), per platform-cluster
+
 - k-stream, about 70 points:
   - padded sweep over the 11 k values at g = 16 B;
   - the full factorial {pow2, pad} × {prefetch off, on} at (k, g) ∈ {(47, 16), (47, 64), (141, 16), (141, 64), (141, 128)}. This gives every tier-1 kernel configuration, including the fused pad bracket and pow2+pf, a matching ceiling;
@@ -449,40 +519,44 @@ The dev host has no Earth Engine credentials.
 
 Budget (v6, with process replication and the pad factorial): about 2 h per boot per cluster including the counter and DVFS passes, so about 6 h per cluster with 3 boots; boots run unattended.
 
-**Day plan.**
-- **Day 1:** board checks:
+#### Day plan
+
+- Day 1: board checks:
   - PMU events by name;
   - `rockchip_ddr`, or a mainline boot on the Orange Pi;
   - available frequencies;
   - `kernel8.img` on the Pi 5;
   - meter logging;
   - data copied, and `--check` passing on every board.
-- **Days 2–3:** tier-1 k-stream and ceilings on all clusters (first boot).
-- **Days 4–5:** tier-1 kernel runs and prefetch-distance tuning. Tier-1 code frozen by day 5.
-- **Days 6–9:** the second and third boots, the Pi 5 4 KB-page boot, the Orange Pi counter runs, and E2E.
-- **Days 10–14:** analysis and report.
+- Days 2–3: tier-1 k-stream and ceilings on all clusters (first boot).
+- Days 4–5: tier-1 kernel runs and prefetch-distance tuning. Tier-1 code frozen by day 5.
+- Days 6–9: the second and third boots, the Pi 5 4 KB-page boot, the Orange Pi counter runs, and E2E.
+- Days 10–14: analysis and report.
 
 Tier 2 starts only after tier 1 is complete.
-- **Cut order:** tier 2 → the A57 ladder → the third boot. The tier-1 k-stream and RQ5 runs are never cut.
-- **Main schedule risk:** a mainline boot on the Orange Pi 5 Pro.
+- Cut order: tier 2 → the A57 ladder → the third boot. The tier-1 k-stream and RQ5 runs are never cut.
+- Main schedule risk: a mainline boot on the Orange Pi 5 Pro.
 
-**Tier 2:** pow2 k sweep and g = 1 KB; float32 layouts; copyin; THP always; K1 and K3 studies; mask sweep; A55/A57 ladder; energy per scene vs frequency; native-compiler build.
+#### Tier 2
 
-**Deliverables:**
+pow2 k sweep and g = 1 KB; float32 layouts; copyin; THP always; K1 and K3 studies; mask sweep; A55/A57 ladder; energy per scene vs frequency; native-compiler build.
+
+#### Deliverables
+
 - a repository: C kernels with NEON and AVX paths, generators, a POSIX-sh run script, NumPy references, tests, analysis;
 - results per board;
 - a short report that marks each prediction supported, inconclusive or refuted, with CIs and the mechanism table filled in per cluster.
 
 ## 9. Related work
 
-- **Cache conflicts from page placement and data layout:** page coloring (Kessler & Hill, ACM TOCS 1992); padding to remove conflict misses (Rivera & Tseng, PLDI 1998).
-- **Orbital edge computing:** Denby & Lucia (IEEE CAL 2019; ASPLOS 2020); Kodan (ASPLOS 2023).
-- **On-board benchmarks:** ESA OBPMark (Steenari et al., OBDP 2021), GPU4S Bench, Φ-sat-1 (Giuffrida et al., IEEE TGRS 2022).
-- **Sorting networks:** Batcher (AFIPS 1968); SIMD sorting (Chhugani et al., VLDB 2008); separable sorting-network median filters (Adams, TOG 2021).
-- **Branch-free partitioning:** BlockQuicksort (Edelkamp & Weiß, ESA 2016); vqsort (Blacher et al., 2022).
-- **Roofline:** Williams et al. (CACM 2009); cache-aware roofline (Ilic et al., IEEE CAL 2014).
-- **Fusion and scheduling:** Halide (Ragan-Kelley et al., PLDI 2013).
-- **Domain:** Gi\* (Getis & Ord 1992; Ord & Getis 1995); Earth Engine (Gorelick et al. 2017); Sen2Cor (Main-Knorn et al. 2017); Cloud Score+ (Pasquarella et al. 2023).
+- Cache conflicts from page placement and data layout: page coloring (Kessler & Hill, ACM TOCS 1992); padding to remove conflict misses (Rivera & Tseng, PLDI 1998).
+- Orbital edge computing: Denby & Lucia (IEEE CAL 2019; ASPLOS 2020); Kodan (ASPLOS 2023).
+- On-board benchmarks: ESA OBPMark (Steenari et al., OBDP 2021), GPU4S Bench, Φ-sat-1 (Giuffrida et al., IEEE TGRS 2022).
+- Sorting networks: Batcher (AFIPS 1968); SIMD sorting (Chhugani et al., VLDB 2008); separable sorting-network median filters (Adams, TOG 2021).
+- Branch-free partitioning: BlockQuicksort (Edelkamp & Weiß, ESA 2016); vqsort (Blacher et al., 2022).
+- Roofline: Williams et al. (CACM 2009); cache-aware roofline (Ilic et al., IEEE CAL 2014).
+- Fusion and scheduling: Halide (Ragan-Kelley et al., PLDI 2013).
+- Domain: Gi\* (Getis & Ord 1992; Ord & Getis 1995); Earth Engine (Gorelick et al. 2017); Sen2Cor (Main-Knorn et al. 2017); Cloud Score+ (Pasquarella et al. 2023).
 
 ## Design history
 
