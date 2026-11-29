@@ -1,0 +1,10 @@
+# raw imagery and derived arrays (fetched or regenerated; manifests are kept)
+data/w*/stack/
+data/w*/tile/
+data/w*/refs/
+data/w*/cog/
+data/w*/k3/
+build/
+results/
+__pycache__/
+*.pyc
