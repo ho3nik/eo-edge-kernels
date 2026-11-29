@@ -104,10 +104,32 @@ The kernels follow its definitions. Known differences:
 
 | Mechanism | Padding helps | Prefetch helps | Refills vs padded | DTLB refills | Page size (Pi 5) | Scaling |
 |---|---|---|---|---|---|---|
-| Aliasing | yes | | L1D/L2D ≥ 1.5× | | L2D effect larger at 16 KB | |
+| Cache-set aliasing | yes, pads 1 and 65; not pad 64 (L1D) | | L1D/L2D ≥ 1.5× | | L2D effect larger at 16 KB | |
+| TLB-set aliasing | yes, pads 64 and 65; not pad 1 (k ≤ 64) | | | high for pow2, low padded | changes the set stride | |
 | Prefetch coverage/MLP | no | yes | | | | knee at a fixed k |
-| TLB pressure | no | no | | high, grows with k | falls with 16 KB pages | |
+| TLB capacity pressure | no | no | | high, grows with k | falls with 16 KB pages | |
 | Residual (DRAM-side) | no | no | LLC at compulsory | | | grows with total streams across threads |
+
+v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does not: planes 2 MiB apart share their low virtual page-number bits, so a set-associative TLB indexed by those bits puts all k pages in one set, and a 37-line pad (0.58 pages per plane) spreads them. The pad factorial below separates the two set effects.
+
+### 2b. Pad factorial (v6; written before the pad runs)
+
+**Design.** k-stream at g = 16 B, 1 thread, k ∈ {1, 8, 16, 24, 32, 47, 64, 96, 141}, pitch = 2 MiB + n lines for n ∈ {0, 1, 8, 32, 37, 64, 65}, 8 processes per point, every cluster and both Pi 5 page sizes.
+- n = 1 and 65 move plane i by i lines: every L1D set index differs, so cache-set aliasing goes away. The virtual page number moves by ⌊i/64⌋ pages for n = 1, so for k ≤ 64 the low page-number bits stay equal and TLB sets keep aliasing; for n = 65 they also move.
+- n = 64 moves plane i by exactly i pages: the page offset is unchanged, so a cache indexed within the 4 KB page offset (the x86 L1D, the A55/A57 L1D for bits below 12) still aliases, while TLB sets spread.
+- n = 8 and 32 leave 8 and 2 distinct L1D set groups: aliasing returns once k/8 or k/2 exceeds the associativity.
+- n = 37 spreads both (the v5 pad).
+- Every cluster's expected per-level misses for each n will come from a trace-driven simulation (`tools/cachesim.c`), committed before any board run.
+
+**Statistic.** The recovery fraction f_n = (BW(n) − BW(0)) / (BW(37) − BW(0)) per (cluster, k), with a bootstrap CI. It is evaluated only where the pow2 aliasing ratio BW(37)/BW(0) has its CI above 1.25.
+- **TLB-set dominant:** f_64 exceeds f_1 (CIs disjoint) at k ∈ {24, 32, 47, 64}.
+- **Cache-set dominant:** f_1 exceeds f_64 at those k.
+- Otherwise unresolved. f_65 should be unchanged from 1 (CI inside [0.8, 1.25]) in every case; if it is not, the pad changes something this model does not include.
+
+**Dev-host prediction (x86 Emerald Rapids, 4 KB pages, THP never).** The pow2 penalty comes from the set-associative structures behind the L1D, not from L1D aliasing itself:
+- 4 KB pages: the second-level TLB (2048 entries, reported 16-way) holds at most 16 of the k same-set pages, matching the measured gap opening between k = 16 and 24. So **f_64 exceeds f_1 at k ∈ {24, 32, 47, 64} (TLB-set dominant).**
+- 2 MB pages (THP always): the 2 MB page numbers of the planes are consecutive, so TLB sets do not collide, while physically aligned planes collide in L2 sets. A 64-line pad moves bits 12–16 and spreads L2 sets but not L1D sets. So **f_64 ≥ 0.5 (CI) at k ≥ 24** if L1D aliasing alone costs little.
+- The x86 L1D has 12 ways, so if L1D refetches from L2 were costly the gap would open above k = 12; v5's knee test found it within 1.1 up to k = 16.
 
 ## 3. Data and kernels
 
