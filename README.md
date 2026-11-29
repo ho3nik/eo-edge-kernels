@@ -8,7 +8,7 @@ The Sentinel-2 satellites photograph the same ground every few days. To get one 
 
 ## Results
 
-So far everything was measured on an x86 cloud machine. [REPORT.md](REPORT.md) has every number with its confidence interval.
+So far everything was measured on an x86 cloud machine. [REPORT.md](REPORT.md) explains each result, and [docs/full-results.md](docs/full-results.md) has every number with its confidence interval.
 
 1. A hidden 3× slowdown. The 47 photos sat exactly 2 MiB apart in memory. In a benchmark that reads memory the way the median does, that spacing cut read speed from 13.0 to 4.2 GB/s. With 141 images (three color bands per photo) it was 5.3× slower.
 2. A tiny fix. Leaving a 2.3 KB gap (37 cache lines) after each photo brings back full speed. It costs 0.1% more memory.

@@ -2,6 +2,17 @@
 
 *Why a satellite season-median kernel misses the memory roofline on edge ARM SoCs, and which fix recovers it.*
 
+## In short
+
+This document fixed the study's questions, methods and pass/fail rules before the experiments ran. Most rules were committed and git-tagged before the runs they decide, and each section says when it was written. The tags are listed in [REPORT.md](REPORT.md).
+
+- The question: why the season median, which reads 47 photos for every pixel, reads memory more slowly than small ARM boards allow, and which data layout fixes it.
+- The method: a benchmark that reads many photos the way the median does and changes one thing at a time. The things changed are the gap after each photo, the page size, the order in which pages are first written, and the physical page behind each page of the program. The real kernels then run with each layout.
+- The rules: every hypothesis has a numeric pass mark written down in advance. For example, the power-of-two slowdown counts as present only if the gap makes reading at least 1.25× faster.
+- The results: [REPORT.md](REPORT.md) explains them in plain words, and [docs/full-results.md](docs/full-results.md) has every number.
+
+The rest of this document is written for specialists.
+
 ## 1. Thesis
 
 **The workload.** One growing season of Sentinel-2 imagery is a deep temporal stack: 47 scenes here. The per-pixel temporal median at the heart of a watershed-monitoring pipeline reads every scene for every output pixel.
@@ -464,6 +475,7 @@ Tier 2 starts only after tier 1 is complete.
 
 ## 9. Related work
 
+- **Cache conflicts from page placement and data layout:** page coloring (Kessler & Hill, ACM TOCS 1992); padding to remove conflict misses (Rivera & Tseng, PLDI 1998).
 - **Orbital edge computing:** Denby & Lucia (IEEE CAL 2019; ASPLOS 2020); Kodan (ASPLOS 2023).
 - **On-board benchmarks:** ESA OBPMark (Steenari et al., OBDP 2021), GPU4S Bench, Φ-sat-1 (Giuffrida et al., IEEE TGRS 2022).
 - **Sorting networks:** Batcher (AFIPS 1968); SIMD sorting (Chhugani et al., VLDB 2008); separable sorting-network median filters (Adams, TOG 2021).
