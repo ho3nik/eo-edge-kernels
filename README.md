@@ -13,7 +13,9 @@ The study separates the possible causes on a microbenchmark, then measures what 
 - **TLB capacity pressure**;
 - **a residual** at compulsory traffic.
 
-Padding each plane fixes both set effects at once, so a pad factorial separates them: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
+Padding each plane fixes both set effects at once, so a pad factorial separates them: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A second factor changes only the physical layout: the same pages first-touched in random order, which scatters the physical frames behind unchanged virtual addresses. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
+
+On the x86 development host the result was unexpected: the power-of-two penalty (3× at 47 streams) is physical. Linux hands out physically contiguous memory, so the virtual power-of-two spacing survives into physical addresses; scattering the frames removes most of the penalty. See `REPORT.md`.
 
 `DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far. `docs/predictions/` has the model's predictions.
 
