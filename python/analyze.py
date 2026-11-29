@@ -1463,6 +1463,15 @@ def thp_test(cl, V, T, figs):
 
 
 # ---------------------------------------------------------------- figures
+PRETTY = {"vm-x86": "x86 VM", "vm-x86-thpalways": "x86 VM, 2 MB pages", "pi5-a76": "Pi 5 (A76, 16 KB pages)",
+          "pi5-a76-p4k": "Pi 5 (A76, 4 KB pages)", "rk-a76": "RK3588S A76", "rk-a55": "RK3588S A55",
+          "nano-a57": "Jetson Nano A57"}
+
+
+def pretty(name):
+    return PRETTY.get(name, name)
+
+
 def _style(ax, title, xlabel, ylabel):
     ax.set_title(title, color=INK, fontsize=11, loc="left")
     ax.set_xlabel(xlabel, color=INK2, fontsize=9)
@@ -1508,7 +1517,7 @@ def fig_kstream(c, sweep, figs):
         ax.set_xscale("log", base=2)
         _log2_ticks(ax, [k for k, _ in pts])
         ax.set_ylim(bottom=0)
-        _style(ax, f"{c.name}: read bandwidth vs streams, {th} thread{'s' if th > 1 else ''}", "concurrent streams k (16-byte visits)", "GB/s")
+        _style(ax, f"{pretty(c.name)}: read bandwidth vs streams, {th} thread{'s' if th > 1 else ''}", "concurrent streams k (16-byte visits)", "GB/s")
         ax.legend(frameon=False, fontsize=8, labelcolor=INK)
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_kstream_{c.name}.png"), dpi=150)
@@ -1519,17 +1528,20 @@ def fig_pads(c, rec, figs):
     plt = _plt()
     fig, ax = plt.subplots(figsize=(6.8, 3.9))
     kl = sorted(rec)
-    cols = {37: C3, 65: C4, 1: C1, 64: C2, 32: "#5c5c5c", 8: "#9c9c9c"}
-    for n in (37, 65, 1, 64, 32, 8):
+    # the three pads that carry the point; pads 8, 32 and 65 are in the table
+    lab = {37: "37 lines: moves cache and TLB sets", 1: "1 line: TLB sets stay aligned",
+           64: "64 lines: L1D sets stay aligned"}
+    cols = {37: C3, 1: C1, 64: C2}
+    for n in (37, 1, 64):
         ys = [rec[k][0][n]["ratio"] if rec[k][0][n] else np.nan for k in kl]
         lo = [rec[k][0][n]["ratio"] - rec[k][0][n]["lo"] if rec[k][0][n] else 0 for k in kl]
         hi = [rec[k][0][n]["hi"] - rec[k][0][n]["ratio"] if rec[k][0][n] else 0 for k in kl]
-        ax.errorbar(kl, ys, yerr=[lo, hi], color=cols[n], marker="o", ms=4, lw=1.4, capsize=2, label=f"{n}")
+        ax.errorbar(kl, ys, yerr=[lo, hi], color=cols[n], marker="o", ms=4, lw=1.4, capsize=2, label=lab[n])
     ax.axhline(1, color=GRID, lw=1)
     ax.set_xscale("log", base=2)
     _log2_ticks(ax, kl)
-    _style(ax, f"{c.name}: bandwidth relative to power-of-two pitch (1 thread)", "concurrent streams k", "BW(pad n) / BW(pow2)")
-    ax.legend(frameon=False, fontsize=8, labelcolor=INK, ncol=6, title="pad n (cache lines)", title_fontsize=8, loc="upper left")
+    _style(ax, f"{pretty(c.name)}: bandwidth relative to power-of-two pitch (1 thread)", "concurrent streams k", "BW(pad n) / BW(pow2)")
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK, title="pad", title_fontsize=8, loc="upper left")
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_pads_{c.name}.png"), dpi=150)
     plt.close(fig)
@@ -1547,7 +1559,7 @@ def fig_phys(c, ph, figs):
     ax.axhline(1, color=GRID, lw=1)
     ax.set_xscale("log", base=2)
     _log2_ticks(ax, kl)
-    _style(ax, f"{c.name}: power-of-two penalty vs physical layout (1 thread)", "concurrent streams k",
+    _style(ax, f"{pretty(c.name)}: power-of-two penalty vs physical layout (1 thread)", "concurrent streams k",
            "BW(pad 37) / BW(pow2)")
     ax.legend(frameon=False, fontsize=8, labelcolor=INK)
     fig.tight_layout()
@@ -1576,12 +1588,13 @@ def fig_ladder(c, ladder, figs):
                 ys.append(m["pixels"] / point(t[l]) / 1e6)
                 lo.append(ys[-1] - m["pixels"] / np.percentile(d, 97.5) / 1e6)
                 hi.append(m["pixels"] / np.percentile(d, 2.5) / 1e6 - ys[-1])
-            ax.bar(x + (j - 0.5) * 0.38, ys, width=0.36, color=col, label=var.replace("_", " "),
+            ax.bar(x + (j - 0.5) * 0.38, ys, width=0.36, color=col, label={"net_i16": "int16 median network", "fused_i16": "fused int16 kernel"}[var],
                    yerr=[lo, hi], error_kw={"ecolor": INK2, "elinewidth": 0.8, "capsize": 2})
         ax.set_xticks(x)
         ax.set_xticklabels(names)
-        _style(ax, f"{c.name}: median kernels by layout, {th} thread{'s' if th > 1 else ''}", "layout", "Mpx/s (95% CI)")
-        ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+        _style(ax, f"{pretty(c.name)}: median kernels by layout, {th} thread{'s' if th > 1 else ''}", "layout", "Mpx/s (95% CI)")
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.18)
+        ax.legend(frameon=False, fontsize=8, labelcolor=INK, ncol=2, loc="upper left")
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_ladder_{c.name}.png"), dpi=150)
     plt.close(fig)
@@ -1590,13 +1603,15 @@ def fig_ladder(c, ladder, figs):
 def fig_e2e(c, figs):
     plt = _plt()
     from matplotlib.patches import Patch
-    stages = ("read", "inflate", "predictor", "layout", "decode_fused", "median", "gistar")
-    names = {"read": "read", "inflate": "inflate", "predictor": "predictor undo", "layout": "layout",
-             "decode_fused": "decode (fused)", "median": "median", "gistar": "Gi*"}
-    cols = {"read": "#9c9c9c", "inflate": C1, "predictor": "#84b9f3", "layout": C3, "decode_fused": "#1b64be",
-            "median": C2, "gistar": C4}
+    # four groups: decode = inflate + predictor undo, or the fused decode; median includes Gi* (1-2 ms)
+    stages = ("read", "decode", "layout", "median")
+    names = {"read": "read", "decode": "decompress", "layout": "layout scatter", "median": "median + Gi*"}
+    cols = {"read": "#9c9c9c", "decode": C1, "layout": C3, "median": C2}
     items = sorted(c.e2e.items())
-    meds = {key: {s: stage_med(G, s) for s in stages} for key, G in items}
+    sm = lambda G, s_: float(np.nan_to_num(stage_med(G, s_)))
+    meds = {key: {"read": sm(G, "read"), "decode": sm(G, "inflate") + sm(G, "predictor") + sm(G, "decode_fused"),
+                  "layout": sm(G, "layout"), "median": sm(G, "median") + sm(G, "gistar")}
+            for key, G in items}
     longest = max(sum(m.values()) for m in meds.values()) * 1e3
     fig, ax = plt.subplots(figsize=(8, 1.2 + 0.55 * len(items)))
     used = []
@@ -1613,11 +1628,11 @@ def fig_e2e(c, figs):
                 ax.text(left + w / 2, i, names[s_], ha="center", va="center", fontsize=7, color="white")
             left += w
     ax.set_yticks(range(len(items)))
-    ax.set_yticklabels([f"{d} {m}, {t} thr" for (d, m, t), _ in items])
-    _style(ax, f"{c.name}: end-to-end time per stage (median)", "ms for the 47-scene study block", "")
+    ax.set_yticklabels([f"{d}, {'decode fused with layout' if m == 'fused' else 'separate stages'}" for (d, m, t), _ in items])
+    _style(ax, f"{pretty(c.name)}: end-to-end time per stage (median)", "ms for the 47-scene study block", "")
     ax.grid(axis="y", visible=False)
     ax.legend(handles=[Patch(color=cols[s_], label=names[s_]) for s_ in stages if s_ in used],
-              frameon=False, fontsize=7, labelcolor=INK, ncol=len(used), loc="upper center", bbox_to_anchor=(0.5, -0.28))
+              frameon=False, fontsize=8, labelcolor=INK, ncol=len(used), loc="upper center", bbox_to_anchor=(0.5, -0.22))
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_e2e_{c.name}.png"), dpi=150)
     plt.close(fig)
@@ -1635,7 +1650,7 @@ def fig_knee(name, rows, figs):
     ax.axhline(1, color=GRID, lw=1)
     ax.set_xscale("log", base=2)
     _log2_ticks(ax, ks_)
-    _style(ax, f"{name}: power-of-two penalty vs streams (1 thread, 16-byte visits)", "concurrent streams k", "padded / power-of-two bandwidth")
+    _style(ax, f"{pretty(name)}: power-of-two penalty vs streams (1 thread, 16-byte visits)", "concurrent streams k", "padded / power-of-two bandwidth")
     ax.legend(frameon=False, fontsize=8, labelcolor=INK)
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_knee_{name}.png"), dpi=150)
