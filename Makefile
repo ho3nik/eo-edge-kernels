@@ -32,10 +32,14 @@ LIBDEFLATE := third_party/libdeflate
 ZLIB := third_party/zlib
 CROSS_AR ?= aarch64-linux-gnu-ar
 
-all: $(OUT)/bench $(OUT)/ceilings $(OUT)/e2e $(OUT)/vectorize.txt
+all: $(OUT)/bench $(OUT)/ceilings $(OUT)/e2e $(OUT)/kstream_check $(OUT)/vectorize.txt
 
 src/network.h: tools/gen_network.py
 	python3 tools/gen_network.py --T $(T) --name NET > $@
+
+# straight-line k-stream loops, one per (k, g, prefetch) (generated, not kept in git)
+src/kstream_gen.h: tools/gen_kstream.py
+	python3 tools/gen_kstream.py > $@
 
 # --- one rule set per target directory -------------------------------------
 # $(1) = output dir, $(2) = compiler, $(3) = tuning flags, $(4) = extra link
@@ -48,7 +52,10 @@ $(1)/bench: src/bench.c src/sysinfo.c $(1)/k2_scalar.o $(KSRC) $(HDR) | $(1)
 	$(2) $(OPT) $(3) $(WARN) $(FP) -DEOK_CC='"$(shell $(2) --version 2>/dev/null | head -1 | tr -d '"()' | cut -c1-60)"' \
 	    -o $$@ src/bench.c src/sysinfo.c $(KSRC) $(1)/k2_scalar.o $(4) -lpthread -lm
 
-$(1)/ceilings: src/ceilings.c src/sysinfo.c src/simd.h src/par.h src/sysinfo.h | $(1)
+$(1)/kstream_check: tests/kstream_check.c src/simd.h src/par.h src/kstream_gen.h | $(1)
+	$(2) $(OPT) $(3) $(WARN) $(FP) -o $$@ tests/kstream_check.c $(4) -lpthread
+
+$(1)/ceilings: src/ceilings.c src/sysinfo.c src/simd.h src/par.h src/sysinfo.h src/kstream_gen.h | $(1)
 	$(2) $(OPT) $(3) $(WARN) $(FP) -o $$@ src/ceilings.c src/sysinfo.c $(4) -lpthread -lm
 
 # which loops the compiler vectorized; tools/run.sh copies it into each results directory
@@ -73,9 +80,9 @@ $(eval $(call BUILD,build/a76,$(CROSS),-mcpu=cortex-a76,-static,$(CROSS_AR)))
 $(eval $(call BUILD,build/a55,$(CROSS),-mcpu=cortex-a55,-static,$(CROSS_AR)))
 $(eval $(call BUILD,build/a57,$(CROSS),-mcpu=cortex-a57,-static,$(CROSS_AR)))
 
-cross: build/a76/bench build/a76/ceilings build/a76/e2e build/a76/vectorize.txt \
-       build/a55/bench build/a55/ceilings build/a55/e2e build/a55/vectorize.txt \
-       build/a57/bench build/a57/ceilings build/a57/e2e build/a57/vectorize.txt
+cross: build/a76/bench build/a76/ceilings build/a76/e2e build/a76/kstream_check build/a76/vectorize.txt \
+       build/a55/bench build/a55/ceilings build/a55/e2e build/a55/kstream_check build/a55/vectorize.txt \
+       build/a57/bench build/a57/ceilings build/a57/e2e build/a57/kstream_check build/a57/vectorize.txt
 
 check-asm: build/a76/bench $(OUT)/bench
 	sh tools/check_asm.sh build/a76/k2_scalar.o aarch64-linux-gnu-objdump

@@ -9,11 +9,22 @@
 #   sh tools/run.sh --quick                 smoke test: one run per config
 #
 # Options: --data DIR  --out DIR  --tier 1|2  --only LIST  --quick
-#          --pf N (prefetch distance in groups; default: results of --only tune)
+#          --pf N (prefetch distance in groups; default: the value stored by --only tune)
 #          --cluster LABEL (run one cluster, e.g. rk-a55)  --no-clock (skip pinning)
 #          --thp never|always (default never; "always" runs are labelled -thpalways)
 #
-# SECTIONS: tune ceilings kstream knee kernels incore ladder counters dvfs e2e tier2
+# SECTIONS: check ceilings kstream knee pads kernels incore ladder counters dvfs e2e tier2,
+#           and tune, which runs only when named (--only tune): it stores the prefetch
+#           distance in results/pf-<cluster>.txt for every later run, as the design
+#           tunes it once per platform-cluster.
+#
+# Replication: every k-stream point runs in KPROC separate processes (8) and
+# every kernel configuration in NPROC processes (5), in a fresh random order
+# each time. Repetitions inside one process share its page allocation, so the
+# analysis resamples processes, not repetitions.
+#
+# Labels: <board>-<core>, plus -p4k on a Pi 5 booted with 4 KB pages and
+# -thpalways with --thp always, so those runs never pool with the defaults.
 #
 # Output: results/<cluster>-boot<id>-<time>/ with
 #   system.json   static description (cores, governors, devfreq, page size, THP)
@@ -50,6 +61,7 @@ done
 
 want() {   # want SECTION: is this section selected?
   if [ -z "$ONLY" ]; then
+    [ "$1" != tune ] || return 1
     [ "$1" != tier2 ] || [ "$TIER" -ge 2 ]
     return
   fi
@@ -57,8 +69,11 @@ want() {   # want SECTION: is this section selected?
   return 1
 }
 
-if [ "$QUICK" = 1 ]; then RUNS=1; WARM=0; MINS=0; KREPS=1; KMIN=0; KMB=64
-else RUNS=10; WARM=2; MINS=1; KREPS=5; KMIN=0.5; KMB=512; fi
+if [ "$QUICK" = 1 ]; then RUNS=1; WARM=0; MINS=0; KREPS=1; KMIN=0; KMB=64; KPROC=1; NPROC=1
+else RUNS=2; WARM=2; MINS=1; KREPS=2; KMIN=0.5; KMB=0; KPROC=8; NPROC=5; fi
+# KMB=0: max(512 MiB, 4 x LLC). RUNS and KREPS are per process: 5 x 2 timed
+# runs per kernel configuration, 8 x 2 repetitions per k-stream point.
+PAGE=$(getconf PAGESIZE 2>/dev/null || echo 4096)
 
 BOOT=$(cut -c1-8 /proc/sys/kernel/random/boot_id 2>/dev/null || echo noboot)
 MODEL=$( { tr -d '\0' < /proc/device-tree/model; } 2>/dev/null || hostname)
@@ -111,8 +126,10 @@ pool_kb() {   # half of a core's L2 (A57: half of its share of the 2 MB L2)
 G_BRANCH="cpu_cycles,inst_retired,br_retired,br_mis_pred_retired,br_mis_pred,br_pred"
 G_CACHE="cpu_cycles,l1d_cache_refill,l2d_cache_refill,l3d_cache_refill,l2d_cache_wb,l3d_cache_wb"
 G_TLB="cpu_cycles,l1d_tlb_refill,dtlb_walk,l2d_tlb_refill"
+G_DDR=""
 if [ -d /sys/bus/event_source/devices/rockchip_ddr ]; then
-  G_CACHE="$G_CACHE,rockchip_ddr/read-bytes,rockchip_ddr/write-bytes,rockchip_ddr/cycles"
+  G_DDR="rockchip_ddr/read-bytes,rockchip_ddr/write-bytes,rockchip_ddr/cycles"
+  G_CACHE="$G_CACHE,$G_DDR"
 fi
 
 # ------------------------------------------------------------ clocks
@@ -221,7 +238,7 @@ SECTION=""
 run() {          # run TOOL ARGS...: one measurement, wrapped with times
   tool=$1; shift
   t0=$(date +%s.%N)
-  res=$("$tool" "$@" 2>>"$OUT/stderr.txt")
+  res=$("$tool" "$@" 2>>"$OUT/stderr.txt" < /dev/null)
   rc=$?
   t1=$(date +%s.%N)
   [ -n "$res" ] || res=null
@@ -232,32 +249,76 @@ run() {          # run TOOL ARGS...: one measurement, wrapped with times
   done
   [ $rc = 0 ] || echo "  rc=$rc: $tool $*" >&2
 }
-idle() {         # idle SECONDS: an idle-power window in the log
-  t0=$(date +%s.%N); sleep "$1"; t1=$(date +%s.%N)
-  printf '{"cluster":"%s","boot":"%s","section":"idle","freq_khz":%s,"rc":0,"t0":%s,"t1":%s,"result":null}\n' \
-    "$LABEL" "$BOOT" "${CUR_KHZ:-0}" "$t0" "$t1" >> "$OUT/runs.jsonl"
+idle() {         # idle SECONDS: an idle window for power, and DRAM bytes if a DRAM PMU exists
+  if [ -n "$G_DDR" ]; then
+    SAVE_SECTION=$SECTION; SECTION=idle
+    run "$CEIL" --tests idle --seconds "$1" --events "$G_DDR"
+    SECTION=$SAVE_SECTION
+  else
+    t0=$(date +%s.%N); sleep "$1"; t1=$(date +%s.%N)
+    printf '{"cluster":"%s","boot":"%s","section":"idle","freq_khz":%s,"rc":0,"t0":%s,"t1":%s,"result":null}\n' \
+      "$LABEL" "$BOOT" "${CUR_KHZ:-0}" "$t0" "$t1" >> "$OUT/runs.jsonl"
+  fi
+}
+SEED=$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' ' || echo 1)
+shuffled() {     # shuffled FILE: print FILE's lines in a fresh random order
+  SEED=$((SEED + 1))
+  awk -v s="$SEED" 'BEGIN { srand(s) } { print rand() "\t" $0 }' "$1" | sort -k1,1n | cut -f2-
+}
+replicate() {    # replicate N FILE: N passes over FILE's command lines, each in a new random order
+  rep_n=$1; rep_f=$2; rep_i=0
+  while [ "$rep_i" -lt "$rep_n" ]; do
+    shuffled "$rep_f" > "$OUT/.order"
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      set -- $line
+      case $1 in
+        CEIL) shift; run "$CEIL" "$@" --shuffle "$SEED" ;;
+        BENCH) shift; run "$BENCH" "$@" ;;
+        E2E) shift; run "$E2E" "$@" ;;
+      esac
+    done < "$OUT/.order"
+    rep_i=$((rep_i + 1))
+  done
+  rm -f "$OUT/.order"
 }
 
 LAYOUTS="pow2 pow2pf pad pf blk blkpf"
 ORDERS="real shuf25 shuf50 shuf75 shuffled sorted"
 LADDER="qs_wirth qs_branchy qs_branchless net_scalar net_f32"
 
-kernels() {      # kernels THREADS [EXTRA...]: the tier-1 kernel set
-  th=$1; shift
+# Command lists: one line per measurement, "CEIL args" or "BENCH args"
+# (no spaces inside arguments), run by `replicate` in shuffled order.
+kernel_list() {  # kernel_list THREADS: the tier-1 kernel set
   for l in $LAYOUTS; do
-    run "$BENCH" --data "$DATA" --kernel k2 --variant net_i16 --layout "$l" $COMMON --threads "$th" "$@"
-    run "$BENCH" --data "$DATA" --kernel fused --variant fused_i16 --layout "$l" $COMMON --threads "$th" "$@"
+    echo "BENCH --data $DATA --kernel k2 --variant net_i16 --layout $l $COMMON --threads $1"
+    echo "BENCH --data $DATA --kernel fused --variant fused_i16 --layout $l $COMMON --threads $1"
   done
-  run "$BENCH" --data "$DATA" --kernel unfused --variant net_i16 --layout blk $COMMON --threads "$th" "$@"
-  run "$BENCH" --data "$DATA" --kernel k2 --variant net_f32_i16 --layout blk $COMMON --threads "$th" "$@"
+  echo "BENCH --data $DATA --kernel unfused --variant net_i16 --layout blk $COMMON --threads $1"
+  echo "BENCH --data $DATA --kernel k2 --variant net_f32_i16 --layout blk $COMMON --threads $1"
 }
-kstream_points() {  # kstream_points THREADS: the tier-1 factorial (EXTRA_EV adds events)
-  th=$1
-  for kg in "47 16,64" "141 16,64,128"; do
-    k=${kg%% *}; g=${kg#* }
-    run "$CEIL" --tests kstream --threads "$th" --cpus "$CPUS" --k "$k" --g "$g" --pitch pow2,pad \
-        --pfd "0,$PFB" --reps "$KREPS" --min-seconds "$KMIN" --kmb "$KMB" ${EXTRA_EV:-}
+incore_list() {  # incore_list THREADS: in-core ceilings (pools of distinct blocks, half of L2)
+  for v in net_i16 net_f32_i16; do
+    echo "BENCH --data $DATA --kernel k2 --variant $v --incore $POOL $COMMON --threads $1"
   done
+  echo "BENCH --data $DATA --kernel fused --variant fused_i16 --incore $POOL $COMMON --threads $1"
+}
+kstream_list() {  # kstream_list THREADS [EVENTS]: tier-1 k-stream points
+  ev=""; [ -z "${2:-}" ] || ev="--events $2"
+  k="--threads $1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+  echo "CEIL --tests kstream --k 1,2,4,8,12,16,24,32,47,64,96,141 --g 16 --pads 0,37 --pfd 0 $k"
+  echo "CEIL --tests kstream --k 1,47,141 --g 16 --pads 0,37 --pfd $PFB $k"
+  echo "CEIL --tests kstream --k 47,141 --g 64,128 --pads 0,37 --pfd 0,$PFB $k"
+}
+pads_list() {    # pads_list [EVENTS]: the pad factorial at 1 thread, g = 16 B. Pads in lines:
+  # 1 and 65 spread cache sets but not TLB sets (65 = 64 + 1); 64 spreads TLB sets but
+  # keeps every plane at the same page offset (so L1 sets alias at any page size);
+  # 8 and 32 alias L1 sets in groups of 8 and 2 planes; 37 spreads both.
+  ev=""; [ -z "${1:-}" ] || ev="--events $1"
+  echo "CEIL --tests kstream --k 1,8,16,24,32,47,64,96,141 --g 16 --pads 0,1,8,32,37,64,65 --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+}
+stream_list() {  # stream_list THREADS: STREAM read and 16-byte read (the k = 1 reference)
+  echo "CEIL --tests read,read16 --threads $1 --cpus $CPUS --reps 5 --min-seconds $KMIN"
 }
 
 # ------------------------------------------------------------ per cluster
@@ -270,6 +331,7 @@ for CL in $CLIST; do
   CORE=${CL%% *}; CPUS=${CL#* }
   [ -n "$CORE" ] || continue
   LABEL="$BOARD-$CORE"
+  [ "$BOARD" != pi5 ] || [ "$PAGE" = 16384 ] || LABEL="$LABEL-p$((PAGE / 1024))k"
   [ -z "$CLUSTER_ONLY" ] || [ "$CLUSTER_ONLY" = "$LABEL" ] || continue
   [ "$THP" = never ] || LABEL="$LABEL-thp$THP"
   BENCH=$(bin_for "$CORE" bench); CEIL=$(bin_for "$CORE" ceilings); E2E=$(bin_for "$CORE" e2e)
@@ -296,6 +358,24 @@ for CL in $CLIST; do
   COMMON="--cpus $CPUS --runs $RUNS --warmup $WARM --min-seconds $MINS --pf $PFG"
   echo "prefetch distance: $PFG groups ($PFB B)" >> "$OUT/platform.txt"
 
+  L=$OUT/.list
+
+  if want check; then SECTION=check       # day-1 rule: --check must pass on the board first
+    out=$(QUICK=1 THREADS="$NT" sh "$ROOT/tests/check_all.sh" "$BENCH" "$DATA" 2>&1)
+    passed=$(echo "$out" | tail -1 | sed -n 's/^\([0-9]*\)\/\([0-9]*\) passed$/\1 \2/p')
+    ok=false; echo "$out" | grep -q '^FAIL' || ok=true
+    printf '{"cluster":"%s","boot":"%s","section":"check","freq_khz":%s,"rc":0,"t0":0,"t1":0,"result":{"test":"check_all","passed":%s,"total":%s,"ok":%s}}\n' \
+      "$LABEL" "$BOOT" "${CUR_KHZ:-0}" "${passed%% *}" "${passed##* }" "$ok" >> "$OUT/runs.jsonl"
+    echo "$out" > "$OUT/check.txt"
+    if [ "$ok" != true ]; then
+      note "correctness check FAILED; see check.txt; skipping $LABEL"
+      [ -n "$PWRPID" ] && kill "$PWRPID" 2>/dev/null
+      printf '%s' "$NOTES" > "$OUT/notes.txt"
+      continue
+    fi
+    note "correctness check passed: ${passed%% *}/${passed##* }"
+  fi
+
   if want tune; then SECTION=tune
     best=4; bestt=999
     for p in 1 2 4 8 16; do
@@ -305,50 +385,50 @@ for CL in $CLIST; do
       if [ -n "$t" ] && awk -v a="$t" -v b="$bestt" 'BEGIN{exit !(a < b)}'; then best=$p; bestt=$t; fi
     done
     echo "$best" > "$OUTBASE/pf-$LABEL.txt"
-    note "prefetch distance tuned: $best groups"
+    note "prefetch distance tuned: $best groups (stored in $OUTBASE/pf-$LABEL.txt)"
     PFG=$best; PFB=$((PFG * 128)); COMMON="--cpus $CPUS --runs $RUNS --warmup $WARM --min-seconds $MINS --pf $PFG"
   fi
 
   if want ceilings; then SECTION=ceilings
     if [ "$QUICK" = 1 ]; then idle 2; else idle 30; fi
+    : > "$L"; for th in 1 "$NT"; do stream_list "$th" >> "$L"; done
+    replicate "$KPROC" "$L"
     for th in 1 "$NT"; do
       run "$CEIL" --threads "$th" --cpus "$CPUS" --reps "$KREPS" --min-seconds "$KMIN" \
-          --tests read,read16,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch
+          --tests copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch
     done
     run "$CEIL" --threads 1 --cpus "$CPUS" --tests branch --events "$G_BRANCH" --reps 3
     for th in 1 "$NT"; do                       # refill calibration on STREAM-like reads
-      run "$CEIL" --tests kstream --threads "$th" --cpus "$CPUS" --k 1 --g 64 --pitch pad \
+      run "$CEIL" --tests kstream --threads "$th" --cpus "$CPUS" --k 1 --g 64 --pads 37 \
           --reps 3 --min-seconds "$KMIN" --kmb "$KMB" --events "$G_CACHE"
     done
   fi
 
-  if want kstream; then SECTION=kstream
-    for th in 1 "$NT"; do
-      run "$CEIL" --tests kstream --threads "$th" --cpus "$CPUS" --k 1,2,4,8,16,24,32,47,64,96,141 \
-          --g 16 --pitch pad --reps "$KREPS" --min-seconds "$KMIN" --kmb "$KMB"
-      EXTRA_EV=""; kstream_points "$th"
-      for g in "$G_CACHE" "$G_TLB"; do EXTRA_EV="--events $g"; KREPS_SAVE=$KREPS; KREPS=3
-        kstream_points "$th"; KREPS=$KREPS_SAVE; done
-      EXTRA_EV=""
-    done
+  if want kstream; then SECTION=kstream     # includes the pow2/pad knee sweep
+    : > "$L"; for th in 1 "$NT"; do kstream_list "$th" >> "$L"; done
+    replicate "$KPROC" "$L"
   fi
 
-  if want knee; then SECTION=knee
-    run "$CEIL" --tests kstream --threads 1 --cpus "$CPUS" --k 1,2,4,8,12,16,24,32,47,64,96,141 --g 16 \
-        --pitch pow2,pad --reps 3 --min-seconds "$KMIN" --kmb "$KMB" --events "$G_CACHE"
+  if want knee; then SECTION=knee           # counter passes over the same points
+    : > "$L"; for th in 1 "$NT"; do kstream_list "$th" "$G_CACHE" >> "$L"; kstream_list "$th" "$G_TLB" >> "$L"; done
+    replicate 3 "$L"
+  fi
+
+  if want pads; then SECTION=pads           # cache-set vs TLB-set vs prefetcher (DESIGN 2, RQ1)
+    pads_list > "$L"
+    replicate "$KPROC" "$L"
+    { pads_list "$G_CACHE"; pads_list "$G_TLB"; } > "$L"
+    replicate 3 "$L"
   fi
 
   if want kernels; then SECTION=kernels
-    for th in 1 "$NT"; do kernels "$th"; done
+    : > "$L"; for th in 1 "$NT"; do kernel_list "$th" >> "$L"; done
+    replicate "$NPROC" "$L"
   fi
 
   if want incore; then SECTION=incore
-    for th in 1 "$NT"; do
-      for v in net_i16 net_f32_i16; do
-        run "$BENCH" --data "$DATA" --kernel k2 --variant "$v" --incore "$POOL" $COMMON --threads "$th"
-      done
-      run "$BENCH" --data "$DATA" --kernel fused --variant fused_i16 --incore "$POOL" $COMMON --threads "$th"
-    done
+    : > "$L"; for th in 1 "$NT"; do incore_list "$th" >> "$L"; done
+    replicate "$NPROC" "$L"
     for v in $LADDER; do
       run "$BENCH" --data "$DATA" --kernel k2 --variant "$v" --incore "$POOL" $COMMON --threads 1 --events "$G_BRANCH"
     done
@@ -357,9 +437,15 @@ for CL in $CLIST; do
   if want ladder; then SECTION=ladder
     case $CORE in a76|x86) ladder_ok=1 ;; *) ladder_ok=0 ;; esac
     if [ $ladder_ok = 1 ] || [ "$TIER" -ge 2 ]; then
+      : > "$L"
       for v in $LADDER; do
         for o in $ORDERS; do
-          run "$BENCH" --data "$DATA" --kernel k2 --variant "$v" --layout blk --order "$o" $COMMON --threads 1
+          echo "BENCH --data $DATA --kernel k2 --variant $v --layout blk --order $o $COMMON --threads 1" >> "$L"
+        done
+      done
+      replicate "$NPROC" "$L"
+      for v in $LADDER; do
+        for o in $ORDERS; do
           run "$BENCH" --data "$DATA" --kernel k2 --variant "$v" --layout blk --order "$o" --cpus "$CPUS" \
               --threads 1 --runs 3 --warmup 1 --min-seconds "$MINS" --events "$G_BRANCH"
         done
@@ -382,17 +468,17 @@ for CL in $CLIST; do
     done
   fi
 
-  if want dvfs; then SECTION=dvfs
+  if want dvfs; then SECTION=dvfs           # RQ5: the same points at f_lo
     cluster_clock "$CPUS" lo
     note "DVFS low point: $CUR_KHZ kHz"
+    : > "$L"
     for th in 1 "$NT"; do
-      run "$CEIL" --threads "$th" --cpus "$CPUS" --reps "$KREPS" --min-seconds "$KMIN" --tests read,read16,minmax_i16,minmax_f32,div_f32
-      EXTRA_EV=""; kstream_points "$th"
-      kernels "$th"
-      for v in net_i16 net_f32_i16; do
-        run "$BENCH" --data "$DATA" --kernel k2 --variant "$v" --incore "$POOL" $COMMON --threads "$th"
-      done
-      run "$BENCH" --data "$DATA" --kernel fused --variant fused_i16 --incore "$POOL" $COMMON --threads "$th"
+      stream_list "$th" >> "$L"; kstream_list "$th" >> "$L"
+      kernel_list "$th" >> "$L"; incore_list "$th" >> "$L"
+    done
+    replicate "$NPROC" "$L"
+    for th in 1 "$NT"; do
+      run "$CEIL" --threads "$th" --cpus "$CPUS" --reps "$KREPS" --min-seconds "$KMIN" --tests minmax_i16,minmax_f32,div_f32
     done
     for d in /sys/class/devfreq/*; do [ -r "$d/cur_freq" ] && note "devfreq $(basename "$d") at f_lo: $(cat "$d/cur_freq")"; done
     cluster_clock "$CPUS" hi
@@ -400,11 +486,13 @@ for CL in $CLIST; do
 
   if want e2e && [ -x "$E2E" ] && [ -d "$DATA/cog" ]; then SECTION=e2e
     if [ "$BOARD" = pi5 ] || [ "$TIER" -ge 2 ] || [ -n "$ONLY" ]; then
+      : > "$L"
       for m in separate fused; do
         for d in libdeflate zlib; do
-          run "$E2E" --data "$DATA" --decoder "$d" --mode "$m" --threads "$NT" --cpus "$CPUS" --runs "$RUNS"
+          echo "E2E --data $DATA --decoder $d --mode $m --threads $NT --cpus $CPUS --runs $RUNS" >> "$L"
         done
       done
+      replicate "$NPROC" "$L"
       if [ "$IS_ROOT" = 1 ]; then SECTION=e2e_cold
         i=0
         while [ $i -lt 5 ]; do

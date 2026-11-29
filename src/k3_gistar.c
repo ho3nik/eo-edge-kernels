@@ -180,8 +180,8 @@ static void sepfused_strips(size_t lo, size_t hi, int tid, void *p) {
     k3_ctx *c = (k3_ctx *)p;
     (void)tid;
     const int H = c->H, W = c->W, r = c->r, R = 2 * r + 1;
-    float *ringS = malloc(sizeof(float) * (size_t)R * STRIP);
-    float *ringM = malloc(sizeof(float) * (size_t)R * STRIP);
+    float *ringS = eok_alloc(sizeof(float) * (size_t)R * STRIP);
+    float *ringM = eok_alloc(sizeof(float) * (size_t)R * STRIP);
     float S[STRIP], M[STRIP];
     for (size_t s = lo; s < hi; s++) {
         int j0 = (int)s * STRIP, w = W - j0 < STRIP ? W - j0 : STRIP;

@@ -42,12 +42,14 @@ typedef struct {
     double scale[EOK_MAX_EV];
     uint64_t val[EOK_MAX_EV];
     uint64_t enabled[EOK_MAX_EV], running[EOK_MAX_EV];
+    int core;                                 /* core (per-thread, inherited) events open */
     char err[160];
 } eok_pmu;
 
 /* list: comma-separated sysfs event names ("cpu_cycles,br_mis_pred_retired"),
  * "raw:0x22" codes, or "pmu/event" uncore events. Events that cannot be opened
- * are skipped and named in err. Counting follows threads created afterwards. */
+ * are skipped and named in err. Counting follows threads created afterwards, so
+ * while core events are open the worker pool is bypassed (see par.h). */
 int eok_pmu_open(eok_pmu *p, const char *list, int cpu);
 void eok_pmu_start(eok_pmu *p);
 void eok_pmu_stop(eok_pmu *p);

@@ -34,9 +34,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 #include "par.h"
 #include "simd.h"
 #include "sysinfo.h"
+#include "kstream_gen.h"
 
 typedef struct {
     float *a, *b, *c;
@@ -45,9 +48,10 @@ typedef struct {
     long iters;
     /* kstream */
     const char *buf;
-    size_t S, pitch, g, pfd, stripes;
+    size_t S, pitch, g, pfd, stripes, step;
     int k, nt;
     long passes;
+    ks_fn gen;                    /* generated loop for (k, g, prefetch), or NULL */
     /* branch penalty */
     const uint8_t *bits;
     size_t nbits;
@@ -125,15 +129,28 @@ static void triad_fn(size_t lo, size_t hi, int tid, void *p) {
 /* ------------------------------------------------------------- kstream */
 /* Visit order: round r reads bytes [r*g, (r+1)*g) of stream 0, then of
  * stream 1, ..., stream k-1. The stream pointer advances by `pitch` inside a
- * round and every load address is independent of earlier loads, so the loop
- * is limited by the memory system, not by an address dependency chain (a
- * first version that computed the next address with selects was latency-bound
- * at about 0.6x STREAM for k = 1). k = 1 is a plain sequential read with the
- * same 16-byte loads. */
+ * round, so no load address depends on an earlier load (a first version that
+ * computed the next address with selects was latency-bound at about 0.6x
+ * STREAM for k = 1).
+ *
+ * For the design's k list the visits run in generated straight-line loops
+ * (tools/gen_kstream.py), one shape for every k, so instructions per byte are
+ * nearly constant (tools/kstream_ipb.py measures them per build). Other k use
+ * the generic loop below, flagged "loop":"generic" in the output. */
 static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
     ctx_t *c = (ctx_t *)p;
     (void)lo; (void)hi;
     const size_t span = c->S / (size_t)c->nt, g = c->g, pitch = c->pitch, k = (size_t)c->k, pfd = c->pfd;
+    if (c->gen) {                 /* the generated straight-line loop (kstream_gen.h) */
+        v128f acc[8];
+        for (int i = 0; i < 8; i++) acc[i] = v128_zero();
+        for (long rep = 0; rep < c->passes; rep++)
+            for (size_t st = 0; st < c->stripes; st++)
+                c->gen(c->buf + st * k * pitch + (size_t)tid * span, span, pitch, pfd, acc);
+        for (int i = 1; i < 8; i++) acc[0] = v128_add(acc[0], acc[i]);
+        c->sink[tid] += v128_first(acc[0]);
+        return;
+    }
     v128f a0 = v128_zero(), a1 = a0, a2 = a0, a3 = a0;
     for (long rep = 0; rep < c->passes; rep++)
     for (size_t st = 0; st < c->stripes; st++) {
@@ -335,6 +352,39 @@ static long anon_huge_kb(void) {
     return v;
 }
 
+/* size of the last-level data or unified cache seen by `cpu`, from sysfs;
+ * 0 if the kernel does not report one. Buffers are sized to at least 4x
+ * this (the STREAM rule), so a sweep cannot be served from the LLC: on the
+ * boards that changes nothing (LLC <= 3 MB), on a server host it does. */
+static size_t llc_bytes(int cpu) {
+    size_t best = 0;
+    int best_level = 0;
+    for (int i = 0; i < 16; i++) {
+        char path[128], buf[64];
+        int level = 0;
+        size_t sz = 0;
+        snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cache/index%d/type", cpu, i);
+        FILE *f = fopen(path, "r");
+        if (!f) break;
+        int ok = fgets(buf, sizeof buf, f) && strncmp(buf, "Instruction", 11);
+        fclose(f);
+        if (!ok) continue;
+        snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cache/index%d/level", cpu, i);
+        if ((f = fopen(path, "r"))) { if (fgets(buf, sizeof buf, f)) level = atoi(buf); fclose(f); }
+        snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cache/index%d/size", cpu, i);
+        if ((f = fopen(path, "r"))) {
+            if (fgets(buf, sizeof buf, f)) {
+                char *e;
+                sz = strtoul(buf, &e, 10);
+                if (*e == 'K') sz <<= 10; else if (*e == 'M') sz <<= 20;
+            }
+            fclose(f);
+        }
+        if (level > best_level || (level == best_level && sz > best)) { best_level = level; best = sz; }
+    }
+    return best;
+}
+
 static int has(const char *list, const char *name) {
     size_t n = strlen(name);
     for (const char *p = list; (p = strstr(p, name)); p += n)
@@ -354,9 +404,12 @@ static void emit(const char *test, int nt, const char *unit, double work, stat2 
 
 int main(int argc, char **argv) {
     int nt = 1, reps = 10, cpus[EOK_MAX_THREADS], ncpu = 0;
-    double mb = 256, kmb = 512, min_s = 0.5, plane_mb = 2;
+    double mb = 0, kmb = 0, min_s = 0.5, plane_mb = 2;     /* 0: automatic size */
     const char *tests = "read,read16,copy,triad,fma,add_f32,minmax_f32,minmax_i16,minmax_scalar,div_f32,branch,kstream";
     const char *klist = "1,47,141", *glist = "16,64", *pitches = "pow2,pad", *events = "", *pflist = "0";
+    const char *padlist = NULL;
+    long shuffle = 0;
+    double idle_s = 10;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) nt = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--cpus") && i + 1 < argc) ncpu = eok_parse_cpus(argv[++i], cpus, EOK_MAX_THREADS);
@@ -371,9 +424,13 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--events") && i + 1 < argc) events = argv[++i];
         else if (!strcmp(argv[i], "--pfd") && i + 1 < argc) pflist = argv[++i];
         else if (!strcmp(argv[i], "--plane-mb") && i + 1 < argc) plane_mb = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--pads") && i + 1 < argc) padlist = argv[++i];
+        else if (!strcmp(argv[i], "--shuffle") && i + 1 < argc) shuffle = atol(argv[++i]);
+        else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) idle_s = atof(argv[++i]);
         else {
             fprintf(stderr, "usage: %s [--threads N] [--cpus LIST] [--tests LIST] [--mb MiB] [--reps R]\n"
-                            "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--pfd BYTES,...] [--kmb MiB]\n"
+                            "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--pads LINES,...] [--pfd BYTES,...]\n"
+                            "          [--kmb MiB] [--shuffle SEED] [--seconds S (idle)]\n"
                             "          [--events LIST] [--min-seconds S]\n",
                     argv[0]);
             return 2;
@@ -381,6 +438,18 @@ int main(int argc, char **argv) {
     }
     if (ncpu && eok_set_cpus(cpus, ncpu)) fprintf(stderr, "warning: pinning failed\n");
     if (nt > EOK_MAX_THREADS) nt = EOK_MAX_THREADS;
+    /* buffer sizes: at least 4x the last-level cache, and at least 256 MiB
+     * (STREAM arrays) or 512 MiB (k-stream footprint at every k) */
+    const double llc_mb = (double)llc_bytes(ncpu ? cpus[0] : 0) / (1024.0 * 1024.0);
+    if (mb <= 0) mb = 4 * llc_mb > 256 ? 4 * llc_mb : 256;
+    if (kmb <= 0) kmb = 4 * llc_mb > 512 ? 4 * llc_mb : 512;
+    /* one id per process: repetitions inside a process share its page
+     * allocation, so the analysis resamples processes, not repetitions */
+    char procid[48];
+    snprintf(procid, sizeof procid, "%d-%lx", (int)getpid(), (unsigned long)(eok_now() * 1e6) & 0xffffffUL);
+    char sizes[256];
+    snprintf(sizes, sizeof sizes, ",\"llc_kb\":%.0f,\"array_mb\":%.0f,\"page\":%ld,\"proc\":\"%s\"",
+             llc_mb * 1024, mb, sysconf(_SC_PAGESIZE), procid);
 
     ctx_t c;
     memset(&c, 0, sizeof c);
@@ -389,16 +458,26 @@ int main(int argc, char **argv) {
     if (has(tests, "read") || has(tests, "read16") || has(tests, "copy") || has(tests, "triad")) {
         c.n = (size_t)(mb * 1024 * 1024 / sizeof(float));
         c.n -= c.n % (64 * 16);
-        c.a = malloc(c.n * sizeof(float));
-        c.b = malloc(c.n * sizeof(float));
-        c.c = malloc(c.n * sizeof(float));
+        c.a = eok_alloc(c.n * sizeof(float));
+        c.b = eok_alloc(c.n * sizeof(float));
+        c.c = eok_alloc(c.n * sizeof(float));
         if (!c.a || !c.b || !c.c) { fprintf(stderr, "alloc failed\n"); return 1; }
         size_t grain = 4096;
         eok_parallel_for(c.n, nt, grain, init_fn, &c);          /* first touch per thread */
-        if (has(tests, "read")) { s = timeit(0, read_fn, &c, c.n, nt, grain, reps, NULL); emit("read", nt, "GB/s", c.n * 4.0, s, NULL); }
-        if (has(tests, "read16")) { s = timeit(0, read16_fn, &c, c.n, nt, grain, reps, NULL); emit("read16", nt, "GB/s", c.n * 4.0, s, NULL); }
-        if (has(tests, "copy")) { s = timeit(0, copy_fn, &c, c.n, nt, grain, reps, NULL); emit("copy", nt, "GB/s", c.n * 8.0, s, NULL); }
-        if (has(tests, "triad")) { s = timeit(0, triad_fn, &c, c.n, nt, grain, reps, NULL); emit("triad", nt, "GB/s", c.n * 12.0, s, NULL); }
+        static const struct { const char *name; eok_range_fn fn; double bpe; } st[4] = {
+            {"read", read_fn, 4}, {"read16", read16_fn, 4}, {"copy", copy_fn, 8}, {"triad", triad_fn, 12}};
+        for (int q = 0; q < 4; q++) {
+            if (!has(tests, st[q].name)) continue;
+            eok_snap s0, s1;
+            eok_snap_take(&s0, cpus, ncpu ? (ncpu < nt ? ncpu : nt) : 0);
+            s = timeit(0, st[q].fn, &c, c.n, nt, grain, reps, NULL);
+            eok_snap_take(&s1, cpus, ncpu ? (ncpu < nt ? ncpu : nt) : 0);
+            char extra[1024];
+            int len = snprintf(extra, sizeof extra, "%s,\"sys\":", sizes);
+            FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
+            if (mf) { eok_snap_json(mf, &s0, &s1); fclose(mf); }
+            emit(st[q].name, nt, "GB/s", (double)c.n * st[q].bpe, s, extra);
+        }
         free(c.a); free(c.b); free(c.c);
     }
 
@@ -420,6 +499,25 @@ int main(int argc, char **argv) {
         if (c.iters < 1000) c.iters = 1000;
         s = timeit(1, thr[q].fn, &c, 0, nt, 1, reps < 5 ? reps : 5, NULL);
         emit(thr[q].name, nt, "Gop/s", (double)nt * c.iters * thr[q].per_iter, s, NULL);
+    }
+
+    /* idle: count the given (typically DRAM-controller) events while this
+     * process sleeps, so idle traffic can be subtracted from system-wide
+     * DRAM counts. --seconds sets the window. */
+    if (has(tests, "idle")) {
+        eok_pmu pmu;
+        eok_pmu_open(&pmu, events, ncpu ? cpus[0] : 0);
+        eok_pmu_start(&pmu);
+        const double t0 = eok_now();
+        struct timespec ts = {(time_t)idle_s, (long)((idle_s - (double)(time_t)idle_s) * 1e9)};
+        while (nanosleep(&ts, &ts)) {}
+        const double dt = eok_now() - t0;
+        eok_pmu_stop(&pmu);
+        printf("{\"test\":\"idle\",\"isa\":\"%s\",\"threads\":0,\"seconds\":%.3f%s,\"pmu\":", EOK_ISA, dt, sizes);
+        eok_pmu_json(stdout, &pmu);
+        printf("}\n");
+        fflush(stdout);
+        eok_pmu_close(&pmu);
     }
 
     if (has(tests, "branch")) {
@@ -460,44 +558,94 @@ int main(int argc, char **argv) {
     if (has(tests, "kstream")) {
         int ks[64], nk = eok_parse_cpus(klist, ks, 64), gs[16], ng = eok_parse_cpus(glist, gs, 16);
         int pfs[8], npf = eok_parse_cpus(pflist, pfs, 8);
-        size_t bytes = (size_t)(kmb * 1024 * 1024);
-        char *buf = malloc(bytes + (size_t)256 * 4096 + 4096);
+        /* pads in cache lines: --pads overrides --pitch (pow2 = 0 lines, pad = 37) */
+        int pads[32], npad = 0;
+        if (padlist) npad = eok_parse_cpus(padlist, pads, 32);
+        else {
+            if (has(pitches, "pow2")) pads[npad++] = 0;
+            if (has(pitches, "pad")) pads[npad++] = 37;
+        }
+        int maxpad = 0;
+        for (int i = 0; i < npad; i++) if (pads[i] > maxpad) maxpad = pads[i];
+        /* footprint at every k: whole stripes of k planes, at least kmb in
+         * total (rounded up, so a large k does not fall below the target) */
+        const size_t target = (size_t)(kmb * 1024 * 1024), S = (size_t)(plane_mb * 1024 * 1024);
+        size_t bytes = target;
+        for (int a = 0; a < nk; a++) {
+            size_t span = (size_t)ks[a] * (S + (size_t)maxpad * 64), st = (target + span - 1) / span;
+            if (st * span > bytes) bytes = st * span;
+        }
+        /* 2 MiB aligned: plane 0 of every stripe starts on a huge-page boundary
+         * at pad 0, and at an offset set only by the pad otherwise */
+        char *buf = eok_alloc(bytes + 4096);
         if (!buf) { fprintf(stderr, "alloc failed\n"); return 1; }
-        for (size_t i = 0; i + sizeof(float) <= bytes + (size_t)256 * 4096 + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
+        for (size_t i = 0; i + sizeof(float) <= bytes + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
+        /* configurations, optionally shuffled (--shuffle SEED) so that order
+         * effects are randomized across the processes of one point */
+        typedef struct { int k, g, pad, pfd; } kcfg;
+        kcfg *cf = malloc(sizeof(kcfg) * (size_t)(nk * ng * npad * npf) + 1);
+        int ncf = 0;
         for (int a = 0; a < nk; a++)
             for (int b = 0; b < ng; b++)
-                for (int pd = 0; pd < 2; pd++)
-                for (int q = 0; q < npf; q++) {
-                    if (!has(pitches, pd ? "pad" : "pow2")) continue;
-                    c.pfd = (size_t)pfs[q];
-                    size_t k = (size_t)ks[a], S = (size_t)(plane_mb * 1024 * 1024);
-                    c.buf = buf;
-                    c.k = (int)k;
-                    c.g = (size_t)gs[b];
-                    c.S = S;
-                    c.pitch = S + (pd ? 37 * 64 : 0);
-                    c.stripes = bytes / (k * c.pitch);
-                    if (c.stripes < 1) { fprintf(stderr, "kstream: k=%zu needs --kmb >= %zu\n", k, k * c.pitch >> 20); continue; }
-                    if (c.S / (size_t)nt % c.g) continue;
-                    c.passes = 1;
-                    double t0 = eok_now();
-                    eok_team(nt, kstream_fn, &c);
-                    double dt = eok_now() - t0;
-                    c.passes = (long)(min_s / (dt > 1e-4 ? dt : 1e-4)) + 1;
-                    eok_pmu pmu;
-                    eok_pmu_open(&pmu, events, ncpu ? cpus[0] : 0);
-                    s = timeit(1, kstream_fn, &c, 0, nt, 1, reps < 5 ? reps : 5, &pmu);
-                    double work = (double)k * (double)S * (double)c.stripes * (double)c.passes;
-                    char extra[1024];
-                    int len = snprintf(extra, sizeof extra,
-                                       ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pf_bytes\":%zu,\"plane_bytes\":%zu,"
-                                       "\"stripes\":%zu,\"bytes_per_rep\":%.0f,\"anon_huge_kb\":%ld,\"pmu_reps\":%d,\"pmu\":",
-                                       k, c.g, pd ? "pad" : "pow2", c.pfd, S, c.stripes, work, anon_huge_kb(), reps < 5 ? reps : 5);
-                    FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
-                    if (mf) { eok_pmu_json(mf, &pmu); fclose(mf); }
-                    eok_pmu_close(&pmu);
-                    emit("kstream", nt, "GB/s", work, s, extra);
-                }
+                for (int d = 0; d < npad; d++)
+                    for (int q = 0; q < npf; q++) cf[ncf++] = (kcfg){ks[a], gs[b], pads[d], pfs[q]};
+        if (shuffle) {
+            unsigned long long x = (unsigned long long)shuffle * 6364136223846793005ULL + 1442695040888963407ULL;
+            for (int i = ncf - 1; i > 0; i--) {
+                x = x * 6364136223846793005ULL + 1442695040888963407ULL;
+                int j = (int)((x >> 33) % (unsigned long long)(i + 1));
+                kcfg t = cf[i]; cf[i] = cf[j]; cf[j] = t;
+            }
+        }
+        for (int ci = 0; ci < ncf; ci++) {
+            const size_t k = (size_t)cf[ci].k;
+            c.pfd = (size_t)cf[ci].pfd;
+            c.buf = buf;
+            c.k = (int)k;
+            c.g = (size_t)cf[ci].g;
+            c.S = S;
+            c.pitch = S + (size_t)cf[ci].pad * 64;
+            c.stripes = (target + k * c.pitch - 1) / (k * c.pitch);
+            if (c.S / (size_t)nt % c.g) continue;
+            c.gen = ks_lookup(c.k, (int)c.g, c.pfd != 0, &c.step);
+            if (c.gen && (c.S / (size_t)nt) % c.step) c.gen = NULL;
+            c.passes = 1;
+            double t0 = eok_now();
+            eok_team(nt, kstream_fn, &c);
+            double dt = eok_now() - t0;
+            c.passes = (long)(min_s / (dt > 1e-4 ? dt : 1e-4)) + 1;
+            eok_pmu pmu;
+            eok_snap s0, s1;
+            eok_pmu_open(&pmu, events, ncpu ? cpus[0] : 0);
+            eok_snap_take(&s0, cpus, ncpu ? (ncpu < nt ? ncpu : nt) : 0);
+            s = timeit(1, kstream_fn, &c, 0, nt, 1, reps < 5 ? reps : 5, &pmu);
+            eok_snap_take(&s1, cpus, ncpu ? (ncpu < nt ? ncpu : nt) : 0);
+            double work = (double)k * (double)S * (double)c.stripes * (double)c.passes;
+            char pitchname[16];
+            if (cf[ci].pad == 0) snprintf(pitchname, sizeof pitchname, "pow2");
+            else if (cf[ci].pad == 37) snprintf(pitchname, sizeof pitchname, "pad");
+            else snprintf(pitchname, sizeof pitchname, "pad%d", cf[ci].pad);
+            char extra[2048];
+            int len = snprintf(extra, sizeof extra,
+                               ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pad_lines\":%d,\"pf_bytes\":%zu,"
+                               "\"plane_bytes\":%zu,\"stripes\":%zu,\"footprint_mb\":%.0f,\"llc_kb\":%.0f,"
+                               "\"bytes_per_rep\":%.0f,\"loop\":\"%s\",\"page\":%ld,\"anon_huge_kb\":%ld,"
+                               "\"proc\":\"%s\",\"order\":%d,\"pmu_reps\":%d,\"sys\":",
+                               k, c.g, pitchname, cf[ci].pad, c.pfd, S, c.stripes,
+                               (double)(k * c.pitch * c.stripes) / (1024.0 * 1024.0), llc_mb * 1024, work,
+                               c.gen ? "gen" : "generic", sysconf(_SC_PAGESIZE), anon_huge_kb(), procid, ci,
+                               reps < 5 ? reps : 5);
+            FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
+            if (mf) {
+                eok_snap_json(mf, &s0, &s1);
+                fprintf(mf, ",\"pmu\":");
+                eok_pmu_json(mf, &pmu);
+                fclose(mf);
+            }
+            eok_pmu_close(&pmu);
+            emit("kstream", nt, "GB/s", work, s, extra);
+        }
+        free(cf);
         free(buf);
     }
 

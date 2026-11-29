@@ -52,7 +52,7 @@ typedef struct {
 } opts_t;
 
 static void *xmalloc(size_t n) {
-    void *p = malloc(n ? n : 1);
+    void *p = eok_alloc(n);
     if (!p) { fprintf(stderr, "out of memory (%zu bytes)\n", n); exit(1); }
     memset(p, 0, n);                         /* touch every page before timing */
     return p;

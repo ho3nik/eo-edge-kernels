@@ -162,7 +162,7 @@ static void run_groups(const k2_stack *s, k2_gfn fn, size_t g0, size_t g1, float
         /* 4 groups = 256 consecutive pixels of every date, copied to one
          * buffer (T * 1 KB for float), then processed as a blocked strip */
         enum { S = 4 * G };
-        char *buf = malloc((size_t)s->T * S * es);
+        char *buf = eok_alloc((size_t)s->T * S * es);
         for (; g + 4 <= g1; g += 4) {
             for (int t = 0; t < s->T; t++)
                 memcpy(buf + (size_t)t * S * es, x + (g * G + (size_t)t * s->tstride) * es, S * es);

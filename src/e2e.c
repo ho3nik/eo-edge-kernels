@@ -55,7 +55,7 @@ typedef struct {
 } e2e_t;
 
 static void *xmalloc(size_t n) {
-    void *p = malloc(n ? n : 1);
+    void *p = eok_alloc(n);
     if (!p) { fprintf(stderr, "out of memory (%zu bytes)\n", n); exit(1); }
     memset(p, 0, n);
     return p;
@@ -69,7 +69,7 @@ static uint8_t *read_file(const char *dir, const char *name, size_t *n) {
     fseek(f, 0, SEEK_END);
     long sz = ftell(f);
     fseek(f, 0, SEEK_SET);
-    uint8_t *p = malloc((size_t)sz);
+    uint8_t *p = eok_alloc((size_t)sz);
     if (!p || fread(p, 1, (size_t)sz, f) != (size_t)sz) { fprintf(stderr, "read %s failed\n", path); exit(1); }
     fclose(f);
     *n = (size_t)sz;
@@ -133,8 +133,8 @@ static void fused_fn(size_t lo, size_t hi, int tid, void *p) {
     (void)tid;
     const int W = e->W, T = e->T, bw = W / 32;
     struct libdeflate_decompressor *d = e->use_zlib ? NULL : libdeflate_alloc_decompressor();
-    uint16_t *t4 = malloc(e->P * 2), *t8 = malloc(e->P * 2);
-    uint8_t *ts = malloc(e->P / 4);
+    uint16_t *t4 = eok_alloc(e->P * 2), *t8 = eok_alloc(e->P * 2);
+    uint8_t *ts = eok_alloc(e->P / 4);
     for (size_t t = lo; t < hi; t++) {
         const int64_t *ix = e->idx + t * 6;
         if (inflate_tile(e, d, e->blob[0] + ix[0], (size_t)ix[1], t4, e->P * 2) ||
@@ -224,7 +224,7 @@ int main(int argc, char **argv) {
         size_t bn;
         uint8_t *b = read_file(cd, "b04.bin", &bn);
         size_t cap = (size_t)64 << 20, got = 0;
-        uint8_t *tmp = malloc(cap);
+        uint8_t *tmp = eok_alloc(cap);
         struct libdeflate_decompressor *d = libdeflate_alloc_decompressor();
         if (libdeflate_zlib_decompress(d, b + e.idx[0], (size_t)e.idx[1], tmp, cap, &got) != LIBDEFLATE_SUCCESS) {
             fprintf(stderr, "cannot inflate the first tile\n");

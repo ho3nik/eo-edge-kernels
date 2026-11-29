@@ -338,9 +338,11 @@ int eok_pmu_open(eok_pmu *p, const char *list, int cpu) {
         }
         p->fd[p->n] = (int)fd;
         p->scale[p->n] = scale;
+        if (!slash) p->core = 1;
         snprintf(p->name[p->n], sizeof p->name[p->n], "%s", tok);
         p->n++;
     }
+    if (p->core) __atomic_add_fetch(&eok_pool_off, 1, __ATOMIC_RELEASE);
     return p->n;
 }
 
@@ -364,6 +366,8 @@ void eok_pmu_stop(eok_pmu *p) {
 
 void eok_pmu_close(eok_pmu *p) {
     for (int i = 0; i < p->n; i++) close(p->fd[i]);
+    if (p->core) __atomic_sub_fetch(&eok_pool_off, 1, __ATOMIC_RELEASE);
+    p->core = 0;
     p->n = 0;
 }
 #else

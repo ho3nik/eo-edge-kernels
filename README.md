@@ -6,13 +6,16 @@ The question is why the kernel runs below the memory roofline, and which fix rec
 
 One growing season is 47 scenes. The median reads all 47 for every pixel. Stored one plane per scene, that is 47 concurrent read streams (141 for the fused kernel that reads the raw bands). Their pitch is a power of two, so they also collide in the same cache sets.
 
-The study separates four possible causes on a microbenchmark, then measures what each one costs the real kernel:
-- **cache-set aliasing**, fixed by padding the planes;
+The study separates the possible causes on a microbenchmark, then measures what each one costs the real kernel:
+- **cache-set aliasing**: same-offset lines compete for the same cache sets;
+- **TLB-set aliasing**: planes 2 MiB apart share their low page-number bits, so their translations compete for the same set of a set-associative TLB;
 - **prefetch coverage**, fixed by software prefetch;
-- **TLB pressure**;
+- **TLB capacity pressure**;
 - **a residual** at compulsory traffic.
 
-`DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far.
+Padding each plane fixes both set effects at once, so a pad factorial separates them: a 1-line pad moves cache sets but not TLB sets, a 64-line pad the reverse. A trace-driven cache/TLB model predicts, for every board, which counters each pad should change; the predictions are committed before the boards run.
+
+`DESIGN.md` has the hypotheses, decision rules and run plan. `REPORT.md` has the results so far. `docs/predictions/` has the model's predictions.
 
 ## What is here
 
@@ -28,6 +31,9 @@ The study separates four possible causes on a microbenchmark, then measures what
 | `tools/gen_network.py` | generates and verifies the median network (Batcher, 543 → 341 comparators) |
 | `tools/run.sh` | the board runner: POSIX sh, pins clocks, logs power, restores state |
 | `tools/check_asm.sh` | checks that the scalar kernels are really branchy, branch-free or scalar |
+| `tools/gen_kstream.py`, `tools/kstream_ipb.py` | generates the k-stream loops; measures their instructions per byte from the disassembly |
+| `tools/cachesim.c`, `tools/predict.py` | trace-driven cache/TLB model of the k-stream benchmark; predicted counters per board |
+| `tests/` | correctness suite, k-stream loop check, and a test of every decision rule on synthetic runs |
 | `python/reference.py` | NumPy definitions of every kernel; the harness checks against them |
 | `python/analyze.py` | tables, figures and verdicts from the runs |
 | `python/ee_parity.py` | Earth Engine parity check of the composite and Gi\* |
@@ -57,6 +63,8 @@ make              # native build for this machine
 make check-asm    # disassembly checks of the scalar kernels
 sh tests/check_all.sh build/gcc/bench                                # correctness, native
 RUNNER=qemu-aarch64-static sh tests/check_all.sh build/a76/bench     # correctness, emulated NEON
+python3 tests/test_analyze.py                                        # decision rules on synthetic runs
+python3 tools/kstream_ipb.py build/a76/ceilings aarch64-linux-gnu-objdump --md   # loop instructions per byte
 ```
 
 Every integer path matches the NumPy reference bit for bit, and float paths match to the stated tolerance.
@@ -66,8 +74,8 @@ Every integer path matches the NumPy reference bit for bit, and float paths matc
 Copy the repository, including `build/` and `data/w1024`, to the board, for example with `rsync -a`. Then:
 
 ```sh
-sudo sh tools/run.sh --only tune      # day 1: prefetch distance per cluster
-sudo sh tools/run.sh                  # tier 1, every cluster of this board
+sudo sh tools/run.sh --only tune      # day 1: prefetch distance per cluster (stored for later runs)
+sudo sh tools/run.sh                  # tier 1, every cluster of this board (runs the correctness check first)
 sudo sh tools/run.sh --tier 2         # tier 1 + tier 2
 ```
 
@@ -79,7 +87,7 @@ The runner:
 - logs the board's power sensor;
 - restores everything on exit.
 
-Results go to `results/<board>-<core>-boot<id>-<time>/`. Repeat tier 1 after two more reboots.
+Results go to `results/<board>-<core>-boot<id>-<time>/`. Repeat tier 1 after two more reboots. On the Pi 5, also boot once with 4 KB pages; those runs are labelled `pi5-a76-p4k` and analysed as their own cluster.
 
 Board checks on day 1:
 - `ls /sys/bus/event_source/devices/*/events | head` shows the PMU events. `rockchip_ddr` should be there on the Orange Pi; it needs a mainline kernel.

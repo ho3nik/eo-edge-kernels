@@ -8,3 +8,4 @@ build/
 results/
 __pycache__/
 *.pyc
+src/kstream_gen.h

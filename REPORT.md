@@ -28,7 +28,7 @@
 | Native x86 (AVX-512, GCC 13), 55 kernel × variant × layout configurations vs the NumPy reference | 55/55 pass |
 | NEON builds for Cortex-A76, A55 and A57, same suite under qemu-aarch64 | see "Emulated NEON" below |
 | Integer paths (int16 NDVI, int16 median, layouts) | bit-exact |
-| Float paths | bit-exact, except the reciprocal path (within 2×10⁻⁶; 1.2×10⁻⁷ on AVX-512) and Gi\* (\|Δz\| ≤ 3×10⁻⁴, ≥ 99.999% agreement on \|z\| > 1.96) |
+| Float paths | bit-exact, except two. The reciprocal NDVI path is allowed 2×10⁻⁶ and differs by at most 1.2×10⁻⁷ on x86. Gi\* is allowed \|Δz\| ≤ 10⁻³ with ≥ 99.99% agreement on \|z\| > 1.96; observed \|Δz\| ≤ 3×10⁻⁴ and ≥ 99.9999% agreement |
 | End-to-end decode of the 141 compressed COG tiles | bit-identical to the rasterio-decoded stack; median bit-identical to the reference |
 | Disassembly of the RQ3 scalar kernels on all four builds | branchy kernel keeps its data-dependent branch, branch-free kernel has none in its inner loops, scalar network has no vector instructions |
 

@@ -1,0 +1,1093 @@
+cluster,variant,page,k,pad,l1_mpl,l2_mpl,l3_mpl,dtlb_mpkb,walks_pkb
+x86-devhost,DTLB 64x4-way,4K,1,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,1,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,1,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,1,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,1,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,1,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,1,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,2,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,4,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,8,0,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,8,1,1.0,1.0,0.0,61.75,0.25
+x86-devhost,DTLB 64x4-way,4K,8,8,1.0,1.0,0.0,44.25,0.25
+x86-devhost,DTLB 64x4-way,4K,8,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,8,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,8,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,8,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,12,0,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,12,1,1.0,1.0,0.0,62.5,0.25
+x86-devhost,DTLB 64x4-way,4K,12,8,1.0,1.0,0.0,50.8333,0.25
+x86-devhost,DTLB 64x4-way,4K,12,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,12,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,12,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,12,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,16,0,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,16,1,1.0,1.0,0.0,62.875,0.25
+x86-devhost,DTLB 64x4-way,4K,16,8,1.0,1.0,0.0,54.125,0.25
+x86-devhost,DTLB 64x4-way,4K,16,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,16,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,16,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,16,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,24,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64x4-way,4K,24,1,1.0,1.0,0.0,63.25,53.0
+x86-devhost,DTLB 64x4-way,4K,24,8,1.0,1.0,0.0,57.4167,0.25
+x86-devhost,DTLB 64x4-way,4K,24,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,24,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,24,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,24,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,32,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64x4-way,4K,32,1,1.0,1.0,0.0,63.4375,55.75
+x86-devhost,DTLB 64x4-way,4K,32,8,1.0,1.0,0.0,59.0625,0.25
+x86-devhost,DTLB 64x4-way,4K,32,32,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,32,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,32,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,32,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,47,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64x4-way,4K,47,1,1.0,1.0,0.0,63.617,58.383
+x86-devhost,DTLB 64x4-way,4K,47,8,1.0,1.0,0.0,60.6383,0.25
+x86-devhost,DTLB 64x4-way,4K,47,32,4.0,1.0,0.0,0.3883,0.25
+x86-devhost,DTLB 64x4-way,4K,47,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,47,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,47,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,64,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64x4-way,4K,64,1,1.0,1.0,0.0,63.7188,59.875
+x86-devhost,DTLB 64x4-way,4K,64,8,1.0,1.0,0.0,61.5312,0.25
+x86-devhost,DTLB 64x4-way,4K,64,32,4.0,1.0,0.0,0.4844,0.25
+x86-devhost,DTLB 64x4-way,4K,64,37,1.0,1.0,0.0,24.9531,0.25
+x86-devhost,DTLB 64x4-way,4K,64,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64x4-way,4K,64,65,1.0,1.0,0.0,4.9062,0.25
+x86-devhost,DTLB 64x4-way,4K,96,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64x4-way,4K,96,1,1.0,1.0,0.0,63.8125,61.25
+x86-devhost,DTLB 64x4-way,4K,96,8,1.0,1.0,0.0,62.3542,0.25
+x86-devhost,DTLB 64x4-way,4K,96,32,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,96,37,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,96,64,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,96,65,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,141,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64x4-way,4K,141,1,1.0,1.0,0.0,63.8723,62.1277
+x86-devhost,DTLB 64x4-way,4K,141,8,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,141,32,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,141,37,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,141,64,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,4K,141,65,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64x4-way,2M,1,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,1,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,1,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,1,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,1,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,1,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,1,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,2,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,4,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,8,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,12,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,0,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,16,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,24,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,32,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,32,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,32,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,47,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,32,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,64,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,0,4.0,4.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,1,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,8,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,32,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,37,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,64,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,96,65,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,0,4.0,4.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,1,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,8,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,32,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,37,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,64,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64x4-way,2M,141,65,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,4K,1,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,1,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,1,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,1,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,1,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,1,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,1,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,2,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,4,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,8,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,0,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,64,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,12,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,0,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,16,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,0,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,32,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,24,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,0,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,32,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,32,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,0,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,32,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,47,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,0,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,1,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,8,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,32,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,37,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,64,4.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,64,65,1.0,1.0,0.0,0.25,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,96,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64 fully assoc.,4K,96,1,1.0,1.0,0.0,64.0,61.25
+x86-devhost,DTLB 64 fully assoc.,4K,96,8,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,96,32,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,96,37,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,96,64,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,96,65,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,141,0,4.0,1.0,0.0,64.0,64.0
+x86-devhost,DTLB 64 fully assoc.,4K,141,1,1.0,1.0,0.0,64.0,62.1277
+x86-devhost,DTLB 64 fully assoc.,4K,141,8,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,141,32,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,141,37,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,141,64,4.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,4K,141,65,1.0,1.0,0.0,64.0,0.25
+x86-devhost,DTLB 64 fully assoc.,2M,1,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,1,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,1,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,1,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,1,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,1,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,1,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,2,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,4,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,8,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,0,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,64,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,12,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,0,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,16,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,32,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,24,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,32,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,32,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,32,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,47,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,0,4.0,4.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,1,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,8,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,32,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,37,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,64,4.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,64,65,1.0,1.0,0.0,0.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,0,4.0,4.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,1,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,8,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,32,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,37,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,64,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,96,65,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,0,4.0,4.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,1,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,8,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,32,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,37,1.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,64,4.0,1.0,0.0,64.0,0.0
+x86-devhost,DTLB 64 fully assoc.,2M,141,65,1.0,1.0,0.0,64.0,0.0
+pi5-a76,L1D index bits 12-13 physical,16K,1,0,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,1,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,1,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,1,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,1,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,1,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,1,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,0,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,2,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,0,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,4,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,0,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,8,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,0,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,12,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,0,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,16,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,0,4.0,1.6927,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,64,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,24,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,0,4.0,2.7578,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,64,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,32,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,0,4.0,3.8325,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,32,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,64,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,47,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,64,0,4.0,3.9863,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 physical,16K,64,1,1.0,1.0,1.0,64.0,63.5508
+pi5-a76,L1D index bits 12-13 physical,16K,64,8,1.0,1.0,1.0,64.0,60.2695
+pi5-a76,L1D index bits 12-13 physical,16K,64,32,4.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,64,37,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,64,64,4.0,1.0195,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,64,65,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,96,0,4.0,4.0,1.3529,64.0,64.0
+pi5-a76,L1D index bits 12-13 physical,16K,96,1,1.0,1.0,1.0,64.0,63.7005
+pi5-a76,L1D index bits 12-13 physical,16K,96,8,1.0,1.0,1.0,64.0,61.513
+pi5-a76,L1D index bits 12-13 physical,16K,96,32,4.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,96,37,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,96,64,4.0,1.499,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,96,65,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,141,0,4.0,4.0,3.1286,64.0,64.0
+pi5-a76,L1D index bits 12-13 physical,16K,141,1,1.0,1.0,1.0,64.0,63.7961
+pi5-a76,L1D index bits 12-13 physical,16K,141,8,2.383,1.0,1.0,64.0,62.3067
+pi5-a76,L1D index bits 12-13 physical,16K,141,32,4.0,1.0657,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,141,37,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,141,64,4.0,2.916,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,16K,141,65,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 physical,4K,1,0,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,1,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,1,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,1,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,1,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,1,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,1,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,0,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,2,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,0,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,4,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,0,1.1602,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,64,1.1602,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,8,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,0,2.0208,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,32,1.0391,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,64,2.0208,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,12,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,0,2.6074,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,32,1.2109,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,64,2.6074,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,16,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,0,3.6237,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,32,1.8639,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,64,3.6237,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,24,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,0,3.9287,1.0088,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,32,2.6177,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,64,3.9287,1.0088,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,32,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,0,3.9973,1.012,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,8,1.0303,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,32,3.5971,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,64,3.9973,1.012,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,47,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,64,0,4.0,1.1489,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 physical,4K,64,1,1.0,1.0,1.0,64.0,63.5703
+pi5-a76,L1D index bits 12-13 physical,4K,64,8,1.1986,1.0,1.0,64.0,60.2891
+pi5-a76,L1D index bits 12-13 physical,4K,64,32,3.9067,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,64,37,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,64,64,4.0,1.1489,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,64,65,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,96,0,4.0,1.7559,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 physical,4K,96,1,1.0,1.0,1.0,64.0,63.7135
+pi5-a76,L1D index bits 12-13 physical,4K,96,8,1.8744,1.0,1.0,64.0,61.526
+pi5-a76,L1D index bits 12-13 physical,4K,96,32,3.9968,1.0431,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,96,37,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,96,64,4.0,1.7559,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,96,65,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,141,0,4.0,2.9878,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 physical,4K,141,1,1.0,1.0,1.0,64.0,63.805
+pi5-a76,L1D index bits 12-13 physical,4K,141,8,2.8889,1.0,1.0,64.0,62.3156
+pi5-a76,L1D index bits 12-13 physical,4K,141,32,4.0,1.2178,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,141,37,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,141,64,4.0,2.9878,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 physical,4K,141,65,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,16K,1,0,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,1,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,1,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,1,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,1,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,1,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,1,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,0,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,2,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,0,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,4,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,0,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,8,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,0,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,12,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,0,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,64,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,16,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,0,4.0,1.6927,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,64,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,24,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,0,4.0,2.7578,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,32,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,64,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,32,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,0,4.0,3.8325,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,1,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,8,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,32,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,37,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,64,4.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,47,65,1.0,1.0,1.0,0.0625,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,64,0,4.0,3.9863,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 virtual,16K,64,1,1.0,1.0,1.0,64.0,63.5508
+pi5-a76,L1D index bits 12-13 virtual,16K,64,8,1.0,1.0,1.0,64.0,60.2695
+pi5-a76,L1D index bits 12-13 virtual,16K,64,32,4.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,64,37,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,64,64,4.0,1.0195,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,64,65,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,96,0,4.0,4.0,1.3529,64.0,64.0
+pi5-a76,L1D index bits 12-13 virtual,16K,96,1,1.0,1.0,1.0,64.0,63.7005
+pi5-a76,L1D index bits 12-13 virtual,16K,96,8,1.0,1.0,1.0,64.0,61.513
+pi5-a76,L1D index bits 12-13 virtual,16K,96,32,4.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,96,37,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,96,64,4.0,1.499,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,96,65,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,141,0,4.0,4.0,3.1286,64.0,64.0
+pi5-a76,L1D index bits 12-13 virtual,16K,141,1,1.0,1.0,1.0,64.0,63.7961
+pi5-a76,L1D index bits 12-13 virtual,16K,141,8,2.383,1.0,1.0,64.0,62.3067
+pi5-a76,L1D index bits 12-13 virtual,16K,141,32,4.0,1.0657,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,141,37,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,141,64,4.0,2.916,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,16K,141,65,1.0,1.0,1.0,64.0,0.0625
+pi5-a76,L1D index bits 12-13 virtual,4K,1,0,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,1,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,1,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,1,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,1,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,1,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,1,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,0,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,2,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,0,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,4,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,0,4.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,8,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,0,4.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,12,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,0,4.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,64,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,16,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,0,4.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,64,4.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,24,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,0,4.0,1.0088,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,32,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,64,4.0,1.0088,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,32,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,0,4.0,1.012,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,1,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,8,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,32,4.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,37,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,64,4.0,1.012,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,47,65,1.0,1.0,1.0,0.25,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,64,0,4.0,1.1489,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 virtual,4K,64,1,1.0,1.0,1.0,64.0,63.5703
+pi5-a76,L1D index bits 12-13 virtual,4K,64,8,1.0,1.0,1.0,64.0,60.2891
+pi5-a76,L1D index bits 12-13 virtual,4K,64,32,4.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,64,37,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,64,64,4.0,1.1489,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,64,65,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,96,0,4.0,1.7559,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 virtual,4K,96,1,1.0,1.0,1.0,64.0,63.7135
+pi5-a76,L1D index bits 12-13 virtual,4K,96,8,1.0,1.0,1.0,64.0,61.526
+pi5-a76,L1D index bits 12-13 virtual,4K,96,32,4.0,1.0431,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,96,37,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,96,64,4.0,1.7559,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,96,65,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,141,0,4.0,2.9878,1.0,64.0,64.0
+pi5-a76,L1D index bits 12-13 virtual,4K,141,1,1.0,1.0,1.0,64.0,63.805
+pi5-a76,L1D index bits 12-13 virtual,4K,141,8,2.383,1.0,1.0,64.0,62.3156
+pi5-a76,L1D index bits 12-13 virtual,4K,141,32,4.0,1.2178,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,141,37,1.0,1.0,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,141,64,4.0,2.9878,1.0,64.0,0.25
+pi5-a76,L1D index bits 12-13 virtual,4K,141,65,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,0,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,1,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,0,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,2,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,0,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,4,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,0,1.1602,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,64,1.1602,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,8,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,0,2.0208,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,32,1.0391,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,64,2.0208,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,12,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,0,2.6074,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,32,1.2109,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,64,2.6074,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,16,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,0,3.6237,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,32,1.8639,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,64,3.6237,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,24,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,0,3.9287,1.0088,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,32,2.6177,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,64,3.9287,1.0088,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,32,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,0,3.9973,1.012,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,8,1.0303,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,32,3.5971,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,64,3.9973,1.012,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,47,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 physical,4K,64,0,4.0,1.1489,1.0,64.0,64.0
+rk-a76,L1D index bits 12-13 physical,4K,64,1,1.0,1.0,1.0,64.0,63.5703
+rk-a76,L1D index bits 12-13 physical,4K,64,8,1.1986,1.0,1.0,64.0,60.2891
+rk-a76,L1D index bits 12-13 physical,4K,64,32,3.9067,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,64,37,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,64,64,4.0,1.1489,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,64,65,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,96,0,4.0,1.7559,1.0,64.0,64.0
+rk-a76,L1D index bits 12-13 physical,4K,96,1,1.0,1.0,1.0,64.0,63.7135
+rk-a76,L1D index bits 12-13 physical,4K,96,8,1.8744,1.0,1.0,64.0,61.526
+rk-a76,L1D index bits 12-13 physical,4K,96,32,3.9968,1.0431,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,96,37,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,96,64,4.0,1.7559,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,96,65,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,141,0,4.0,2.9878,1.0,64.0,64.0
+rk-a76,L1D index bits 12-13 physical,4K,141,1,1.0,1.0,1.0,64.0,63.805
+rk-a76,L1D index bits 12-13 physical,4K,141,8,2.8889,1.0,1.0,64.0,62.3156
+rk-a76,L1D index bits 12-13 physical,4K,141,32,4.0,1.2178,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,141,37,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,141,64,4.0,2.9878,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 physical,4K,141,65,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,0,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,1,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,0,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,2,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,0,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,4,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,0,4.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,8,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,0,4.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,12,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,0,4.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,64,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,16,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,0,4.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,64,4.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,24,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,0,4.0,1.0088,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,32,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,64,4.0,1.0088,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,32,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,0,4.0,1.012,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,1,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,8,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,32,4.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,37,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,64,4.0,1.012,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,47,65,1.0,1.0,1.0,0.25,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,64,0,4.0,1.1489,1.0,64.0,64.0
+rk-a76,L1D index bits 12-13 virtual,4K,64,1,1.0,1.0,1.0,64.0,63.5703
+rk-a76,L1D index bits 12-13 virtual,4K,64,8,1.0,1.0,1.0,64.0,60.2891
+rk-a76,L1D index bits 12-13 virtual,4K,64,32,4.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,64,37,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,64,64,4.0,1.1489,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,64,65,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,96,0,4.0,1.7559,1.0,64.0,64.0
+rk-a76,L1D index bits 12-13 virtual,4K,96,1,1.0,1.0,1.0,64.0,63.7135
+rk-a76,L1D index bits 12-13 virtual,4K,96,8,1.0,1.0,1.0,64.0,61.526
+rk-a76,L1D index bits 12-13 virtual,4K,96,32,4.0,1.0431,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,96,37,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,96,64,4.0,1.7559,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,96,65,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,141,0,4.0,2.9878,1.0,64.0,64.0
+rk-a76,L1D index bits 12-13 virtual,4K,141,1,1.0,1.0,1.0,64.0,63.805
+rk-a76,L1D index bits 12-13 virtual,4K,141,8,2.383,1.0,1.0,64.0,62.3156
+rk-a76,L1D index bits 12-13 virtual,4K,141,32,4.0,1.2178,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,141,37,1.0,1.0,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,141,64,4.0,2.9878,1.0,64.0,0.25
+rk-a76,L1D index bits 12-13 virtual,4K,141,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,1,0,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,1,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,1,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,1,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,1,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,1,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,1,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,0,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,2,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,0,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,4,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,0,2.4922,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,64,2.4922,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,8,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,0,3.6537,1.1042,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,32,1.5469,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,64,3.6537,1.1042,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,12,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,0,3.9727,1.2754,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,32,2.5391,1.0098,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,64,3.9727,1.2754,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,16,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 physical,4K,24,0,4.0,1.9492,1.0,64.0,64.0
+rk-a55,L1D index bit 12 physical,4K,24,1,1.0,1.0,1.0,64.0,63.25
+rk-a55,L1D index bit 12 physical,4K,24,8,1.0,1.0,1.0,64.0,57.4167
+rk-a55,L1D index bit 12 physical,4K,24,32,3.6524,1.097,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,24,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,24,64,4.0,1.9492,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,24,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,32,0,4.0,2.624,1.0,64.0,64.0
+rk-a55,L1D index bit 12 physical,4K,32,1,1.0,1.0,1.0,64.0,63.4375
+rk-a55,L1D index bit 12 physical,4K,32,8,1.0,1.0,1.0,64.0,59.0625
+rk-a55,L1D index bit 12 physical,4K,32,32,3.9483,1.3081,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,32,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,32,64,4.0,2.624,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,32,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,47,0,4.0,3.522,1.0,64.0,64.0
+rk-a55,L1D index bit 12 physical,4K,47,1,1.0,1.0,1.0,64.0,63.617
+rk-a55,L1D index bit 12 physical,4K,47,8,1.467,1.0,1.0,64.0,60.6383
+rk-a55,L1D index bit 12 physical,4K,47,32,4.0,1.9146,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,47,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,47,64,4.0,3.522,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,47,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,64,0,4.0,3.8789,1.0,64.0,64.0
+rk-a55,L1D index bit 12 physical,4K,64,1,1.0,1.0,1.0,64.0,63.7188
+rk-a55,L1D index bit 12 physical,4K,64,8,2.4719,1.022,1.0,64.0,61.5312
+rk-a55,L1D index bit 12 physical,4K,64,32,4.0,2.6953,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,64,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,64,64,4.0,3.8789,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,64,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,96,0,4.0,3.9977,1.0,64.0,64.0
+rk-a55,L1D index bit 12 physical,4K,96,1,1.0,1.0,1.0,64.0,63.8125
+rk-a55,L1D index bit 12 physical,4K,96,8,3.6587,1.1136,1.0,64.0,62.3542
+rk-a55,L1D index bit 12 physical,4K,96,32,4.0,3.5496,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,96,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,96,64,4.0,3.9977,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,96,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,141,0,4.0,4.0,1.0,64.0,64.0
+rk-a55,L1D index bit 12 physical,4K,141,1,1.0,1.0,1.0,64.0,63.8723
+rk-a55,L1D index bit 12 physical,4K,141,8,3.9765,1.4603,1.0,64.0,62.8794
+rk-a55,L1D index bit 12 physical,4K,141,32,4.0,3.9398,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,141,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,141,64,4.0,4.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 physical,4K,141,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,0,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,1,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,0,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,2,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,0,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,4,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,0,4.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,64,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,8,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,0,4.0,1.1042,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,64,4.0,1.1042,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,12,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,0,4.0,1.2754,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,1,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,8,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,32,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,37,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,64,4.0,1.2754,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,16,65,1.0,1.0,1.0,0.25,0.25
+rk-a55,L1D index bit 12 virtual,4K,24,0,4.0,1.9492,1.0,64.0,64.0
+rk-a55,L1D index bit 12 virtual,4K,24,1,1.0,1.0,1.0,64.0,63.25
+rk-a55,L1D index bit 12 virtual,4K,24,8,1.0,1.0,1.0,64.0,57.4167
+rk-a55,L1D index bit 12 virtual,4K,24,32,4.0,1.097,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,24,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,24,64,4.0,1.9492,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,24,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,32,0,4.0,2.624,1.0,64.0,64.0
+rk-a55,L1D index bit 12 virtual,4K,32,1,1.0,1.0,1.0,64.0,63.4375
+rk-a55,L1D index bit 12 virtual,4K,32,8,1.0,1.0,1.0,64.0,59.0625
+rk-a55,L1D index bit 12 virtual,4K,32,32,4.0,1.3081,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,32,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,32,64,4.0,2.624,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,32,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,47,0,4.0,3.522,1.0,64.0,64.0
+rk-a55,L1D index bit 12 virtual,4K,47,1,1.0,1.0,1.0,64.0,63.617
+rk-a55,L1D index bit 12 virtual,4K,47,8,1.0,1.0,1.0,64.0,60.6383
+rk-a55,L1D index bit 12 virtual,4K,47,32,4.0,1.9146,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,47,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,47,64,4.0,3.522,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,47,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,64,0,4.0,3.8789,1.0,64.0,64.0
+rk-a55,L1D index bit 12 virtual,4K,64,1,1.0,1.0,1.0,64.0,63.7188
+rk-a55,L1D index bit 12 virtual,4K,64,8,1.0,1.0,1.0,64.0,61.5312
+rk-a55,L1D index bit 12 virtual,4K,64,32,4.0,2.6953,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,64,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,64,64,4.0,3.8789,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,64,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,96,0,4.0,3.9977,1.0,64.0,64.0
+rk-a55,L1D index bit 12 virtual,4K,96,1,1.0,1.0,1.0,64.0,63.8125
+rk-a55,L1D index bit 12 virtual,4K,96,8,4.0,1.1136,1.0,64.0,62.3542
+rk-a55,L1D index bit 12 virtual,4K,96,32,4.0,3.5496,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,96,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,96,64,4.0,3.9977,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,96,65,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,141,0,4.0,4.0,1.0,64.0,64.0
+rk-a55,L1D index bit 12 virtual,4K,141,1,1.0,1.0,1.0,64.0,63.8723
+rk-a55,L1D index bit 12 virtual,4K,141,8,4.0,1.4603,1.0,64.0,62.8794
+rk-a55,L1D index bit 12 virtual,4K,141,32,4.0,3.9398,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,141,37,1.0,1.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,141,64,4.0,4.0,1.0,64.0,0.25
+rk-a55,L1D index bit 12 virtual,4K,141,65,1.0,1.0,1.0,64.0,0.25
+nano-a57,PIPT,4K,1,0,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,1,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,1,8,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,1,32,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,1,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,1,64,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,1,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,0,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,8,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,32,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,64,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,2,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,0,1.5078,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,8,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,32,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,64,1.5078,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,4,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,0,2.7734,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,8,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,32,1.3711,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,64,2.7734,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,8,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,0,3.4167,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,8,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,32,2.1588,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,64,3.4167,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,12,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,0,3.7598,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,8,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,32,2.6836,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,64,3.7598,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,16,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,0,3.9766,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,8,1.1728,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,32,3.4336,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,64,3.9766,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,24,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,0,3.9951,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,1,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,8,1.4566,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,32,3.771,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,37,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,64,3.9951,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,32,65,1.0,1.0,0.0,0.25,0.25
+nano-a57,PIPT,4K,47,0,4.0,1.0,0.0,64.0,64.0
+nano-a57,PIPT,4K,47,1,1.0,1.0,0.0,64.0,63.617
+nano-a57,PIPT,4K,47,8,2.0395,1.0,0.0,64.0,60.6383
+nano-a57,PIPT,4K,47,32,3.9531,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,47,37,1.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,47,64,4.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,47,65,1.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,64,0,4.0,1.0,0.0,64.0,64.0
+nano-a57,PIPT,4K,64,1,1.0,1.0,0.0,64.0,63.7188
+nano-a57,PIPT,4K,64,8,2.6699,1.0,0.0,64.0,61.5312
+nano-a57,PIPT,4K,64,32,3.9951,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,64,37,1.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,64,64,4.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,64,65,1.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,96,0,4.0,1.0,0.0,64.0,64.0
+nano-a57,PIPT,4K,96,1,1.0,1.0,0.0,64.0,63.8125
+nano-a57,PIPT,4K,96,8,3.418,1.0,0.0,64.0,62.3542
+nano-a57,PIPT,4K,96,32,4.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,96,37,1.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,96,64,4.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,96,65,1.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,141,0,4.0,1.0,0.0,64.0,64.0
+nano-a57,PIPT,4K,141,1,1.0365,1.0,0.0,64.0,63.8723
+nano-a57,PIPT,4K,141,8,3.833,1.0,0.0,64.0,62.8794
+nano-a57,PIPT,4K,141,32,4.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,141,37,1.044,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,141,64,4.0,1.0,0.0,64.0,0.25
+nano-a57,PIPT,4K,141,65,1.0365,1.0,0.0,64.0,0.25

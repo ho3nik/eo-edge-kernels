@@ -1,4 +1,4 @@
-# Design (v5, approved): forty-seven streams
+# Design (v6): forty-seven streams
 
 *Why a satellite season-median kernel misses the memory roofline on edge ARM SoCs, and which fix recovers it.*
 
@@ -83,7 +83,7 @@ The kernels follow its definitions. Known differences:
 **Definitions.**
 - A cutoff is **met** when the whole bootstrap 95% CI of the ratio lies beyond it. "**Supported**", "**refuted**" and "**inconclusive**" follow from that.
 - Two ratios **differ** when their 95% CIs do not overlap. A ratio is **unchanged** when its CI lies inside [0.8, 1.25]. One ratio **exceeds** another when its CI lies wholly above the other's.
-- **Bootstrap** is hierarchical: resample boots, then runs within boots. With 3 boots there are few distinct boot resamples, so per-boot ratios are reported next to every CI.
+- **Bootstrap** is hierarchical: resample boots, then processes within boots. Each process contributes the median of its repetitions, because repetitions inside one process share its physical page allocation, which decides set conflicts at 4 KB pages (v6; v5 resampled repetitions, which narrowed the CIs). With 3 boots there are few distinct boot resamples, so per-boot ratios are reported next to every CI.
 - A verdict is "**not applicable**" when its RQ5 precondition fails, and "**not tested**" when no configuration qualifies. Either way the measured ratio is reported against the roofline prediction min(C, M)_a / min(C, M)_b.
 - Every verdict names its platform-cluster and thread count (1 or all). Pinned runs on the RK3588S keep the other cluster idle at a fixed frequency, because L3 is shared.
 
@@ -265,7 +265,7 @@ Time per stage, threads across dates. Warm runs decide RQ6; cold runs (`drop_cac
 - k-stream read;
 - fp32 and int16 min/max throughput, scalar compare/select, fp32 divide and add.
 
-The k-stream loop keeps instructions per byte constant across k: one flat visit loop with a stream index, unrolled. It is valid only if BW(k = 1, g = 16 B) is within 10% of STREAM read.
+The k-stream loop keeps instructions per byte nearly constant across k: one generated straight-line loop per (k, g, prefetch), with the compiler held to the round order and to one running pointer (`tools/gen_kstream.py`). `tools/kstream_ipb.py` measures instructions per byte from each build's disassembly (v6 dev-host build: 0.126–0.139 at g = 16 B for every k on x86, 0.189–0.213 on the ARM builds). Buffers are 2 MiB-aligned, so a 64-byte visit is one line. The footprint at every k is at least max(512 MiB, 4 × LLC). The loop is valid only if BW(k = 1, g = 16 B) is within 10% of the 16-byte STREAM read, both ways; every RQ1 verdict at a thread count where this fails is "invalid".
 
 **Byte and refill evidence.**
 - **Required on every board, from the core PMU:**
@@ -288,9 +288,9 @@ The k-stream loop keeps instructions per byte constant across k: one flat visit 
   - Jetson `nvpmodel -m 0` + `jetson_clocks`.
 - **Throttling:** checked from cpufreq `time_in_state` deltas per run. A run with < 99% of its time at the target frequency is discarded and counted.
 - **Recorded per run:** page size, THP, kernel version.
-- **Runs per configuration:**
-  - timing: 2 warm-ups, then 10 runs of ≥ 1 s each;
-  - k-stream: 5 runs of ≥ 0.5 s per point;
+- **Runs per configuration** (v6: replicated across processes, in a new random order for every process):
+  - timing: 5 processes × (2 warm-ups, then 2 runs of ≥ 1 s);
+  - k-stream: 8 processes × 2 repetitions of ≥ 0.5 s per point; counter passes 3 processes;
   - energy: 5 runs of ≥ 20 s.
   - Tier-1 configurations repeat over 3 boots. Bootstrap 95% CIs on every ratio.
 
@@ -350,7 +350,7 @@ The dev host has no Earth Engine credentials.
   - the int16-network ladder;
 - E2E on the Pi 5.
 
-Budget: about 45 min per boot per cluster, about 2–2.5 h with 3 boots.
+Budget (v6, with process replication and the pad factorial): about 2 h per boot per cluster including the counter and DVFS passes, so about 6 h per cluster with 3 boots; boots run unattended.
 
 **Day plan.**
 - **Day 1:** board checks:
@@ -385,6 +385,16 @@ Tier 2 starts only after tier 1 is complete.
 - **Roofline:** Williams et al. (CACM 2009); cache-aware roofline (Ilic et al., IEEE CAL 2014).
 - **Fusion and scheduling:** Halide (Ragan-Kelley et al., PLDI 2013).
 - **Domain:** Gi\* (Getis & Ord 1992; Ord & Getis 1995); Earth Engine (Gorelick et al. 2017); Sen2Cor (Main-Knorn et al. 2017); Cloud Score+ (Pasquarella et al. 2023).
+
+## Changes from v5 (after an independent review of the built study)
+
+1. **TLB-set aliasing** separated from cache-set aliasing: a corrected mechanism table and the pad factorial (§2b), with a dev-host prediction committed before the pad runs (tag `prereg-devhost-pads`).
+2. **Trace-driven cache/TLB model** (`tools/cachesim.c`, `tools/predict.py`): predicted refills and page walks per line for every cluster, pow2 and every pad, both page sizes; committed before any board run (`docs/predictions/`).
+3. **Replication at the process level:** 8 processes per k-stream point and 5 per kernel configuration, in random order; the bootstrap resamples processes, not repetitions.
+4. **k-stream instrument:** generated straight-line loops with near-constant instructions per byte (measured per build); 2 MiB-aligned buffers (plain `malloc` returned 16 mod 64, so 64-byte visits spanned two lines); footprint ≥ 4 × LLC at every k; the k = 1 validity check is two-sided and gates every RQ1 verdict.
+5. **Analysis implements every rule:** RQ5 σ classes, all counter clauses, the ranking, theses 1 and 2, K1, the contrasts, per-boot ratios, energy per scene; `tests/test_analyze.py` checks them on synthetic runs with known answers.
+6. **Runner:** a 4 KB-page Pi 5 boot is its own cluster (`pi5-a76-p4k`); the prefetch distance is tuned only on request and stored; analysis keys include the prefetch distance and exclude tuning runs; `--check` runs on every board first; idle DRAM traffic is counted for subtraction.
+7. **Thread pool:** persistent workers, so kernels that dispatch many short passes (unfused: 48 per call) no longer pay thread creation per pass; counted runs keep per-call threads, which perf's inherited counters require.
 
 ## Changes from v4 (reviewer approved v4; minor items applied)
 
