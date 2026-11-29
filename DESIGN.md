@@ -131,6 +131,19 @@ v5 had one TLB row and assumed padding leaves TLB behaviour unchanged. It does n
 - 2 MB pages (THP always): the 2 MB page numbers of the planes are consecutive, so TLB sets do not collide, while physically aligned planes collide in L2 sets. A 64-line pad moves bits 12–16 and spreads L2 sets but not L1D sets. So **f_64 ≥ 0.5 (CI) at k ≥ 24** if L1D aliasing alone costs little.
 - The x86 L1D has 12 ways, so if L1D refetches from L2 were costly the gap would open above k = 12; v5's knee test found it within 1.1 up to k = 16.
 
+### 2c. Physical layout (v6; added after the dev-host pad results)
+
+**Why.** On the dev host the pad factorial refuted the §2b prediction in an unexpected way: every pad, including 1 line (TLB sets still collide) and 64 lines (L1D sets still collide), recovered most of the power-of-two penalty. Neither virtually indexed structure explains it. A physically indexed one could, if the planes' physical addresses keep their virtual spacing. Linux's page allocator often returns physically contiguous runs for memory touched in order (70–99% of consecutive pages on the dev host), so a power-of-two virtual pitch can also be a power-of-two physical distance.
+
+**Design.** The same k-stream points with the pages first-touched in a random order (`--touch shuffle`): the virtual addresses, and so the VIPT L1D sets and the TLB sets, are unchanged, while the kernel assigns frames in touch order and physical colors scatter. 1 thread, g = 16 B, k ∈ {1, 16, 24, 32, 47, 64, 96, 141}, pads {0, 1, 37, 64}, 8 processes; the ordered-touch counterpart is the §2b data. Every k-stream record now carries the measured physical layout (share of consecutive pages that are physically consecutive, and the L2 page-color load of the k planes) read from `/proc/self/pagemap`.
+
+**Rule.** Where the ordered-touch gap BW(37)/BW(0) has its CI above 1.25, q = gap(shuffled) / gap(ordered):
+- **physical** if q's CI lies below 0.8;
+- **virtual** if q is unchanged (CI inside [0.8, 1.25]);
+- otherwise partly physical or unresolved.
+
+**Status.** A 3-process check before this section was written already showed the gap at k = 47 falling from 1.7–4.2× to about 1.0× under shuffled touch, so the dev-host run is a replication, not a test written in advance. On the boards it is a test: the model in §5 assumes random frames, which is the shuffled condition, and the boards' L2D/LLC refill counters and (on the RK3588S) DRAM counters can name the physically indexed structure, which the dev host cannot.
+
 ## 3. Data and kernels
 
 **Data semantics.**
@@ -386,7 +399,7 @@ Tier 2 starts only after tier 1 is complete.
 - **Fusion and scheduling:** Halide (Ragan-Kelley et al., PLDI 2013).
 - **Domain:** Gi\* (Getis & Ord 1992; Ord & Getis 1995); Earth Engine (Gorelick et al. 2017); Sen2Cor (Main-Knorn et al. 2017); Cloud Score+ (Pasquarella et al. 2023).
 
-## Changes from v5 (after an independent review of the built study)
+## Changes from v5 (after a review of the built study)
 
 1. **TLB-set aliasing** separated from cache-set aliasing: a corrected mechanism table and the pad factorial (§2b), with a dev-host prediction committed before the pad runs (tag `prereg-devhost-pads`).
 2. **Trace-driven cache/TLB model** (`tools/cachesim.c`, `tools/predict.py`): predicted refills and page walks per line for every cluster, pow2 and every pad, both page sizes; committed before any board run (`docs/predictions/`).
@@ -395,6 +408,7 @@ Tier 2 starts only after tier 1 is complete.
 5. **Analysis implements every rule:** RQ5 σ classes, all counter clauses, the ranking, theses 1 and 2, K1, the contrasts, per-boot ratios, energy per scene; `tests/test_analyze.py` checks them on synthetic runs with known answers.
 6. **Runner:** a 4 KB-page Pi 5 boot is its own cluster (`pi5-a76-p4k`); the prefetch distance is tuned only on request and stored; analysis keys include the prefetch distance and exclude tuning runs; `--check` runs on every board first; idle DRAM traffic is counted for subtraction.
 7. **Thread pool:** persistent workers, so kernels that dispatch many short passes (unfused: 48 per call) no longer pay thread creation per pass; counted runs keep per-call threads, which perf's inherited counters require.
+8. **Physical layout as a factor (§2c):** shuffled first touch, and the measured physical layout in every k-stream record. Added after the dev-host pad results refuted both virtual explanations.
 
 ## Changes from v4 (reviewer approved v4; minor items applied)
 

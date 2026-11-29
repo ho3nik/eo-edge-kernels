@@ -13,7 +13,7 @@
 #          --cluster LABEL (run one cluster, e.g. rk-a55)  --no-clock (skip pinning)
 #          --thp never|always (default never; "always" runs are labelled -thpalways)
 #
-# SECTIONS: check ceilings kstream knee pads kernels incore ladder counters dvfs e2e tier2,
+# SECTIONS: check ceilings kstream knee pads phys kernels incore ladder counters dvfs e2e tier2,
 #           and tune, which runs only when named (--only tune): it stores the prefetch
 #           distance in results/pf-<cluster>.txt for every later run, as the design
 #           tunes it once per platform-cluster.
@@ -126,6 +126,8 @@ pool_kb() {   # half of a core's L2 (A57: half of its share of the 2 MB L2)
 G_BRANCH="cpu_cycles,inst_retired,br_retired,br_mis_pred_retired,br_mis_pred,br_pred"
 G_CACHE="cpu_cycles,l1d_cache_refill,l2d_cache_refill,l3d_cache_refill,l2d_cache_wb,l3d_cache_wb"
 G_TLB="cpu_cycles,l1d_tlb_refill,dtlb_walk,l2d_tlb_refill"
+# no core PMU (for example a VM): counter passes are skipped
+if ls /sys/bus/event_source/devices/ 2>/dev/null | grep -q -E '^(cpu|cpu_core|cpu_atom|armv8.*|arm_.*)$'; then NOPMU=0; else NOPMU=1; fi
 G_DDR=""
 if [ -d /sys/bus/event_source/devices/rockchip_ddr ]; then
   G_DDR="rockchip_ddr/read-bytes,rockchip_ddr/write-bytes,rockchip_ddr/cycles"
@@ -310,6 +312,12 @@ kstream_list() {  # kstream_list THREADS [EVENTS]: tier-1 k-stream points
   echo "CEIL --tests kstream --k 1,47,141 --g 16 --pads 0,37 --pfd $PFB $k"
   echo "CEIL --tests kstream --k 47,141 --g 64,128 --pads 0,37 --pfd 0,$PFB $k"
 }
+phys_list() {    # phys_list [EVENTS]: the physical-layout factor (DESIGN §2c). The same virtual
+  # layout with pages first-touched in random order, so the kernel's frames scatter;
+  # the sequential-touch counterpart is the pads section.
+  ev=""; [ -z "${1:-}" ] || ev="--events $1"
+  echo "CEIL --tests kstream --k 1,16,24,32,47,64,96,141 --g 16 --pads 0,1,37,64 --pfd 0 --touch shuffle --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+}
 pads_list() {    # pads_list [EVENTS]: the pad factorial at 1 thread, g = 16 B. Pads in lines:
   # 1 and 65 spread cache sets but not TLB sets (65 = 64 + 1); 64 spreads TLB sets but
   # keeps every plane at the same page offset (so L1 sets alias at any page size);
@@ -405,7 +413,11 @@ for CL in $CLIST; do
   fi
 
   if want kstream; then SECTION=kstream     # includes the pow2/pad knee sweep
-    : > "$L"; for th in 1 "$NT"; do kstream_list "$th" >> "$L"; done
+    if [ "$THP" = never ]; then
+      : > "$L"; for th in 1 "$NT"; do kstream_list "$th" >> "$L"; done
+    else                                     # THP always (tier 2): the 1-thread page-size test only
+      echo "CEIL --tests kstream --k 1,2,4,8,12,16,24,32,47,64,96,141 --g 16 --pads 0,37 --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB" > "$L"
+    fi
     replicate "$KPROC" "$L"
   fi
 
@@ -417,8 +429,13 @@ for CL in $CLIST; do
   if want pads; then SECTION=pads           # cache-set vs TLB-set vs prefetcher (DESIGN 2, RQ1)
     pads_list > "$L"
     replicate "$KPROC" "$L"
-    { pads_list "$G_CACHE"; pads_list "$G_TLB"; } > "$L"
-    replicate 3 "$L"
+    if [ "$NOPMU" = 0 ]; then { pads_list "$G_CACHE"; pads_list "$G_TLB"; } > "$L"; replicate 3 "$L"; fi
+  fi
+
+  if want phys; then SECTION=phys           # physical layout: shuffled first touch (DESIGN §2c)
+    phys_list > "$L"
+    replicate "$KPROC" "$L"
+    if [ "$NOPMU" = 0 ]; then { phys_list "$G_CACHE"; phys_list "$G_TLB"; } > "$L"; replicate 3 "$L"; fi
   fi
 
   if want kernels; then SECTION=kernels

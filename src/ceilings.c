@@ -34,6 +34,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
+#include <stdint.h>
 #include <time.h>
 #include <unistd.h>
 #include "par.h"
@@ -385,6 +387,95 @@ static size_t llc_bytes(int cpu) {
     return best;
 }
 
+/* Physical layout from /proc/self/pagemap (needs root for frame numbers;
+ * returns -1 otherwise). Linux's page allocator often hands out physically
+ * contiguous runs, so planes a power of two apart in virtual memory can be the
+ * same distance apart physically, and then collide in physically indexed
+ * caches even with 4 KB pages. */
+static int pm_fd = -2;
+static uint64_t pfn_of(const void *va) {
+    if (pm_fd == -2) pm_fd = open("/proc/self/pagemap", O_RDONLY);
+    if (pm_fd < 0) return 0;
+    const long ps = sysconf(_SC_PAGESIZE);
+    uint64_t e = 0;
+    if (pread(pm_fd, &e, 8, (off_t)((uintptr_t)va / (uintptr_t)ps) * 8) != 8) return 0;
+    return (e >> 63) ? (e & ((1ULL << 55) - 1)) : 0;
+}
+
+/* share of consecutive virtual pages that are also consecutive physically */
+static double phys_contig(const char *buf, size_t bytes) {
+    const long ps = sysconf(_SC_PAGESIZE);
+    size_t n = 0, c = 0;
+    uint64_t prev = pfn_of(buf);
+    if (!prev) return -1;
+    for (size_t off = (size_t)ps; off < bytes; off += (size_t)ps) {
+        uint64_t f = pfn_of(buf + off);
+        if (!f) return -1;
+        n++;
+        c += f == prev + 1;
+        prev = f;
+    }
+    return n ? (double)c / (double)n : -1;
+}
+
+/* share of planes 1..k-1 of the first stripe whose physical distance from
+ * plane 0 equals their virtual distance modulo 2 MiB: for the power-of-two
+ * pitch, the planes that land in the same physically indexed cache sets */
+static double same_mod2m(const char *buf, size_t k, size_t pitch) {
+    const long ps = sysconf(_SC_PAGESIZE);
+    const uint64_t m = (2ULL << 20) - 1;
+    uint64_t f0 = pfn_of(buf);
+    if (!f0 || k < 2) return -1;
+    const uint64_t p0 = f0 * (uint64_t)ps + ((uintptr_t)buf % (uintptr_t)ps);
+    size_t same = 0;
+    for (size_t i = 1; i < k; i++) {
+        const char *va = buf + i * pitch;
+        uint64_t f = pfn_of(va);
+        if (!f) return -1;
+        const uint64_t pa = f * (uint64_t)ps + ((uintptr_t)va % (uintptr_t)ps);
+        same += ((pa - p0) & m) == ((uint64_t)(i * pitch) & m);
+    }
+    return (double)same / (double)(k - 1);
+}
+
+/* L2 page colors: (L2 size / ways) / page size, from sysfs; 0 if unknown */
+static int l2_colors(int cpu) {
+    char path[128], buf[64];
+    long size = 0, ways = 0;
+    snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cache/index2/size", cpu);
+    FILE *f = fopen(path, "r");
+    if (f) { if (fgets(buf, sizeof buf, f)) { char *e; size = strtol(buf, &e, 10); if (*e == 'K') size <<= 10; else if (*e == 'M') size <<= 20; } fclose(f); }
+    snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cache/index2/ways_of_associativity", cpu);
+    if ((f = fopen(path, "r"))) { if (fgets(buf, sizeof buf, f)) ways = atol(buf); fclose(f); }
+    const long ps = sysconf(_SC_PAGESIZE);
+    return (size > 0 && ways > 0 && size / ways >= ps) ? (int)(size / ways / ps) : 0;
+}
+
+/* How many of the k planes share one L2 page color at the same offset,
+ * averaged over 16 offsets spread through the plane, as a share of k.
+ * About 1/colors (balls in bins) for random frames; near 1 when the planes
+ * are physically congruent, so their lines compete for the same L2 sets. */
+static double color_load(const char *buf, size_t k, size_t pitch, size_t plane, int colors) {
+    if (colors < 2 || k < 2) return -1;
+    const long ps = sysconf(_SC_PAGESIZE);
+    int cnt[1024];
+    double acc = 0;
+    for (int j = 0; j < 16; j++) {
+        const size_t o = (plane / 16) * (size_t)j;
+        memset(cnt, 0, sizeof(int) * (size_t)(colors < 1024 ? colors : 1024));
+        int mx = 0;
+        for (size_t i = 0; i < k; i++) {
+            uint64_t f = pfn_of(buf + i * pitch + o);
+            if (!f) return -1;
+            int c = (int)(f % (uint64_t)colors) & 1023;
+            if (++cnt[c] > mx) mx = cnt[c];
+        }
+        acc += mx;
+        (void)ps;
+    }
+    return acc / 16.0 / (double)k;
+}
+
 static int has(const char *list, const char *name) {
     size_t n = strlen(name);
     for (const char *p = list; (p = strstr(p, name)); p += n)
@@ -410,6 +501,7 @@ int main(int argc, char **argv) {
     const char *padlist = NULL;
     long shuffle = 0;
     double idle_s = 10;
+    int touch_shuffle = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) nt = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--cpus") && i + 1 < argc) ncpu = eok_parse_cpus(argv[++i], cpus, EOK_MAX_THREADS);
@@ -427,10 +519,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--pads") && i + 1 < argc) padlist = argv[++i];
         else if (!strcmp(argv[i], "--shuffle") && i + 1 < argc) shuffle = atol(argv[++i]);
         else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) idle_s = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--touch") && i + 1 < argc) touch_shuffle = !strcmp(argv[++i], "shuffle");
         else {
             fprintf(stderr, "usage: %s [--threads N] [--cpus LIST] [--tests LIST] [--mb MiB] [--reps R]\n"
                             "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--pads LINES,...] [--pfd BYTES,...]\n"
-                            "          [--kmb MiB] [--shuffle SEED] [--seconds S (idle)]\n"
+                            "          [--kmb MiB] [--shuffle SEED] [--seconds S (idle)] [--touch seq|shuffle]\n"
                             "          [--events LIST] [--min-seconds S]\n",
                     argv[0]);
             return 2;
@@ -579,7 +672,26 @@ int main(int argc, char **argv) {
          * at pad 0, and at an offset set only by the pad otherwise */
         char *buf = eok_alloc(bytes + 4096);
         if (!buf) { fprintf(stderr, "alloc failed\n"); return 1; }
+        /* --touch shuffle: first-touch the pages in a random order, so the
+         * kernel assigns physical frames in that order and the virtual layout
+         * (L1D sets, TLB sets) stays the same while physical colors scatter */
+        if (touch_shuffle) {
+            const size_t ps = (size_t)sysconf(_SC_PAGESIZE), np = (bytes + 4096 + ps - 1) / ps;
+            size_t *perm = malloc(sizeof(size_t) * np);
+            for (size_t i = 0; i < np; i++) perm[i] = i;
+            unsigned long long x = 0x2545F4914F6CDD1DULL ^ (unsigned long long)(eok_now() * 1e6);
+            for (size_t i = np - 1; i > 0; i--) {
+                x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+                size_t j = (size_t)(x % (unsigned long long)(i + 1)), t = perm[i];
+                perm[i] = perm[j]; perm[j] = t;
+            }
+            for (size_t i = 0; i < np; i++)
+                if (perm[i] * ps < bytes + 4096) *(volatile float *)(buf + perm[i] * ps) = 1.0f;
+            free(perm);
+        }
         for (size_t i = 0; i + sizeof(float) <= bytes + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
+        const double contig = phys_contig(buf, bytes);
+        const int colors = l2_colors(ncpu ? cpus[0] : 0);
         /* configurations, optionally shuffled (--shuffle SEED) so that order
          * effects are randomized across the processes of one point */
         typedef struct { int k, g, pad, pfd; } kcfg;
@@ -630,11 +742,13 @@ int main(int argc, char **argv) {
                                ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pad_lines\":%d,\"pf_bytes\":%zu,"
                                "\"plane_bytes\":%zu,\"stripes\":%zu,\"footprint_mb\":%.0f,\"llc_kb\":%.0f,"
                                "\"bytes_per_rep\":%.0f,\"loop\":\"%s\",\"page\":%ld,\"anon_huge_kb\":%ld,"
-                               "\"proc\":\"%s\",\"order\":%d,\"pmu_reps\":%d,\"sys\":",
+                               "\"proc\":\"%s\",\"order\":%d,\"touch\":\"%s\",\"phys_contig\":%.4f,\"same_mod2m\":%.4f,"
+                               "\"l2_colors\":%d,\"color_load\":%.4f,\"pmu_reps\":%d,\"sys\":",
                                k, c.g, pitchname, cf[ci].pad, c.pfd, S, c.stripes,
                                (double)(k * c.pitch * c.stripes) / (1024.0 * 1024.0), llc_mb * 1024, work,
                                c.gen ? "gen" : "generic", sysconf(_SC_PAGESIZE), anon_huge_kb(), procid, ci,
-                               reps < 5 ? reps : 5);
+                               touch_shuffle ? "shuffle" : "seq", contig, same_mod2m(buf, k, c.pitch),
+                               colors, color_load(buf, k, c.pitch, S, colors), reps < 5 ? reps : 5);
             FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
             if (mf) {
                 eok_snap_json(mf, &s0, &s1);

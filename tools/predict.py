@@ -103,7 +103,7 @@ def write_md(rows, out):
     L = ["# Predicted counters from the cache/TLB model (tools/cachesim.c)\n",
          "Misses per 64-byte data line (L1D, L2) and page walks per KB, one thread, 16-byte visits, mean of 3 random "
          "physical-page layouts. A compulsory miss is 1 per line; 4 per line means every 16-byte visit misses. "
-         "Walks per KB: 0.25 is one per 4 KB page; 64 is one per visit.\n"]
+         "Walks per KB: 0.25 is one per 4 KB page; 64 is one per visit. Base pages get random physical frames, which is the shuffled-touch condition of DESIGN §2c; with pages touched in order Linux often returns contiguous frames, and the boards measure both.\n"]
     for name, (pages, variants) in CLUSTERS.items():
         L.append(f"## {name}\n")
         L.append("| model | page | k | L1D pow2 / pad37 | L2 pow2 / pad37 | walks/KB pow2 / pad37 | first k with walks/visit (pow2) | first k with L1D refetch (pow2) |")

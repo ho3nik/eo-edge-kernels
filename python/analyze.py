@@ -120,6 +120,7 @@ class Cluster:
         self.dirs = set()
         self.boots = set()
         self.fp = []                                # (k-stream footprint MiB, LLC KiB)
+        self.layout = collections.defaultdict(list) # (group, pitch, k) -> [(phys_contig, color_load)]
         self.foot = ""
 
 
@@ -132,7 +133,7 @@ def kkey(res, freq):
 
 def kskey(res, freq, section):
     return (res["k"], res["g"], res["pitch"], res.get("pf_bytes", 0), res["threads"], freq,
-            "pads" if section == "pads" else "main")
+            section if section in ("pads", "phys") else "main")
 
 
 def index(recs):
@@ -182,6 +183,8 @@ def index(recs):
             key = kskey(res, freq, sec)
             pitch_b = res["plane_bytes"] + res.get("pad_lines", 37 if res["pitch"] == "pad" else 0) * 64
             c.fp.append((res.get("footprint_mb") or res["stripes"] * res["k"] * pitch_b / 2 ** 20, res.get("llc_kb")))
+            if res.get("phys_contig", -1) >= 0:
+                c.layout[(key[6], res["pitch"], res["k"])].append((res["phys_contig"], res.get("color_load", -1)))
             if counted(res):
                 c.kscnt[key].append((boot, res))
             elif not counter_pass(res):
@@ -346,11 +349,15 @@ def cnt_group(c, key, events, unit):
     kernel keys"""
     store = c.kscnt if unit in ("line", "kb") else c.kcnt
     G = collections.defaultdict(list)
+    idle = idle_ddr_rate(c) if any(e.startswith("rockchip_ddr/") for e in events) else 0.0
     for boot, res in store.get(key, []):
         pmu = res.get("pmu") or {}
         if not all(e in pmu for e in events):
             continue
         v = sum(pmu[e] for e in events)
+        if idle:                                  # DRAM counters count every bus master: subtract idle traffic
+            dur = res["t_med"] * res["pmu_calls"] if "t_med" in res else (res["bytes_per_rep"] * res.get("pmu_reps", 1) / (res["median"] * 1e9))
+            v = max(v - idle * dur, 0.0)
         if unit == "line":
             v /= res["bytes_per_rep"] * res.get("pmu_reps", 1) / 64
         elif unit == "kb":
@@ -359,6 +366,18 @@ def cnt_group(c, key, events, unit):
             v /= res["pmu_calls"] * res["pixels"] * res["T"]
         G[boot].append(np.array([v]))
     return dict(G) or None
+
+
+def idle_ddr_rate(c):
+    """DRAM bytes per second with the board idle (DESIGN §5), from the idle windows"""
+    rates = []
+    for r in c.idle:
+        res = r.get("result") if isinstance(r.get("result"), dict) else None
+        pmu = (res or {}).get("pmu") or {}
+        rb, wb = pmu.get("rockchip_ddr/read-bytes"), pmu.get("rockchip_ddr/write-bytes")
+        if rb is not None and wb is not None and res.get("seconds"):
+            rates.append((rb + wb) / res["seconds"])
+    return float(np.median(rates)) if rates else 0.0
 
 
 def llc_events(c):
@@ -588,22 +607,85 @@ def pads(c, V, T):
              "of n cache lines, and recovery fractions f_n = (BW(n) − BW(0)) / (BW(37) − BW(0)).\n\n"
              "| k | pow2 GB/s | n=1 | n=8 | n=32 | n=37 | n=64 | n=65 | f_1 | f_64 | f_65 |\n"
              "|---|---|---|---|---|---|---|---|---|---|---|\n" + "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    evaluated = []
     for k in (24, 32, 47, 64):
         if k not in rec:
             continue
         r, f = rec[k]
         if r[37] is None or r[37]["lo"] < 1.25:
             v = "not evaluated (BW(37)/BW(0) CI not above 1.25)"
+        elif f[1] and f[64] and f[1]["lo"] >= 0.5 and f[64]["lo"] >= 0.5:
+            v = "neither: both pads recover more than half the gap"
+            evaluated.append((k, f))
         elif exceeds(f[64], f[1]):
             v = "TLB-set dominant (f_64 > f_1)"
+            evaluated.append((k, f))
         elif exceeds(f[1], f[64]):
             v = "cache-set dominant (f_1 > f_64)"
+            evaluated.append((k, f))
         else:
             v = "unresolved"
+            evaluated.append((k, f))
         extra = "" if f[65] is None or unchanged(f[65]) else "; f_65 not unchanged from 1"
         V.append(("§2b pad factorial: which set effect", f"k={k}, 1 thread", None,
                   f"{v} (f_1 {fmt(f[1])}, f_64 {fmt(f[64])}, f_65 {fmt(f[65])}){extra}"))
+    if evaluated and c.core == "x86":
+        # the dev-host prediction (DESIGN §2b): TLB-set dominant at k = 24, 32, 47, 64. Under TLB-set
+        # dominance pad 1, which keeps TLB sets aliased, cannot recover more than half of the gap.
+        if any(f[1] and f[1]["lo"] >= 0.5 for _, f in evaluated):
+            v = "refuted: pad 1 recovers more than half the gap at k = " + ", ".join(str(k) for k, f in evaluated if f[1] and f[1]["lo"] >= 0.5)
+        elif len(evaluated) == 4 and all(exceeds(f[64], f[1]) for _, f in evaluated):
+            v = "supported"
+        else:
+            v = "inconclusive"
+        V.append(("§2b dev-host prediction: TLB-set dominant (f_64 > f_1) at k = 24, 32, 47, 64", "1 thread", None, v))
     return rec
+
+
+# ------------------------------------------------------------- physical layout
+def phys(c, V, T):
+    """DESIGN §2c: the same virtual layout with sequential vs shuffled first
+    touch. A physically indexed cause shrinks the pow2 gap under shuffle; a
+    virtually indexed one (VIPT L1D sets, TLB sets) leaves it unchanged."""
+    keys = [x for x in c.ks if x[6] == "phys" and x[4] == 1 and x[5] == "hi"]
+    if not keys:
+        return None
+    rows, out = [], {}
+    for k in sorted({x[0] for x in keys}):
+        gs = ratio(ks(c, k, 16, "pad", 0, 1, grp="pads"), ks(c, k, 16, "pow2", 0, 1, grp="pads"))
+        gx = ratio(ks(c, k, 16, "pad", 0, 1, grp="phys"), ks(c, k, 16, "pow2", 0, 1, grp="phys"))
+        q = None
+        if gs and gx:
+            num = dist(ks(c, k, 16, "pad", 0, 1, grp="phys")) / dist(ks(c, k, 16, "pow2", 0, 1, grp="phys"))
+            den = dist(ks(c, k, 16, "pad", 0, 1, grp="pads")) / dist(ks(c, k, 16, "pow2", 0, 1, grp="pads"))
+            q = ci(num / den, gx["ratio"] / gs["ratio"])
+        f1, f64 = recovery_grp(c, k, 1, "phys"), recovery_grp(c, k, 64, "phys")
+        lay = lambda g: c.layout.get((g, "pow2", k), [])
+        med = lambda xs, i: f"{np.median([x[i] for x in xs]):.2f}" if xs and all(x[i] >= 0 for x in xs) else "–"
+        rows.append([k, fmt(gs), fmt(gx), fmt(q), med(lay("pads"), 0), med(lay("phys"), 0), med(lay("pads"), 1), med(lay("phys"), 1),
+                     fmt(f1), fmt(f64)])
+        out[k] = (gs, gx, q)
+        if gs and gs["lo"] >= 1.25 and q:
+            v = "physical (gap shrinks under shuffled touch)" if q["hi"] < 0.8 else \
+                "virtual (gap unchanged)" if unchanged(q) else "partly physical" if q["hi"] < 1 else "unresolved"
+            V.append(("§2c physical layout: is the pow2 gap physical or virtual?", f"k={k}, 1 thread", q, v))
+    T.append("### Physical layout (DESIGN §2c; 1 thread, g = 16 B)\n\nGap = BW(pad 37) / BW(pow2) with pages first-touched in "
+             "order (the default) and in a random order (same virtual addresses, scattered physical frames). "
+             "Contiguity = share of consecutive virtual pages that are physically consecutive; color load = share of the "
+             "k planes in the most crowded L2 page color at the same offset (about 1/colors when random).\n\n"
+             "| k | gap, ordered touch | gap, shuffled touch | shuffled / ordered | contiguity ordered | contiguity shuffled | "
+             "color load ordered | color load shuffled | f_1 shuffled | f_64 shuffled |\n|---|---|---|---|---|---|---|---|---|---|\n" +
+             "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    return out
+
+
+def recovery_grp(c, k, n, grp):
+    G0, G37, Gn = (ks(c, k, 16, pitch_name(m), 0, 1, "hi", grp) for m in (0, 37, n))
+    if not (G0 and G37 and Gn):
+        return None
+    d0, d37, dn = dist(G0), dist(G37), dist(Gn)
+    p0, p37, pn = point(G0), point(G37), point(Gn)
+    return ci((dn - d0) / (d37 - d0), (pn - p0) / (p37 - p0)) if p37 != p0 else None
 
 
 # ------------------------------------------------------------------ RQ2 / theses
@@ -750,6 +832,8 @@ def rq3(c, V, T):
 
 # ------------------------------------------------------------------ RQ4
 def rq4(c, V, R, nts, thr):
+    if not c.kern:
+        return
     for th in nts:
         gu, gf = kt(c, "unfused", "net_i16", "blk", th), kt(c, "fused", "fused_i16", "blk", th)
         f = ratio(gu, gf) if gu and gf else None
@@ -1015,6 +1099,26 @@ def fig_pads(c, rec, figs):
     plt.close(fig)
 
 
+def fig_phys(c, ph, figs):
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    kl = sorted(k for k in ph if ph[k][0] and ph[k][1])
+    for idx, (lab, col, mk) in enumerate((("pages touched in order (default)", C2, "s"), ("pages touched in random order", C1, "o"))):
+        ys = [ph[k][idx]["ratio"] for k in kl]
+        lo = [ph[k][idx]["ratio"] - ph[k][idx]["lo"] for k in kl]
+        hi = [ph[k][idx]["hi"] - ph[k][idx]["ratio"] for k in kl]
+        ax.errorbar(kl, ys, yerr=[lo, hi], color=col, marker=mk, ms=5, lw=1.5, capsize=2, label=lab)
+    ax.axhline(1, color=GRID, lw=1)
+    ax.set_xscale("log", base=2)
+    _log2_ticks(ax, kl)
+    _style(ax, f"{c.name}: power-of-two penalty vs physical layout (1 thread)", "concurrent streams k",
+           "BW(pad 37) / BW(pow2)")
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+    fig.tight_layout()
+    fig.savefig(os.path.join(figs, f"fig_phys_{c.name}.png"), dpi=150)
+    plt.close(fig)
+
+
 def fig_ladder(c, ladder, figs):
     plt = _plt()
     ths = sorted({th for _, th in ladder})
@@ -1148,6 +1252,9 @@ def analyze_cluster(c, figs):
     rec = pads(c, V, T)
     if rec:
         fig_pads(c, rec, figs)
+    ph = phys(c, V, T)
+    if ph:
+        fig_phys(c, ph, figs)
     ladder, inc = rq2(c, V, T, R, nts, thr)
     if ladder:
         fig_ladder(c, ladder, figs)
