@@ -38,6 +38,7 @@
 #include "par.h"
 #include "simd.h"
 #include "sysinfo.h"
+#include "physmap.h"
 
 #ifndef EOK_CC
 #define EOK_CC "unknown"
@@ -51,9 +52,14 @@ typedef struct {
     double min_s, incore_kb, synth_cell;
 } opts_t;
 
+/* --touch shuffle: first-touch the pages of every large buffer in random
+ * order, which scatters its physical frames (DESIGN §2c) */
+static int g_touch_shuffle;
+
 static void *xmalloc(size_t n) {
     void *p = eok_alloc(n);
     if (!p) { fprintf(stderr, "out of memory (%zu bytes)\n", n); exit(1); }
+    if (g_touch_shuffle && n >= ((size_t)2 << 20)) eok_touch_shuffle(p, n);
     memset(p, 0, n);                         /* touch every page before timing */
     return p;
 }
@@ -432,6 +438,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--min-seconds")) o.min_s = atof(v);
         else if (!strcmp(a, "--incore")) o.incore_kb = atof(v);
         else if (!strcmp(a, "--synth-cell")) o.synth_cell = atof(v);
+        else if (!strcmp(a, "--touch")) g_touch_shuffle = !strcmp(v, "shuffle");
         else usage(argv[0]);
         i++;
     }
@@ -452,6 +459,7 @@ int main(int argc, char **argv) {
     call_fn fn = NULL;
     double bpp = 0;              /* compulsory bytes per output pixel */
     size_t npx = 0;              /* output pixels per call */
+    double phys_c = -1, phys_col = -1;   /* physical layout of the input planes (pagemap) */
     float *ref = NULL;
     const char *rule = "exact";
     double tol = 0, dis = -1;
@@ -518,6 +526,12 @@ int main(int argc, char **argv) {
         } else { fprintf(stderr, "unknown --layout %s\n", lay); return 2; }
         c.st = st;
         npx = s.P;
+        if (!st.copyin && st.tstride != G) {   /* date-major planes: T streams `tstride` apart */
+            phys_c = phys_contig((const char *)st.x, (size_t)s.T * st.tstride * es);
+            phys_col = color_load((const char *)st.x, (size_t)s.T, st.tstride * es, s.P * es, l2_colors(o.ncpu ? o.cpus[0] : 0));
+        } else {
+            phys_c = phys_contig((const char *)st.x, (size_t)s.T * s.P * es);
+        }
         c.out = xmalloc(npx * 4);
         bpp = s.T * (double)es + 4;
         fn = call_k2;
@@ -566,6 +580,12 @@ int main(int argc, char **argv) {
         } else if (strcmp(lay, "pow2")) { fprintf(stderr, "fused layouts: pow2 pow2pf pad pf blk blkpf\n"); return 2; }
         c.raw = r;
         npx = s.P;
+        if (!r.blk) {
+            phys_c = phys_contig((const char *)r.b04, (size_t)s.T * r.pitch * 2);
+            phys_col = color_load((const char *)r.b04, (size_t)s.T, r.pitch * 2, s.P * 2, l2_colors(o.ncpu ? o.cpus[0] : 0));
+        } else {
+            phys_c = phys_contig((const char *)r.blk, s.P / G * k2_blk_bytes(s.T));
+        }
         c.out = xmalloc(npx * 4);
         bpp = s.T * 4.25 + 4;
         fn = call_fused;
@@ -713,8 +733,10 @@ int main(int argc, char **argv) {
            o.kernel, o.variant, lay, o.order, o.mask, o.threads);
     for (int i = 0; i < o.ncpu && i < o.threads; i++) printf("%s%d", i ? "," : "", o.cpus[i]);
     printf("\",\"isa\":\"%s\",\"cc\":\"%s\",\"page\":%ld,\"T\":%d,\"W\":%d,\"pf\":%d,"
-           "\"incore_groups\":%d,\"pixels\":%zu,\"bytes_per_px\":%.3f,\"calls_per_run\":%ld,",
-           EOK_ISA, EOK_CC, sysconf(_SC_PAGESIZE), s.T, s.W, o.pf, c.pool_groups, npx, bpp, tm.calls);
+           "\"incore_groups\":%d,\"pixels\":%zu,\"bytes_per_px\":%.3f,\"calls_per_run\":%ld,"
+           "\"touch\":\"%s\",\"phys_contig\":%.4f,\"color_load\":%.4f,",
+           EOK_ISA, EOK_CC, sysconf(_SC_PAGESIZE), s.T, s.W, o.pf, c.pool_groups, npx, bpp, tm.calls,
+           g_touch_shuffle ? "shuffle" : "seq", phys_c, phys_col);
     printf("\"t_med\":%.6g,\"t_min\":%.6g,\"t_q1\":%.6g,\"t_q3\":%.6g,\"mpix_s\":%.4f,\"gbs_compulsory\":%.4f,",
            med, srt[0], srt[tm.nruns / 4], srt[(3 * tm.nruns) / 4], npx / med / 1e6, npx * bpp / med / 1e9);
     printf("\"runs\":[");

@@ -59,7 +59,8 @@ def ceil(cluster, boot, fk, th, test, bw):
     return wrap(cluster, boot, "ceilings", fk, {"test": test, "threads": th, "reps": noisy(bw, 5), "page": 16384, "sys": sysd(fk)})
 
 
-def cluster_runs(name, al47=2.0, al141=3.6, k1_over_read=1.0, rk55=False, page=16384, tlb16=False):
+def cluster_runs(name, al47=2.0, al141=3.6, k1_over_read=1.0, rk55=False, page=16384, tlb16=False,
+                 cache_fused=False, flat_incore=False, flat_refill47=False, k1_speedup=None):
     """one cluster, 3 boots x 8 processes. BW in GB/s at 1 thread; all-thread
     numbers are 3.2x, with a residual that grows."""
     out = []
@@ -103,7 +104,7 @@ def cluster_runs(name, al47=2.0, al141=3.6, k1_over_read=1.0, rk55=False, page=1
                            "l1d_tlb_refill": tlb * kb, "dtlb_walk": tlb * kb * 0.1}
                     return kstream(name, b, "knee", F_HI, th, k, 16 if k != 1 or pf != -1 else 64, pad, pf, 1.0, page, pmu=pmu)
                 tl = 0.05 if not tlb16 else 0.02
-                out.append(cnt(47, 0, 0, 3.5, 1.2, tl * 5, 1.0))
+                out.append(cnt(47, 0, 0, 1.0 if flat_refill47 else 3.5, 1.0 if flat_refill47 else 1.2, tl * 5, 1.0))
                 out.append(cnt(47, 37, 0, 1.0, 1.0, tl * 5, 1.0))
                 out.append(cnt(47, 37, 512, 1.0, 1.0, tl * 5, 1.05))
                 out.append(cnt(141, 0, 0, 3.8, 3.0 if page == 16384 else 1.5, tl * 6, 1.0))
@@ -130,7 +131,15 @@ def cluster_runs(name, al47=2.0, al141=3.6, k1_over_read=1.0, rk55=False, page=1
                     out.append(kernel(name, b, sec, fk, th, "k2", "net_f32_i16", "blk", t_blk * 1.1 * (1.03 if freq == "lo" else 1), bpp_i16))
                     for kern, var, tin in (("k2", "net_i16", t_blk * 0.4), ("k2", "net_f32_i16", t_blk * 0.6), ("fused", "fused_i16", t_blk * 0.75)):
                         out.append(kernel(name, b, "incore" if freq == "hi" else "dvfs", fk, th, kern, var, "incore",
-                                          tin * (2.4 if freq == "lo" else 1), bpp_i16))
+                                          tin * ((1.2 if flat_incore else 2.4) if freq == "lo" else 1), bpp_i16))
+                    # RQ5 mixed: half the clock sensitivity of the in-core ceiling (s = 0.5)
+                    out.append(kernel(name, b, sec, fk, th, "k2", "net_f32", "blk", t_blk * 1.2 * (2.4 ** 0.5 if freq == "lo" else 1), 4 * T + 4))
+                    if k1_speedup:                              # K1: IEEE divide vs reciprocal + Newton
+                        out.append(kernel(name, b, sec, fk, th, "k1", "simd_div", "blk", t_blk * k1_speedup, 4 * T + 4))
+                        out.append(kernel(name, b, sec, fk, th, "k1", "simd_rcp", "blk", t_blk, 4 * T + 4))
+                if cache_fused:                                 # RQ5 cache: in-core-like scaling, but L1D refills
+                    pmu = {"l1d_cache_refill": 0.2 * PX * T * 3}                     # 0.2 per pixel-date
+                    out.append(kernel(name, b, "counters", F_HI, th, "fused", "fused_i16", "blk", 1.0, 4.25 * T + 4, pmu=pmu))
             if th == 1:                                         # RQ3 ladder
                 mps = {"real": 8, "shuf25": 10, "shuf50": 12, "shuf75": 14, "shuffled": 16, "sorted": 4}
                 for p in range(5):
@@ -154,20 +163,123 @@ def cluster_runs(name, al47=2.0, al141=3.6, k1_over_read=1.0, rk55=False, page=1
     return out
 
 
+TOUCH_PS = {1: 1.0, 16: 1.0, 24: 1.0, 32: 1.0, 47: 1.0, 64: 1.6, 141: 1.6}    # virtual factor P_s
+TOUCH_PH = {1: 1.0, 16: 1.0, 24: 1.3, 32: 2.0, 47: 3.0, 64: 2.5, 141: 3.0}    # physical factor P_o / P_s
+
+
+def phys_cluster(name):
+    """§2c/§2d: both touch orders in one section. Physical factor at k >= 24; under
+    shuffled touch a TLB-set effect at k = 64 (pads 1, 8, 32 keep it) and an L1D-set
+    effect at k = 141 (pads 8, 32, 64 keep it). Counters: ordered L2D refills high at
+    k = 47 (L2 sets), ordered L3D refills high at k = 141 (L3 sets)."""
+    out = []
+    for b in ("b1", "b2", "b3"):
+        for touch in ("seq", "shuffle"):
+            for p in range(8):
+                pid = f"{b}-{touch}-{p}"
+                for k, Ps in TOUCH_PS.items():
+                    P = Ps * (TOUCH_PH[k] if touch == "seq" else 1.0)
+                    for pad in (0, 1, 8, 32, 37, 64, 65):
+                        keeps = (k == 64 and pad in (1, 8, 32)) or (k == 141 and pad in (8, 32, 64))
+                        bw = 4.0 / P if pad == 0 else 4.0 / Ps if keeps else 4.0
+                        r = kstream(name, b, "phys", F_HI, 1, k, 16, pad, 0, bw, 4096, pid=pid)
+                        r["result"].update({"touch": touch, "phys_contig": 0.9 if touch == "seq" else 0.0,
+                                            "color_load": 0.5 if touch == "seq" else 0.1})
+                        out.append(r)
+            for p in range(3):
+                for k in (16, 24, 32, 47, 64, 141):
+                    for pad in (0, 37):
+                        pw = pad == 0
+                        l1 = 4.0 if pw and k == 141 else 1.0
+                        l2 = 3.0 if pw and k == 47 and touch == "seq" else 1.0
+                        l3 = 2.0 if pw and k == 141 and touch == "seq" else 1.0
+                        wk = 64.0 if pw and k == 64 else 0.25
+                        lines, kb = 1e9 * 2 / 64, 1e9 * 2 / 1024
+                        pmu = {"l1d_cache_refill": l1 * lines, "l2d_cache_refill": l2 * lines, "l3d_cache_refill": l3 * lines,
+                               "dtlb_walk": wk * kb}
+                        r = kstream(name, b, "phys", F_HI, 1, k, 16, pad, 0, 1.0, 4096, pmu=pmu)
+                        r["result"]["touch"] = touch
+                        out.append(r)
+        out.append(kstream(name, b, "ceilings", F_HI, 1, 1, 64, 37, 0, 1.0, 4096,
+                           pmu={"l1d_cache_refill": 1e9 * 2 / 64, "l3d_cache_refill": 1e9 * 2 / 64}))
+    return out
+
+
+def model_csv(path):
+    """a synthetic predictions.csv for rk-a76 at 4 KB pages: 'good' matches
+    phys_cluster's shuffled-touch data; 'bad' predicts L1D, L2 and TLB-set
+    aliasing from k = 16-24"""
+    rows = ["cluster,variant,page,k,pad,l1_mpl,l2_mpl,l3_mpl,dtlb_mpkb,walks_pkb"]
+    for k in analyze.KGRID:
+        for pad in (0, 1, 8, 32, 37, 64, 65):
+            g1 = 4.0 if k == 141 and pad in (0, 8, 32, 64) else 1.0
+            gw = 64.0 if k == 64 and pad in (0, 1, 8, 32) else 0.25
+            rows.append(f"rk-a76,good,4K,{k},{pad},{g1},1.0,1.0,{gw},{gw}")
+            b1 = 4.0 if k >= 16 and pad in (0, 8, 32, 64) else 1.0
+            b2 = 4.0 if k >= 24 and pad in (0, 8, 32) else 1.0
+            bw = 64.0 if k >= 24 and pad in (0, 1, 8, 32) else 0.25
+            rows.append(f"rk-a76,bad,4K,{k},{pad},{b1},{b2},1.0,{bw},{bw}")
+    open(path, "w").write("\n".join(rows) + "\n")
+
+
+PAD2048_P = {16: 1.0, 24: 1.5, 32: 2.0, 47: 3.0, 64: 3.0, 141: 5.0}
+PAD2048_F = {16: 0.0, 24: 0.0, 32: 0.0, 47: 0.0, 64: 0.5, 141: 1.0}
+
+
+def pad2048_cluster(name):
+    """§2d Rule 2 on the dev host: f_2048 = 0 (L2 sets) at k = 24-47, 0.5 (mixed)
+    at 64, 1 (LLC or DRAM side) at 141"""
+    out = []
+    for b in ("b1", "b2", "b3"):
+        for p in range(8):
+            for k, P in PAD2048_P.items():
+                b0 = 4.0 / P
+                for pad, bw in ((0, b0), (37, 4.0), (2048, b0 + PAD2048_F[k] * (4.0 - b0))):
+                    out.append(kstream(name, b, "pad2048", F_HI, 1, k, 16, pad, 0, bw, 4096, pid=f"{b}-{p}"))
+    return out
+
+
+def energy_runs(name):
+    """an e2e process drawing 3 W above a 2 W idle for 0.5 s of stage time per run"""
+    out = []
+    idle = wrap(name, "b1", "idle", F_HI, None)
+    idle.update({"t0": 0.0, "t1": 10.0})
+    out.append(idle)
+    st = {"read": [0.0, 0.0], "inflate": [0.2, 0.2], "predictor": [0.0, 0.0], "layout": [0.0, 0.0],
+          "decode_fused": [0.0, 0.0], "median": [0.05, 0.05], "gistar": [0.0, 0.0]}
+    for i in range(5):
+        r = wrap(name, "b1", "e2e", F_HI, {"kernel": "e2e", "decoder": "libdeflate", "mode": "separate", "threads": 4,
+                                           "runs": 2, "T": T, "stages_runs": st, "stages_med": {k: float(np.median(v)) for k, v in st.items()}})
+        r.update({"t0": 20.0 + 10 * i, "t1": 28.0 + 10 * i})
+        out.append(r)
+    power = "\n".join(f"{t / 10:.1f},0,{2.0 if t < 200 else 5.0}" for t in range(0, 700))
+    return out, power
+
+
 def main():
     recs = []
-    recs += cluster_runs("pi5-a76")
-    recs += cluster_runs("pi5-a76-p4k", page=4096, tlb16=False)
-    recs += cluster_runs("rk-a76", al47=1.3, al141=2.0, page=4096)
-    recs += cluster_runs("rk-a55", rk55=True, page=4096)
+    recs += cluster_runs("pi5-a76", k1_speedup=1.05)
+    recs += cluster_runs("pi5-a76-p4k", page=4096, tlb16=False, cache_fused=True, flat_refill47=True)
+    recs += cluster_runs("rk-a76", al47=1.3, al141=2.0, page=4096, flat_incore=True)
+    recs += cluster_runs("rk-a55", rk55=True, page=4096, k1_speedup=1.5)
     recs += cluster_runs("bad-x86", k1_over_read=0.8, page=4096)
+    recs += phys_cluster("rk-a76-phys")
+    recs += pad2048_cluster("vm-x86-thpalways")
     tmp = tempfile.mkdtemp()
     os.makedirs(os.path.join(tmp, "r"))
+    os.makedirs(os.path.join(tmp, "e"))
     with open(os.path.join(tmp, "r", "runs.jsonl"), "w") as f:
         for r in recs:
             f.write(json.dumps(r) + "\n")
+    erecs, power = energy_runs("pi5-a76-energy")
+    with open(os.path.join(tmp, "e", "runs.jsonl"), "w") as f:
+        for r in erecs:
+            f.write(json.dumps(r) + "\n")
+    open(os.path.join(tmp, "e", "power.csv"), "w").write(power + "\n")
+    model_csv(os.path.join(tmp, "pred.csv"))
+    analyze.PRED_CSV = os.path.join(tmp, "pred.csv")
     analyze.NBOOT = 1000
-    cl, results = analyze.run([os.path.join(tmp, "r")], os.path.join(tmp, "out"))
+    cl, results = analyze.run([os.path.join(tmp, "r"), os.path.join(tmp, "e")], os.path.join(tmp, "out"))
     V = {name: {(q, w): v for q, w, c, v in res[1]} for name, res in results.items()}
     C = {name: {(q, w): c for q, w, c, v in res[1]} for name, res in results.items()}
     fails = []
@@ -180,21 +292,21 @@ def main():
             fails.append((name, q, w))
 
     pi = "pi5-a76"
-    check(pi, "Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9–1.1)", "1 thread", "valid")
-    check(pi, "RQ1 aliasing (pad / pow2)", "k=47, 1 thread", "supported")
+    check(pi, "Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9–1.1, point estimate)", "1 thread", "valid")
+    check(pi, "RQ1 power-of-two penalty (pad / pow2; any set effect)", "k=47, 1 thread", "supported")
     check(pi, "RQ1 prefetch coverage/MLP (pad+pf / pad)", "k=47, 1 thread", "refuted")
     check(pi, "RQ1 prefetch coverage/MLP (pad+pf / pad)", "k=141, 1 thread", "supported")
-    check(pi, "RQ1 residual (pad+pf / BW(1))", "k=47, 1 thread", "supported")
-    check(pi, "RQ1 residual (pad+pf / BW(1))", "k=141, 1 thread", "inconclusive")
+    check(pi, "RQ1 residual (pad+pf / padded plateau)", "k=47, 1 thread", "supported")
+    check(pi, "RQ1 residual (pad+pf / padded plateau)", "k=141, 1 thread", "inconclusive")
     check(pi, "RQ1 TLB pressure (DTLB refills per KB, k vs 1)", "k=47, 1 thread", "present")
-    check(pi, "RQ1 largest mechanism", "k=47, 1 thread", "aliasing")
+    check(pi, "RQ1 largest mechanism", "k=47, 1 thread", "power-of-two penalty")
     check(pi, "RQ1 residual grows from 1 to all threads", "k=47", "yes")
     check(pi, "§2b pad factorial: which set effect", "k=47, 1 thread", "TLB-set dominant")
     check(pi, "RQ5 class", "k2 net_i16 blk, 1 thread", "memory")
     check(pi, "RQ5 class", "fused fused_i16 blk, 1 thread", "in-core")
     check(pi, "Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units", "net_i16, 1 thread", "supported")
-    check(pi, "RQ2 aliasing pow2→pad", "net_i16, 1 thread", "faster (RQ5: start memory-bound)")
-    check(pi, "RQ2 aliasing pow2→pad", "fused_i16, 1 thread", "not applicable (RQ5: start in-core-bound)")
+    check(pi, "RQ2 pow2 penalty pow2→pad", "net_i16, 1 thread", "faster (RQ5: start memory-bound)")
+    check(pi, "RQ2 pow2 penalty pow2→pad", "fused_i16, 1 thread", "not applicable (RQ5: start in-core-bound)")
     check(pi, "RQ4a fusion (unfused / fused time)", "1 thread", "not applicable (RQ5: unfused memory, fused in-core")
     check(pi, "RQ3 (a) select vs branch, real order", "1 thread", "supported")
     check(pi, "RQ3 (b) real vs shuffled, branch variant", "1 thread", "supported")
@@ -202,15 +314,44 @@ def main():
     check(pi, "RQ6 decode / median (inflate + predictor vs fused blocked int16 median)", "libdeflate, all (4) threads", "supported")
     check("rk-a55", "Thesis 2: int16 network blk vs pad ≤ 1.1×", "1 thread", "supported")
     check("rk-a55", "Thesis 2: int16 network on pad is in-core-bound (RQ5)", "1 thread", "in-core")
-    check("bad-x86", "RQ1 aliasing (pad / pow2)", "k=47, 1 thread", "invalid")
+    check("bad-x86", "RQ1 power-of-two penalty (pad / pow2; any set effect)", "k=47, 1 thread", "invalid")
     check("bad-x86", "RQ1 prefetch coverage/MLP (pad+pf / pad)", "k=141, 1 thread", "invalid")
-    check("cross-cluster", "Prediction 1: RK-A76 (4 KB pages) aliasing at k=47 smaller than Pi5-A76", "1 thread", "supported")
-    check("cross-cluster", "RQ1 aliasing, Pi 5 page-size clause (L2D refill ratio higher at 16 KB)", "k=141", "supported")
-    check("cross-cluster", "Contrast, same memory (RK3588S), different core: aliasing ratio", "k=47, 1 thread", "differ")
+    check("cross-cluster", "Prediction 1: RK-A76 (4 KB pages) power-of-two penalty at k=47 smaller than Pi5-A76", "1 thread", "supported")
+    check("cross-cluster", "RQ1 power-of-two penalty, Pi 5 page-size clause (L2D refill ratio higher at 16 KB)", "k=141", "supported")
+    check("cross-cluster", "Contrast, same memory (RK3588S), different core: power-of-two penalty", "k=47, 1 thread", "differ")
+    # RQ1 refill clause; RQ5 classes; K1
+    check("pi5-a76-p4k", "RQ1 power-of-two penalty (pad / pow2; any set effect)", "k=47, 1 thread", "inconclusive (refill clause not met)")
+    check("pi5-a76-p4k", "RQ5 class", "fused fused_i16 blk, 1 thread", "cache")
+    check(pi, "RQ5 class", "k2 net_f32 blk, 1 thread", "mixed")
+    check("rk-a76", "RQ5 class", "k2 net_i16 blk, 1 thread", "uninformative")
+    check(pi, "K1 reciprocal + Newton vs IEEE divide (speedup)", "1 thread", "supported")
+    check("rk-a55", "K1 reciprocal + Newton vs IEEE divide (speedup)", "1 thread", "supported")
+    # §2c and §2d
+    ph = "rk-a76-phys"
+    check(ph, "§2c physical layout: is the pow2 gap physical or virtual?", "k=47, 1 thread", "physical")
+    check(ph, "§2d Rule 1 physical effect (q = P_s / P_o)", "k=47, 1 thread", "present")
+    check(ph, "§2d Rule 1 TLB-set effect", "k=47, 1 thread", "absent")
+    check(ph, "§2d Rule 1 larger factor", "k=47, 1 thread", "physical")
+    check(ph, "§2d Rule 1 TLB-set effect", "k=64, 1 thread", "present (")
+    check(ph, "§2d Rule 1 virtual L1D-set effect", "k=64, 1 thread", "absent")
+    check(ph, "§2d Rule 1 virtual L1D-set effect", "k=141, 1 thread", "present")
+    check(ph, "§2d Rule 1 TLB-set effect", "k=141, 1 thread", "absent")
+    check(ph, "§2d Rule 2 physical structure (counters, ordered / shuffled refills)", "k=47, 1 thread", "L2 sets")
+    check(ph, "§2d Rule 2 physical structure (counters, ordered / shuffled refills)", "k=141, 1 thread", "L3 sets")
+    check(ph, "§2d Rule 3 model agreement", "rk-a76, 4K, good", "agrees")
+    check(ph, "§2d Rule 3 model agreement", "rk-a76, 4K, bad", "disagrees")
+    check(ph, "§2d Rule 3 preferred model variant", "rk-a76, 4K", "good")
+    x = "vm-x86-thpalways"
+    check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=16, 1 thread", "not evaluated")
+    check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=47, 1 thread", "L2 sets")
+    check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=64, 1 thread", "mixed")
+    check(x, "§2d Rule 2 physical structure, 2 MB pages (f_2048)", "k=141, 1 thread", "LLC or DRAM side")
+    check("pi5-a76-energy", "Energy per scene above idle (board sensor; e2e)", "libdeflate separate",
+          f"{3.0 * 0.5 / (2 * T) * 1e3:.1f} mJ per scene")
     # per-boot ratios are reported, and the stall-share fit recovers p = 15
-    c = C[pi][("RQ1 aliasing (pad / pow2)", "k=47, 1 thread")]
+    c = C[pi][("RQ1 power-of-two penalty (pad / pow2; any set effect)", "k=47, 1 thread")]
     ok = c is not None and len(c["per_boot"]) == 3 and abs(c["ratio"] - 2.0) < 0.1
-    print(("ok   " if ok else "FAIL ") + f"per-boot aliasing ratios: {c and c['per_boot']}")
+    print(("ok   " if ok else "FAIL ") + f"per-boot penalty ratios: {c and c['per_boot']}")
     fails += [] if ok else [("per-boot",)]
     v = V[pi][("RQ3 (c) misprediction stall share (real order)", "1 thread")]
     ok = "fitted p = 15.0" in v

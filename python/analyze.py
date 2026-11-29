@@ -81,6 +81,19 @@ def counter_pass(res):
     return bool(res.get("pmu"))
 
 
+def fw_throttled(words):
+    """Pi 5 firmware throttle word (vcgencmd get_throttled) before and after a
+    run: discard if the clock was capped or throttled at the end (bits 1-3),
+    or if throttling occurred during the run (bits 17-19 newly set)"""
+    if not words or len(words) != 2:
+        return False
+    try:
+        a, b = int(words[0], 16), int(words[1], 16)
+    except (TypeError, ValueError):
+        return False
+    return bool(b & 0xE) or bool((a ^ b) & 0xE0000)
+
+
 def throttled(res, fkhz):
     """DESIGN §5: < 99% of the time at the target frequency. The share alone
     would pass a run throttled the whole time, so the most common frequency
@@ -121,19 +134,26 @@ class Cluster:
         self.boots = set()
         self.fp = []                                # (k-stream footprint MiB, LLC KiB)
         self.layout = collections.defaultdict(list) # (group, pitch, k) -> [(phys_contig, color_load)]
+        self.klayout = collections.defaultdict(list) # kernel key -> [(phys_contig, color_load)]
         self.foot = ""
 
 
 def kkey(res, freq):
     layout = res["layout"]
     pf = res.get("pf", 0) if layout in PF_LAYOUTS else 0
+    if res.get("touch") == "shuffle":           # the physical-layout rung (DESIGN §2c)
+        layout += "~shuf"
     return (res["kernel"], res["variant"], layout, res.get("order", "real"), res.get("mask", "real"),
             res["threads"], pf, freq)
 
 
 def kskey(res, freq, section):
-    return (res["k"], res["g"], res["pitch"], res.get("pf_bytes", 0), res["threads"], freq,
-            section if section in ("pads", "phys") else "main")
+    grp = "main"
+    if section in ("pads", "pad2048"):
+        grp = section
+    elif section == "phys":
+        grp = "phys-shuffle" if res.get("touch") == "shuffle" else "phys-seq"
+    return (res["k"], res["g"], res["pitch"], res.get("pf_bytes", 0), res["threads"], freq, grp)
 
 
 def index(recs):
@@ -157,7 +177,7 @@ def index(recs):
             continue
         if not isinstance(res, dict):
             continue
-        if throttled(res, fk):
+        if throttled(res, fk) or fw_throttled(r.get("fw_throttle")):
             c.discarded += 1
             continue
         if res.get("page"):
@@ -173,6 +193,8 @@ def index(recs):
                 c.kmeta[key] = res
                 c.fkhz[freq].append(fk)
                 c.boots.add(boot)
+                if res.get("phys_contig", -1) >= 0:
+                    c.klayout[key].append((res["phys_contig"], res.get("color_load", -1)))
         elif res.get("kernel") == "e2e":
             if sec == "e2e_cold":
                 c.e2e_cold.append(res)
@@ -410,11 +432,20 @@ def rq5(c):
     g_vec = VEC_BYTES.get(c.isa, 16)
     for key in list(c.kern):
         kernel, variant, layout, order, mask, th, pf, freq = key
-        if freq != "hi" or layout == "incore" or order != "real" or mask != "real":
+        if freq != "hi" or layout == "incore" or layout.endswith("~shuf") or order != "real" or mask != "real":
             continue
         lo_key = key[:7] + ("lo",)
         if lo_key not in c.kern:
             continue
+        # the physical layout drives a large effect on date-major layouts (DESIGN §2c): f_hi and
+        # f_lo processes are compared only if their measured contiguity matches
+        if layout in ("pow2", "pow2pf", "pad", "pf"):
+            ch, cl_ = c.klayout.get(key, []), c.klayout.get(lo_key, [])
+            if ch and cl_:
+                mh, ml = float(np.median([x[0] for x in ch])), float(np.median([x[0] for x in cl_]))
+                if abs(mh - ml) > 0.1:
+                    out[key] = {"class": f"not tested (physical contiguity differs: {mh:.2f} at f_hi, {ml:.2f} at f_lo)", "weak": weak}
+                    continue
         pfb = pf_bytes(c, th) or 0                   # the matching memory point (DESIGN §5)
         if kernel == "k2" and layout in ("pow2", "pow2pf", "pad", "pf"):
             mk = (47, g_vec, "pow2" if layout.startswith("pow2") else "pad", pfb if layout in PF_LAYOUTS else 0)
@@ -464,6 +495,15 @@ def cls_of(R, kernel, variant, layout, th):
 
 
 # ------------------------------------------------------------------ RQ1
+def plateau(c, th):
+    """the residual's reference (DESIGN v6): the padded k-stream point with the
+    highest bandwidth among k <= 16. One stream is limited by its own prefetch
+    depth (11.7 GB/s at k = 1 vs 13.2 at k = 2 on the dev host), so BW(1) would
+    make the residual look better than compulsory traffic allows."""
+    cands = [(point(ks(c, k, 16, "pad", 0, th)), k) for k in (1, 2, 4, 8, 12, 16) if ks(c, k, 16, "pad", 0, th)]
+    return ks(c, max(cands)[1], 16, "pad", 0, th) if cands else None
+
+
 def rq1(c, V, T, nts, thr):
     pfb = {th: pf_bytes(c, th) for th in nts}
     gate = {}
@@ -474,6 +514,7 @@ def rq1(c, V, T, nts, thr):
     rows, sweep = [], {}
     for th in nts:
         g = gate[th]
+        # an instrument check, applied to the point estimate (DESIGN §5); its CI is reported
         bad = (f"invalid: BW(k=1) is {g['ratio']:.2f} × the 16-byte read (needs 0.9–1.1)"
                if g is not None and not 0.9 <= g["ratio"] <= 1.1 else None)
         for k in (47, 141):
@@ -481,8 +522,8 @@ def rq1(c, V, T, nts, thr):
                 continue
             al = ratio(ks(c, k, 16, "pad", 0, th), ks(c, k, 16, "pow2", 0, th))
             pf = ratio(ks(c, k, 16, "pad", pfb[th], th), ks(c, k, 16, "pad", 0, th)) if pfb[th] else None
-            rs = ratio(ks(c, k, 16, "pad", pfb[th], th), ks(c, 1, 16, "pad", 0, th)) if pfb[th] else None
-            # aliasing: bandwidth clause and refill clause (L1D or L2D refills per line >= 1.5x padded)
+            rs = ratio(ks(c, k, 16, "pad", pfb[th], th), plateau(c, th)) if pfb[th] and plateau(c, th) else None
+            # power-of-two penalty: bandwidth clause and refill clause (L1D or L2D refills per line >= 1.5x padded)
             rl = [ratio(cnt_group(c, (k, 16, "pow2", 0, th, "hi", "main"), [e], "line"),
                         cnt_group(c, (k, 16, "pad", 0, th, "hi", "main"), [e], "line"))
                   for e in ("l1d_cache_refill", "l2d_cache_refill")]
@@ -532,7 +573,7 @@ def rq1(c, V, T, nts, thr):
             if bad or al is None:
                 rank = "–"
             elif exceeds(al, pf) and exceeds(al, inv):
-                rank = "aliasing"
+                rank = "power-of-two penalty (split by §2d Rule 1 below)"
             elif exceeds(pf, al) and exceeds(pf, inv):
                 rank = "prefetch coverage"
             elif exceeds(inv, al) and exceeds(inv, pf):
@@ -540,9 +581,9 @@ def rq1(c, V, T, nts, thr):
             else:
                 rank = "no single largest"
             w = f"k={k}, {thr(th)}"
-            V.append(("RQ1 aliasing (pad / pow2)", w, al, va))
+            V.append(("RQ1 power-of-two penalty (pad / pow2; any set effect)", w, al, va))
             V.append(("RQ1 prefetch coverage/MLP (pad+pf / pad)", w, pf, vp))
-            V.append(("RQ1 residual (pad+pf / BW(1))", w, rs, vr))
+            V.append(("RQ1 residual (pad+pf / padded plateau)", w, rs, vr))
             V.append(("RQ1 TLB pressure (DTLB refills per KB, k vs 1)", w, tr, vt))
             V.append(("RQ1 largest mechanism", w, None, rank))
             rows.append([thr(th), k, fmt(al), va, fmt(pf), vp, fmt(rs), vr])
@@ -557,21 +598,23 @@ def rq1(c, V, T, nts, thr):
             V.append(("RQ1 knee (smallest k with padded BW ≤ 0.9 × BW(1) from there on)", thr(th), None,
                       f"k = {knee}" if knee else "none"))
         if g is not None:
-            V.append(("Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9–1.1)", thr(th), g,
-                      "valid" if 0.9 <= g["ratio"] <= 1.1 else "INVALID"))
+            V.append(("Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9–1.1, point estimate)", thr(th), g,
+                      ("valid" if 0.9 <= g["ratio"] <= 1.1 else "INVALID") + ("" if 0.9 <= g["lo"] and g["hi"] <= 1.1 else
+                                                                            "; the CI extends beyond 0.9–1.1")))
     if len(nts) > 1:                               # the residual must grow from 1 to all threads
         for k in (47, 141):
-            r1 = ratio(ks(c, k, 16, "pad", pfb[nts[0]], nts[0]), ks(c, 1, 16, "pad", 0, nts[0])) if pfb[nts[0]] else None
-            ra = ratio(ks(c, k, 16, "pad", pfb[nts[-1]], nts[-1]), ks(c, 1, 16, "pad", 0, nts[-1])) if pfb[nts[-1]] else None
+            r1 = ratio(ks(c, k, 16, "pad", pfb[nts[0]], nts[0]), plateau(c, nts[0])) if pfb[nts[0]] and plateau(c, nts[0]) else None
+            ra = ratio(ks(c, k, 16, "pad", pfb[nts[-1]], nts[-1]), plateau(c, nts[-1])) if pfb[nts[-1]] and plateau(c, nts[-1]) else None
             v = "not tested" if not (r1 and ra) else "yes" if exceeds(r1, ra) else "no" if exceeds(ra, r1) else "inconclusive"
             V.append(("RQ1 residual grows from 1 to all threads", f"k={k}", None,
                       v + (f" (1 thread {fmt(r1)}, all {fmt(ra)})" if r1 and ra else "")))
     if rows:
         pfs = sorted({x for x in pfb.values() if x})
         T.append("### RQ1: k-stream mechanisms (g = 16 B)\n\nRatios of median bandwidth with bootstrap 95% CIs over boots and "
-                 "processes. Aliasing = pad / pow2; prefetch = pad+pf / pad; residual = pad+pf / BW(k = 1). Software prefetch "
+                 "processes. Power-of-two penalty = pad / pow2; prefetch = pad+pf / pad; residual = pad+pf / the padded plateau "
+                 "(best padded bandwidth at k ≤ 16). Software prefetch "
                  f"distance: {', '.join(f'{v} B' for v in pfs) or '–'}. {c.foot}\n\n"
-                 "| threads | k | aliasing | verdict | prefetch | verdict | residual | verdict |\n|---|---|---|---|---|---|---|---|\n" +
+                 "| threads | k | pow2 penalty | verdict | prefetch | verdict | residual | verdict |\n|---|---|---|---|---|---|---|---|\n" +
                  "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
         lines = [f"- {thr(th)}: BW(k=1) = {b1:.1f} GB/s" + (f", {fmt(g)} × the 16-byte read (valid if 0.9–1.1)" if g else "")
                  + f"; knee: {knee}." for th, (pts, b1, knee, pw, g) in sweep.items()]
@@ -644,35 +687,43 @@ def pads(c, V, T):
 
 # ------------------------------------------------------------- physical layout
 def phys(c, V, T):
-    """DESIGN §2c: the same virtual layout with sequential vs shuffled first
-    touch. A physically indexed cause shrinks the pow2 gap under shuffle; a
-    virtually indexed one (VIPT L1D sets, TLB sets) leaves it unchanged."""
-    keys = [x for x in c.ks if x[6] == "phys" and x[4] == 1 and x[5] == "hi"]
+    """DESIGN §2c: the same virtual layout with ordered vs shuffled first touch.
+    A physically indexed cause shrinks the pow2 gap under shuffle; a virtually
+    indexed one (VIPT L1D sets, TLB sets) leaves it unchanged. The phys section
+    interleaves both orders' processes (groups phys-seq, phys-shuffle); a campaign
+    without phys-seq falls back to the pads section for the ordered side, which
+    ran earlier in the same boot and is flagged as not interleaved."""
+    shuf = "phys-shuffle"
+    keys = [x for x in c.ks if x[6] == shuf and x[4] == 1 and x[5] == "hi"]
     if not keys:
         return None
+    seq = "phys-seq" if any(x[6] == "phys-seq" for x in c.ks) else "pads"
+    note = "" if seq == "phys-seq" else " (ordered side from the pads section: not interleaved)"
     rows, out = [], {}
     for k in sorted({x[0] for x in keys}):
-        gs = ratio(ks(c, k, 16, "pad", 0, 1, grp="pads"), ks(c, k, 16, "pow2", 0, 1, grp="pads"))
-        gx = ratio(ks(c, k, 16, "pad", 0, 1, grp="phys"), ks(c, k, 16, "pow2", 0, 1, grp="phys"))
+        S = lambda pitch, g: ks(c, k, 16, pitch, 0, 1, grp=g)
+        gs = ratio(S("pad", seq), S("pow2", seq))
+        gx = ratio(S("pad", shuf), S("pow2", shuf))
         q = None
         if gs and gx:
-            num = dist(ks(c, k, 16, "pad", 0, 1, grp="phys")) / dist(ks(c, k, 16, "pow2", 0, 1, grp="phys"))
-            den = dist(ks(c, k, 16, "pad", 0, 1, grp="pads")) / dist(ks(c, k, 16, "pow2", 0, 1, grp="pads"))
+            num = dist(S("pad", shuf)) / dist(S("pow2", shuf))
+            den = dist(S("pad", seq)) / dist(S("pow2", seq))
             q = ci(num / den, gx["ratio"] / gs["ratio"])
-        f1, f64 = recovery_grp(c, k, 1, "phys"), recovery_grp(c, k, 64, "phys")
+        f1, f64 = recovery_grp(c, k, 1, shuf), recovery_grp(c, k, 64, shuf)
         lay = lambda g: c.layout.get((g, "pow2", k), [])
         med = lambda xs, i: f"{np.median([x[i] for x in xs]):.2f}" if xs and all(x[i] >= 0 for x in xs) else "–"
-        rows.append([k, fmt(gs), fmt(gx), fmt(q), med(lay("pads"), 0), med(lay("phys"), 0), med(lay("pads"), 1), med(lay("phys"), 1),
+        rows.append([k, fmt(gs), fmt(gx), fmt(q), med(lay(seq), 0), med(lay(shuf), 0), med(lay(seq), 1), med(lay(shuf), 1),
                      fmt(f1), fmt(f64)])
         out[k] = (gs, gx, q)
         if gs and gs["lo"] >= 1.25 and q:
             v = "physical (gap shrinks under shuffled touch)" if q["hi"] < 0.8 else \
                 "virtual (gap unchanged)" if unchanged(q) else "partly physical" if q["hi"] < 1 else "unresolved"
-            V.append(("§2c physical layout: is the pow2 gap physical or virtual?", f"k={k}, 1 thread", q, v))
+            V.append(("§2c physical layout: is the pow2 gap physical or virtual?", f"k={k}, 1 thread", q, v + note))
     T.append("### Physical layout (DESIGN §2c; 1 thread, g = 16 B)\n\nGap = BW(pad 37) / BW(pow2) with pages first-touched in "
-             "order (the default) and in a random order (same virtual addresses, scattered physical frames). "
+             "order (the default) and in a random order (same virtual addresses, scattered physical frames)" + note + ". "
              "Contiguity = share of consecutive virtual pages that are physically consecutive; color load = share of the "
-             "k planes in the most crowded L2 page color at the same offset (about 1/colors when random).\n\n"
+             "k planes in the most crowded L2 page color at the same offset (about 1/colors when random). On a VM these "
+             "are guest-physical frames; the host may map them differently.\n\n"
              "| k | gap, ordered touch | gap, shuffled touch | shuffled / ordered | contiguity ordered | contiguity shuffled | "
              "color load ordered | color load shuffled | f_1 shuffled | f_64 shuffled |\n|---|---|---|---|---|---|---|---|---|---|\n" +
              "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
@@ -688,13 +739,263 @@ def recovery_grp(c, k, n, grp):
     return ci((dn - d0) / (d37 - d0), (pn - p0) / (p37 - p0)) if p37 != p0 else None
 
 
+# ------------------------------------------------------------------ DESIGN §2d
+EFFECT_K = (24, 32, 47, 64, 141)
+SHUF, SEQ = "phys-shuffle", "phys-seq"
+
+
+def seq_group(c):
+    return SEQ if any(x[6] == SEQ for x in c.ks) else "pads"
+
+
+def with_counter(v, clause, label):
+    """a bandwidth verdict with its board counter clause (§2d Rule 1)"""
+    if clause is None:
+        return v + ", by bandwidth only (no counters)"
+    return v if clause["lo"] >= label else f"inconclusive (bandwidth clause met; counter clause not met, {clause['ratio']:.2f})"
+
+
+def split_effects(c, V, T):
+    """§2d Rule 1: P_o = P_s × (P_o / P_s), a physical factor times a virtual
+    one; the virtual one is attributed to TLB sets or L1D sets by the
+    shuffled-touch recovery fractions. Returns {k: physical verdict}."""
+    if not any(x[6] == SHUF for x in c.ks):
+        return {}
+    seq = seq_group(c)
+    rows, out = [], {}
+    for k in EFFECT_K:
+        S = lambda pitch, g: ks(c, k, 16, pitch, 0, 1, grp=g)
+        if not all((S("pad", SHUF), S("pow2", SHUF), S("pad", seq), S("pow2", seq))):
+            continue
+        Po, Ps = ratio(S("pad", seq), S("pow2", seq)), ratio(S("pad", SHUF), S("pow2", SHUF))
+        do = dist(S("pad", seq)) / dist(S("pow2", seq))
+        ds = dist(S("pad", SHUF)) / dist(S("pow2", SHUF))
+        q = ci(ds / do, Ps["ratio"] / Po["ratio"])
+        phys_f = ci(do / ds, Po["ratio"] / Ps["ratio"])
+        vp = "not tested" if q is None else "present" if q["hi"] < 0.8 else "absent" if unchanged(q) else "partial"
+        out[k] = vp
+        f1, f64 = recovery_grp(c, k, 1, SHUF), recovery_grp(c, k, 64, SHUF)
+        key = lambda pitch: (k, 16, pitch, 0, 1, "hi", SHUF)
+        cr = lambda e, u: ratio(cnt_group(c, key("pow2"), [e], u), cnt_group(c, key("pad"), [e], u))
+        if Ps["hi"] < 1.1:
+            vt = vc = "absent (shuffled-touch penalty below 1.1)"
+        elif Ps["lo"] > 1.25:
+            if exceeds(f64, f1):
+                vt, vc = with_counter("present", cr("dtlb_walk", "kb"), 4.0), "absent (f_64 exceeds f_1)"
+            elif exceeds(f1, f64):
+                vt, vc = "absent (f_1 exceeds f_64)", with_counter("present", cr("l1d_cache_refill", "line"), 1.5)
+            else:
+                vt = vc = "unresolved (f_1 and f_64 overlap)"
+        else:
+            vt = vc = "inconclusive (shuffled-touch penalty between 1.1 and 1.25)"
+        big = "physical" if exceeds(phys_f, Ps) else "virtual" if exceeds(Ps, phys_f) else "neither ranked first"
+        w = f"k={k}, 1 thread"
+        V.append(("§2d Rule 1 physical effect (q = P_s / P_o)", w, q, vp))
+        V.append(("§2d Rule 1 TLB-set effect", w, Ps, vt + f" (f_1 {fmt(f1)}, f_64 {fmt(f64)})"))
+        V.append(("§2d Rule 1 virtual L1D-set effect", w, Ps, vc))
+        V.append(("§2d Rule 1 larger factor", w, None, f"{big} (physical P_o / P_s {fmt(phys_f)}, virtual P_s {fmt(Ps)})"))
+        rows.append([k, fmt(Po), fmt(phys_f), fmt(Ps), fmt(f1), fmt(f64), vp, vt.split(" (")[0], vc.split(" (")[0], big])
+    if rows:
+        T.append("### Splitting the power-of-two penalty (DESIGN §2d Rule 1; 1 thread, g = 16 B)\n\n"
+                 "P_o and P_s are BW(pad 37) / BW(pow2) with ordered and shuffled first touch; P_o = (P_o / P_s) × P_s, "
+                 "a physical factor times a virtual one. f_1 and f_64 are the shuffled-touch recovery fractions"
+                 + ("" if seq == SEQ else "; the ordered side comes from the pads section (not interleaved)") + ".\n\n"
+                 "| k | P_o | physical factor | virtual factor P_s | f_1 shuffled | f_64 shuffled | physical | TLB sets | L1D sets | larger |\n"
+                 "|---|---|---|---|---|---|---|---|---|---|\n" +
+                 "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    return out
+
+
+def pad2048(c, V, T):
+    """§2d Rule 2, dev host: 2 MB pages, pads {0, 37, 2048}; a 128 KiB pad keeps
+    every set index below bit 17 aliased"""
+    if not any(x[6] == "pad2048" for x in c.ks):
+        return None
+    rows, out = [], {}
+    for k in (16, 24, 32, 47, 64, 141):
+        G0, G37, G2 = (ks(c, k, 16, pitch_name(n), 0, 1, grp="pad2048") for n in (0, 37, 2048))
+        if not (G0 and G37 and G2):
+            continue
+        P, P2 = ratio(G37, G0), ratio(G2, G0)
+        f = recovery_grp(c, k, 2048, "pad2048")
+        if P is None or P["lo"] <= 1.25:
+            v = "not evaluated (penalty CI not above 1.25)"
+        elif f is None:
+            v = "not tested"
+        elif f["hi"] < 0.25:
+            v = "L2 sets"
+        elif f["lo"] > 0.75:
+            v = "LLC or DRAM side"
+        else:
+            v = "mixed"
+        out[k] = (P, P2, f)
+        V.append(("§2d Rule 2 physical structure, 2 MB pages (f_2048)", f"k={k}, 1 thread", f, v))
+        rows.append([k, f"{point(G0):.1f}", fmt(P), fmt(P2), fmt(f), v])
+    if rows:
+        T.append("### Which physical structure: pad 2048 at 2 MB pages (DESIGN §2d Rule 2; 1 thread, g = 16 B)\n\n"
+                 "A 2048-line pad (128 KiB) leaves set indices below bit 17 (L1D, L2) aliased and moves the bits above "
+                 "17. f_2048 = (BW(2048) − BW(0)) / (BW(37) − BW(0)).\n\n"
+                 "| k | pow2 GB/s | pad 37 / pow2 | pad 2048 / pow2 | f_2048 | verdict |\n|---|---|---|---|---|---|\n" +
+                 "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    return out
+
+
+def phys_structure(c, V, T, effects):
+    """§2d Rule 2, boards: ordered / shuffled refills per data line at pow2"""
+    for k in (47, 141):
+        if effects.get(k) not in ("present", "partial"):
+            continue
+        key = lambda g: (k, 16, "pow2", 0, 1, "hi", g)
+        seq = seq_group(c)
+        llc = "l2d_cache_refill" if c.core == "a57" else "l3d_cache_refill"
+        r2 = ratio(cnt_group(c, key(seq), ["l2d_cache_refill"], "line"), cnt_group(c, key(SHUF), ["l2d_cache_refill"], "line"))
+        r3 = None if c.core == "a57" else \
+            ratio(cnt_group(c, key(seq), [llc], "line"), cnt_group(c, key(SHUF), [llc], "line"))
+        cal = cnt_group(c, (1, 64, "pad", 0, 1, "hi", "main"), [llc], "line")
+        co = ratio(cnt_group(c, key(seq), [llc], "line"), cal) if cal else None
+        cs = ratio(cnt_group(c, key(SHUF), [llc], "line"), cal) if cal else None
+        if r2 is None and r3 is None:
+            v = "not tested (no counters)"
+        elif r2 and r2["lo"] > 1.5:
+            v = "L2 sets"
+        elif r3 and r3["lo"] > 1.5:
+            v = "L3 sets"
+        elif co and cs and co["hi"] <= 1.15 and cs["hi"] <= 1.15:
+            v = "DRAM side (last-level refills at compulsory traffic under both orders)"
+        else:
+            v = "unresolved"
+        ddr = []
+        for g, lab in ((seq, "ordered"), (SHUF, "shuffled")):
+            d = cnt_group(c, key(g), ["rockchip_ddr/read-bytes", "rockchip_ddr/write-bytes"], "line")
+            if d:
+                ddr.append(f"DRAM bytes per data line {lab} {point(d):.1f}")
+        V.append(("§2d Rule 2 physical structure (counters, ordered / shuffled refills)", f"k={k}, 1 thread", r2,
+                  v + f" (L2D {fmt(r2)}, last level {fmt(r3)})" + ("; " + ", ".join(ddr) if ddr else "")))
+
+
+# ---- Rule 3: the trace-driven model against the data
+PRED_CSV = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "predictions", "predictions.csv")
+KGRID = (1, 2, 4, 8, 12, 16, 24, 32, 47, 64, 96, 141)
+
+
+def model_target(name):
+    """(prediction cluster, page size) for an analysis cluster label"""
+    thp = "-thpalways" in name
+    if "x86" in name:
+        return "x86-devhost", "2M" if thp else "4K"
+    for b in ("pi5-a76", "rk-a76", "rk-a55", "nano-a57"):
+        if name.startswith(b):
+            if thp:
+                return b, "2M"
+            return b, ("4K" if "-p4k" in name else "16K") if b == "pi5-a76" else "4K"
+    return None, None
+
+
+def load_predictions(path=None):
+    import csv
+    path = path or PRED_CSV
+    P = collections.defaultdict(dict)        # (cluster, variant, page) -> {(k, pad): row}
+    if not os.path.exists(path):
+        return P
+    for r in csv.DictReader(open(path)):
+        P[(r["cluster"], r["variant"], r["page"])][(int(r["k"]), int(r["pad"]))] = {
+            f: float(r[f]) for f in ("l1_mpl", "l2_mpl", "l3_mpl", "dtlb_mpkb", "walks_pkb")}
+    return P
+
+
+def pred_ratio(a, b):
+    if b > 0:
+        return a / b
+    return float("inf") if a > 0 else 1.0
+
+
+def model_agreement(c, V, T, preds=None):
+    """§2d Rule 3: refill ratios (a), walk class (b), knee (c), sign of each pad (d)"""
+    preds = load_predictions() if preds is None else preds
+    pc, page = model_target(c.name)
+    variants = sorted(v for (cl, v, pg) in preds if cl == pc and pg == page)
+    if not variants:
+        return None
+    grp = "pads" if page == "2M" else SHUF
+    S = lambda k, n: ks(c, k, 16, pitch_name(n), 0, 1, grp=grp)
+    grid = [k for k in KGRID if S(k, 0) and S(k, 37)]
+    if not grid:
+        V.append(("§2d Rule 3 model agreement", f"{pc}, {page}", None, f"not tested (no {grp} data)"))
+        return None
+    P = {k: ratio(S(k, 37), S(k, 0)) for k in grid}
+    meas_knee = next((k for i, k in enumerate(grid) if all(P[j]["ratio"] >= 1.25 for j in grid[i:])), None)
+    res, rows = {}, []
+    for var in variants:
+        m = preds[(pc, var, page)]
+        agree, total, notes = 0, 0, []
+
+        def count(ok, what):
+            nonlocal agree, total
+            total += 1
+            agree += bool(ok)
+            if not ok:
+                notes.append(what)
+        key = lambda k, pitch: (k, 16, pitch, 0, 1, "hi", grp)
+        for k in grid:                                        # (a) refill ratios
+            for ev, f in (("l1d_cache_refill", "l1_mpl"), ("l2d_cache_refill", "l2_mpl")):
+                r = ratio(cnt_group(c, key(k, "pow2"), [ev], "line"), cnt_group(c, key(k, "pad"), [ev], "line"))
+                if r and (k, 0) in m:
+                    pr = pred_ratio(m[(k, 0)][f], m[(k, 37)][f])
+                    if math.isfinite(pr):
+                        count(1 / 1.5 <= r["ratio"] / pr <= 1.5, f"{f[:2]} k={k}: {r['ratio']:.2f} vs {pr:.2f}")
+            r = ratio(cnt_group(c, key(k, "pow2"), ["dtlb_walk"], "kb"), cnt_group(c, key(k, "pad"), ["dtlb_walk"], "kb"))
+            if r and (k, 0) in m:                             # (b) walk class
+                pr = pred_ratio(m[(k, 0)]["walks_pkb"], m[(k, 37)]["walks_pkb"])
+                cls = lambda x: "high" if x >= 4 else "low" if x < 2 else None
+                if cls(r["ratio"]) and cls(pr):
+                    count(cls(r["ratio"]) == cls(pr), f"walks k={k}: {cls(r['ratio'])} vs {cls(pr)}")
+        lv = lambda k: max(pred_ratio(m[(k, 0)][f], m[(k, 37)][f]) for f in ("l1_mpl", "l2_mpl", "l3_mpl", "walks_pkb"))
+        mg = [k for k in grid if (k, 0) in m]                 # (c) knee
+        pk = next((k for i, k in enumerate(mg) if all(lv(j) >= 1.5 for j in mg[i:])), None)
+        if pk is None or meas_knee is None:
+            count(pk is None and meas_knee is None, f"knee: model {pk}, measured {meas_knee}")
+        else:
+            count(abs(grid.index(pk) - grid.index(meas_knee)) <= 1, f"knee: model k={pk}, measured k={meas_knee}")
+        for k in grid:                                        # (d) sign of each pad
+            if P[k]["lo"] <= 1.25 or (k, 0) not in m:
+                continue
+            m0, m37 = m[(k, 0)], m[(k, 37)]
+            lev = [f for f in ("l1_mpl", "l2_mpl", "l3_mpl", "walks_pkb") if pred_ratio(m0[f], m37[f]) >= 1.5]
+            if not lev:
+                continue
+            for n in (1, 8, 32, 64, 65):
+                fn = recovery_grp(c, k, n, grp)
+                if fn is None or (k, n) not in m or fn["lo"] <= 0.5 <= fn["hi"]:
+                    continue
+                pred = all((m0[f] - m[(k, n)][f]) / (m0[f] - m37[f]) >= 0.5 for f in lev)
+                meas = fn["lo"] > 0.5
+                count(pred == meas, f"pad {n} k={k}: model {'recovers' if pred else 'does not'}, measured {'recovers' if meas else 'does not'}")
+        share = agree / total if total else None
+        v = "not tested (fewer than 5 comparisons)" if total < 5 else \
+            "agrees" if share >= 0.8 else "disagrees" if share < 0.5 else "partial"
+        res[var] = (share, total, v)
+        V.append(("§2d Rule 3 model agreement", f"{pc}, {page}, {var}", None,
+                  f"{v} ({agree}/{total} comparisons agree)" + ("; disagreements: " + "; ".join(notes[:6]) if notes else "")))
+        rows.append([var, total, f"{agree}/{total}" if total else "–", v, "; ".join(notes[:4]) or "–"])
+    dec = [(sh, var) for var, (sh, n, _) in res.items() if sh is not None and n >= 5]
+    if len(dec) == 2:
+        (a, va), (b, vb) = sorted(dec, reverse=True)
+        V.append(("§2d Rule 3 preferred model variant", f"{pc}, {page}", None,
+                  f"{va} ({a:.0%} vs {b:.0%})" if a - b >= 0.2 else f"neither (shares {a:.0%} and {b:.0%} differ by < 20 points)"))
+    T.append(f"### Model agreement (DESIGN §2d Rule 3; {pc}, {page} pages, compared with {'ordered' if grp == 'pads' else 'shuffled'}-touch data)\n\n"
+             f"Measured knee (P stays ≥ 1.25 from): {meas_knee if meas_knee else 'none'}.\n\n"
+             "| model variant | comparisons | agree | verdict | first disagreements |\n|---|---|---|---|---|\n" +
+             "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
+    return res
+
+
 # ------------------------------------------------------------------ RQ2 / theses
 def rq2(c, V, T, R, nts, thr):
     ladder, inc = {}, {}
     for key, G in c.kern.items():
         if key[2] == "incore" and key[7] == "hi":
             inc[(key[0], key[1], key[5])] = c.kmeta[key]["pixels"] / point(G) / 1e6
-    steps = {"aliasing pow2→pad": ("pow2", "pad"), "prefetch pad→pf": ("pad", "pf"), "residual pf→blk": ("pf", "blk"),
+    steps = {"pow2 penalty pow2→pad": ("pow2", "pad"), "prefetch pad→pf": ("pad", "pf"), "residual pf→blk": ("pf", "blk"),
              "order check pow2→pow2pf": ("pow2", "pow2pf"), "total pow2→blk": ("pow2", "blk"), "blk→blk+pf": ("blk", "blkpf")}
     rows = []
     for kern, var in (("k2", "net_i16"), ("fused", "fused_i16")):
@@ -706,7 +1007,7 @@ def rq2(c, V, T, R, nts, thr):
             mpx = {l: rate(c, t[l], kern, var, l, th) for l in LAYOUTS if t.get(l)}
             ladder[(var, th)] = (mpx, S, t)
             C = inc.get((kern, var, th))
-            for s in ("aliasing pow2→pad", "prefetch pad→pf", "residual pf→blk"):
+            for s in ("pow2 penalty pow2→pad", "prefetch pad→pf", "residual pf→blk"):
                 start = steps[s][0]
                 cl = cls_of(R, kern, var, start, th)
                 if cl and cl.startswith("in-core"):
@@ -723,6 +1024,17 @@ def rq2(c, V, T, R, nts, thr):
             for s in ("order check pow2→pow2pf", "total pow2→blk", "blk→blk+pf"):
                 if S[s]:
                     V.append((f"RQ2 {s}", f"{var}, {thr(th)}", S[s], desc(S[s]) + " (reported)"))
+            # the physical share of the pow2 step (DESIGN §2d data): pow2 with shuffled first touch
+            ts = kt(c, kern, var, "pow2~shuf", th)
+            if ts:
+                sp = ratio(t["pow2"], ts)
+                dp, ds, dq = dist(t["pow2"]), dist(ts), dist(t["pad"])
+                share = ci((dp - ds) / (dp - dq), (point(t["pow2"]) - point(ts)) / (point(t["pow2"]) - point(t["pad"])))
+                lay = lambda l: c.klayout.get((kern, var, l, "real", "real", th, 0, "hi"), [])
+                cg = lambda l: f"{np.median([x[0] for x in lay(l)]):.2f}" if lay(l) else "–"
+                V.append(("RQ2 physical share: pow2 ordered → pow2 shuffled touch", f"{var}, {thr(th)}", sp,
+                          desc(sp) + f"; recovers {fmt(share)} of the pow2→pad step (reported; contiguity "
+                          f"ordered {cg('pow2')}, shuffled {cg('pow2~shuf')})"))
             # thesis 1 kernel clause: where blk is memory-bound, blk >= 0.85 x M_STREAM (pixel units)
             m, rd = meta(c, kern, var, "blk", th), c.ceil.get(("read", th, "hi"))
             frac = None
@@ -733,7 +1045,7 @@ def rq2(c, V, T, R, nts, thr):
             v1 = "not tested (no RQ5)" if cl is None else f"not applicable (RQ5: blk {cl}-bound)" if cl != "memory" else ge(frac, 0.85, 0.7)
             V.append(("Thesis 1 kernel clause: blk ≥ 0.85 × STREAM in pixel units", f"{var}, {thr(th)}", frac, v1))
             rows.append([var, thr(th)] + [f"{mpx[l]:.0f}" if l in mpx else "–" for l in LAYOUTS] +
-                        [fmt(S[s]) for s in ("aliasing pow2→pad", "prefetch pad→pf", "residual pf→blk", "total pow2→blk", "blk→blk+pf")] +
+                        [fmt(S[s]) for s in ("pow2 penalty pow2→pad", "prefetch pad→pf", "residual pf→blk", "total pow2→blk", "blk→blk+pf")] +
                         [f"{C:.0f}" if C else "–", f"{frac['ratio']:.2f}" if frac else "–"])
     if c.core in ("a55", "a57"):                    # thesis 2
         for th in nts:
@@ -746,7 +1058,7 @@ def rq2(c, V, T, R, nts, thr):
         T.append("### RQ2: cost in the kernel (layout ladder)\n\nMpx/s per layout. Steps are speedups (time before / time after) "
                  "with 95% CIs over boots and processes; 'faster' or 'slower' means the CI excludes 1, a description rather "
                  "than a pre-registered cutoff. C = in-core ceiling; last column: blk rate / (STREAM read / compulsory bytes).\n\n"
-                 "| variant | threads | pow2 | pow2+pf | pad | pad+pf | blk | blk+pf | aliasing | prefetch | residual | total | blk→blk+pf | C | blk / M_STREAM |\n"
+                 "| variant | threads | pow2 | pow2+pf | pad | pad+pf | blk | blk+pf | pow2 penalty | prefetch | residual | total | blk→blk+pf | C | blk / M_STREAM |\n"
                  "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n" + "\n".join("| " + " | ".join(str(x) for x in r) + " |" for r in rows))
     if inc:
         T.append("### In-core ceilings (pools of distinct blocked groups, half of L2 per thread)\n\n| kernel | variant | threads | Mpx/s |\n"
@@ -957,7 +1269,7 @@ def contrasts(cl, V):
     if "pi5-a76" in cl and "rk-a76" in cl:          # prediction 1, second clause
         a, b = al("pi5-a76", 47), al("rk-a76", 47)
         v = "not tested" if not (a and b) else "supported" if exceeds(a, b) else "refuted" if exceeds(b, a) else "inconclusive"
-        V.append(("Prediction 1: RK-A76 (4 KB pages) aliasing at k=47 smaller than Pi5-A76", "1 thread", None,
+        V.append(("Prediction 1: RK-A76 (4 KB pages) power-of-two penalty at k=47 smaller than Pi5-A76", "1 thread", None,
                   f"{v} (Pi 5 {fmt(a)}, RK {fmt(b)})"))
     if "pi5-a76" in cl and "pi5-a76-p4k" in cl:     # Pi 5 page-size clauses
         for k in (47, 141):
@@ -966,7 +1278,7 @@ def contrasts(cl, V):
                   for n in ("pi5-a76", "pi5-a76-p4k")]
             v = "not tested (counters)" if None in rr else "supported" if exceeds(rr[0], rr[1]) else \
                 "refuted" if exceeds(rr[1], rr[0]) else "inconclusive"
-            V.append(("RQ1 aliasing, Pi 5 page-size clause (L2D refill ratio higher at 16 KB)", f"k={k}", None,
+            V.append(("RQ1 power-of-two penalty, Pi 5 page-size clause (L2D refill ratio higher at 16 KB)", f"k={k}", None,
                       f"{v} (16 KB {fmt(rr[0])}, 4 KB {fmt(rr[1])})"))
             t16 = cnt_group(cl["pi5-a76"], (k, 16, "pad", 0, 1, "hi", "main"), ["l1d_tlb_refill"], "kb")
             t4 = cnt_group(cl["pi5-a76-p4k"], (k, 16, "pad", 0, 1, "hi", "main"), ["l1d_tlb_refill"], "kb")
@@ -979,7 +1291,7 @@ def contrasts(cl, V):
             for k in (47, 141):
                 ra, rb = al(a, k), al(b, k)
                 v = "not tested" if not (ra and rb) else "differ" if (exceeds(ra, rb) or exceeds(rb, ra)) else "do not differ"
-                V.append((f"Contrast, {what}: aliasing ratio", f"k={k}, 1 thread", None, f"{v} ({a} {fmt(ra)}, {b} {fmt(rb)})"))
+                V.append((f"Contrast, {what}: power-of-two penalty", f"k={k}, 1 thread", None, f"{v} ({a} {fmt(ra)}, {b} {fmt(rb)})"))
             ga, gb = ks(cl[a], 1, 16, "pad", 0, 1), ks(cl[b], 1, 16, "pad", 0, 1)
             V.append((f"Contrast, {what}: single-stream bandwidth ({a} / {b})", "1 thread", ratio(ga, gb) if ga and gb else None, "reported"))
 
@@ -1199,7 +1511,7 @@ def fig_knee(name, rows, figs):
     ax.axhline(1, color=GRID, lw=1)
     ax.set_xscale("log", base=2)
     _log2_ticks(ax, ks_)
-    _style(ax, f"{name}: aliasing gap vs streams (1 thread, 16-byte visits)", "concurrent streams k", "padded / power-of-two bandwidth")
+    _style(ax, f"{name}: power-of-two penalty vs streams (1 thread, 16-byte visits)", "concurrent streams k", "padded / power-of-two bandwidth")
     ax.legend(frameon=False, fontsize=8, labelcolor=INK)
     fig.tight_layout()
     fig.savefig(os.path.join(figs, f"fig_knee_{name}.png"), dpi=150)
@@ -1255,6 +1567,10 @@ def analyze_cluster(c, figs):
     ph = phys(c, V, T)
     if ph:
         fig_phys(c, ph, figs)
+    eff = split_effects(c, V, T)
+    phys_structure(c, V, T, eff)
+    pad2048(c, V, T)
+    model_agreement(c, V, T)
     ladder, inc = rq2(c, V, T, R, nts, thr)
     if ladder:
         fig_ladder(c, ladder, figs)

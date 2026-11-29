@@ -1,0 +1,53 @@
+PASS kstream_check
+PASS --kernel k2 --variant net_i16 --layout pow2
+PASS --kernel k2 --variant net_i16 --layout pow2pf
+PASS --kernel k2 --variant net_i16 --layout pad
+PASS --kernel k2 --variant net_i16 --layout pf
+PASS --kernel k2 --variant net_i16 --layout blk
+PASS --kernel k2 --variant net_i16 --layout blkpf
+PASS --kernel k2 --variant net_i16 --layout copyin
+PASS --kernel k2 --variant net_f32_i16 --layout pow2
+PASS --kernel k2 --variant net_f32_i16 --layout pow2pf
+PASS --kernel k2 --variant net_f32_i16 --layout pad
+PASS --kernel k2 --variant net_f32_i16 --layout pf
+PASS --kernel k2 --variant net_f32_i16 --layout blk
+PASS --kernel k2 --variant net_f32_i16 --layout blkpf
+PASS --kernel k2 --variant net_f32_i16 --layout copyin
+PASS --kernel k2 --variant qs_wirth --layout blk
+PASS --kernel k2 --variant qs_branchy --layout blk
+PASS --kernel k2 --variant qs_branchless --layout blk
+PASS --kernel k2 --variant net_scalar --layout blk
+PASS --kernel k2 --variant net_f32 --layout blk
+PASS --kernel k2 --variant net_f32 --layout pow2
+PASS --kernel k2 --variant net_f32 --layout pad
+PASS --kernel k2 --variant net_f32 --layout pf
+PASS --kernel k2 --variant net_f32 --layout copyin
+PASS --kernel k2 --variant qs_branchy --layout blk --order shuf25
+PASS --kernel k2 --variant qs_branchless --layout blk --order shuf25
+PASS --kernel k2 --variant qs_branchy --layout blk --order shuf50
+PASS --kernel k2 --variant qs_branchless --layout blk --order shuf50
+PASS --kernel k2 --variant qs_branchy --layout blk --order shuf75
+PASS --kernel k2 --variant qs_branchless --layout blk --order shuf75
+PASS --kernel k2 --variant qs_branchy --layout blk --order shuffled
+PASS --kernel k2 --variant qs_branchless --layout blk --order shuffled
+PASS --kernel k2 --variant qs_branchy --layout blk --order sorted
+PASS --kernel k2 --variant qs_branchless --layout blk --order sorted
+PASS --kernel k2 --variant net_f32 --layout blk --mask synth:0.25
+PASS --kernel k2 --variant qs_branchless --layout blk --mask synth:0.75
+PASS --kernel fused --variant fused_f32 --layout pow2
+PASS --kernel fused --variant fused_f32 --layout pow2pf
+PASS --kernel fused --variant fused_f32 --layout pad
+PASS --kernel fused --variant fused_f32 --layout pf
+PASS --kernel fused --variant fused_f32 --layout blk
+PASS --kernel fused --variant fused_f32 --layout blkpf
+PASS --kernel fused --variant fused_i16 --layout pow2
+PASS --kernel fused --variant fused_i16 --layout pow2pf
+PASS --kernel fused --variant fused_i16 --layout pad
+PASS --kernel fused --variant fused_i16 --layout pf
+PASS --kernel fused --variant fused_i16 --layout blk
+PASS --kernel fused --variant fused_i16 --layout blkpf
+PASS --kernel unfused --variant net_i16 --layout pow2
+PASS --kernel unfused --variant net_i16 --layout pad
+PASS --kernel unfused --variant net_i16 --layout pf
+PASS --kernel unfused --variant net_i16 --layout blk
+52/52 passed

@@ -13,7 +13,7 @@
 #          --cluster LABEL (run one cluster, e.g. rk-a55)  --no-clock (skip pinning)
 #          --thp never|always (default never; "always" runs are labelled -thpalways)
 #
-# SECTIONS: check ceilings kstream knee pads phys kernels incore ladder counters dvfs e2e tier2,
+# SECTIONS: check ceilings kstream knee pads pad2048 phys kernels incore ladder counters dvfs e2e tier2,
 #           and tune, which runs only when named (--only tune): it stores the prefetch
 #           distance in results/pf-<cluster>.txt for every later run, as the design
 #           tunes it once per platform-cluster.
@@ -237,17 +237,22 @@ power_start() {
 
 # ------------------------------------------------------------ runner
 SECTION=""
-run() {          # run TOOL ARGS...: one measurement, wrapped with times
-  tool=$1; shift
+HAVE_VCG=0
+command -v vcgencmd >/dev/null 2>&1 && vcgencmd get_throttled >/dev/null 2>&1 && HAVE_VCG=1
+throttle_word() { if [ "$HAVE_VCG" = 1 ]; then vcgencmd get_throttled | sed -n 's/.*=\(0x[0-9a-fA-F]*\).*/\1/p'; else echo na; fi; }
+run() {          # run TOOL ARGS...: one measurement, wrapped with times (and, on a Pi 5,
+  tool=$1; shift  # the firmware's throttle word before and after, which cpufreq cannot see)
+  th0=$(throttle_word)
   t0=$(date +%s.%N)
   res=$("$tool" "$@" 2>>"$OUT/stderr.txt" < /dev/null)
   rc=$?
   t1=$(date +%s.%N)
+  th1=$(throttle_word)
   [ -n "$res" ] || res=null
   echo "$res" | grep -v '^{' >> "$OUT/stderr.txt"
   echo "$res" | grep '^{' | while read -r line; do
-    printf '{"cluster":"%s","boot":"%s","section":"%s","freq_khz":%s,"rc":%s,"t0":%s,"t1":%s,"result":%s}\n' \
-      "$LABEL" "$BOOT" "$SECTION" "${CUR_KHZ:-0}" "$rc" "$t0" "$t1" "$line" >> "$OUT/runs.jsonl"
+    printf '{"cluster":"%s","boot":"%s","section":"%s","freq_khz":%s,"rc":%s,"t0":%s,"t1":%s,"fw_throttle":["%s","%s"],"result":%s}\n' \
+      "$LABEL" "$BOOT" "$SECTION" "${CUR_KHZ:-0}" "$rc" "$t0" "$t1" "$th0" "$th1" "$line" >> "$OUT/runs.jsonl"
   done
   [ $rc = 0 ] || echo "  rc=$rc: $tool $*" >&2
 }
@@ -298,6 +303,9 @@ kernel_list() {  # kernel_list THREADS: the tier-1 kernel set
   done
   echo "BENCH --data $DATA --kernel unfused --variant net_i16 --layout blk $COMMON --threads $1"
   echo "BENCH --data $DATA --kernel k2 --variant net_f32_i16 --layout blk $COMMON --threads $1"
+  # the physical-layout rung (DESIGN §2c): pow2 with the stack's pages first-touched in random order
+  echo "BENCH --data $DATA --kernel k2 --variant net_i16 --layout pow2 --touch shuffle $COMMON --threads $1"
+  echo "BENCH --data $DATA --kernel fused --variant fused_i16 --layout pow2 --touch shuffle $COMMON --threads $1"
 }
 incore_list() {  # incore_list THREADS: in-core ceilings (pools of distinct blocks, half of L2)
   for v in net_i16 net_f32_i16; do
@@ -313,10 +321,12 @@ kstream_list() {  # kstream_list THREADS [EVENTS]: tier-1 k-stream points
   echo "CEIL --tests kstream --k 47,141 --g 64,128 --pads 0,37 --pfd 0,$PFB $k"
 }
 phys_list() {    # phys_list [EVENTS]: the physical-layout factor (DESIGN §2c). The same virtual
-  # layout with pages first-touched in random order, so the kernel's frames scatter;
-  # the sequential-touch counterpart is the pads section.
+  # layout with pages first-touched in order and in random order (frames scatter).
   ev=""; [ -z "${1:-}" ] || ev="--events $1"
-  echo "CEIL --tests kstream --k 1,16,24,32,47,64,96,141 --g 16 --pads 0,1,37,64 --pfd 0 --touch shuffle --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+  # both touch orders in one list, so replicate interleaves their processes
+  for t in seq shuffle; do
+    echo "CEIL --tests kstream --k 1,16,24,32,47,64,141 --g 16 --pads 0,1,8,32,37,64,65 --pfd 0 --touch $t --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
+  done
 }
 pads_list() {    # pads_list [EVENTS]: the pad factorial at 1 thread, g = 16 B. Pads in lines:
   # 1 and 65 spread cache sets but not TLB sets (65 = 64 + 1); 64 spreads TLB sets but
@@ -430,6 +440,12 @@ for CL in $CLIST; do
     pads_list > "$L"
     replicate "$KPROC" "$L"
     if [ "$NOPMU" = 0 ]; then { pads_list "$G_CACHE"; pads_list "$G_TLB"; } > "$L"; replicate 3 "$L"; fi
+  fi
+
+  if want pad2048 && [ "$THP" != never ]; then SECTION=pad2048   # DESIGN §2d Rule 2 (2 MB pages):
+    # a 128 KiB pad keeps every set index below bit 17 aliased and moves the bits above it
+    echo "CEIL --tests kstream --k 16,24,32,47,64,141 --g 16 --pads 0,37,2048 --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB" > "$L"
+    replicate "$KPROC" "$L"
   fi
 
   if want phys; then SECTION=phys           # physical layout: shuffled first touch (DESIGN §2c)
