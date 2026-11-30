@@ -1,3 +1,4 @@
+# EARTH OBSERVATION EDGE KERNELS
 # Forty-seven streams
 
 My watershed-monitoring project runs on Google Earth Engine. For every pixel it takes all the Sentinel-2 photos from one growing season (47 in the test area here), works out how green the plants are in each one (NDVI), and keeps the middle value. The middle value throws out most clouds.
