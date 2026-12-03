@@ -24,7 +24,7 @@ The kernel reads the same pixel from every image, so it reads many images at onc
 
 A cache is a small, fast memory next to the processor. Think of it as a wall of lockers where each piece of data may only go into one row, picked by a few bits of its memory address. Data whose addresses are exactly a large power of two apart, such as 2 MiB, get the same bits and land in the same row. A row holds only a few items, so the 47 images keep throwing each other out while most of the cache sits empty. These are called conflict misses.
 
-The larger caches pick the row from the physical address, the actual location in the memory chips. A program only sees virtual addresses. The operating system decides which physical frame holds each 4 KB page of the program. If Linux scattered the pages at random, the images would spread across many rows. It doesn't. When a program fills its memory front to back, Linux mostly hands out neighboring frames: on this board, 88 to 93% of pages sat right after the previous one. So the 2 MiB pattern survives into the physical addresses, and the images still collide.
+The larger caches pick the row from the physical address, the actual location in the memory chips. A program only sees virtual addresses. The operating system decides which physical frame holds each 4 KB page of the program. If Linux scattered the pages at random, the images would spread across many rows. It doesn't. When a program fills its memory front to back, Linux mostly hands out neighboring frames: on this board, 88 to 93% of pages sat right after the previous one. So part of the 2 MiB pattern survives into the physical addresses, and more images collide in the same rows. In the median kernel's memory, every image ended up in the same group of rows.
 
 ![Slowdown with pages written in order and in random order](docs/figures/board_page_order_a76.png)
 
@@ -32,11 +32,11 @@ To test this, the benchmark first writes the same memory either front to back or
 
 The slowdown that remains comes from the address bits inside each 4 KB page. Every image shares those bits wherever Linux puts it, and they choose most of the row in the smallest (L1) cache. No page placement can change them. Only the gap does.
 
-My first guess was the TLB, the small cache that remembers where each page lives. I committed that guess to git before the experiment. On the fast cores the measurements ruled it out. On the small cores it plays a part.
+My first guess was the TLB, the small cache that remembers where each page lives. I committed that guess to git before the experiment. On the fast cores the measurements ruled it out at 47 images. On the small cores it plays a part.
 
 ## What it means for the real code
 
-Table 1. How much faster the median kernel runs than with the images exactly 2 MiB apart. Each range covers one and four threads; [REPORT.md](REPORT.md) has the confidence intervals.
+Table 1. How much faster the median kernel runs than with the images exactly 2 MiB apart. Each range covers one and four threads; [REPORT.md](REPORT.md) has the intervals.
 
 | Change | Fast cores (Cortex-A76) | Small cores (Cortex-A55) |
 |---|---|---|
@@ -53,7 +53,7 @@ In this chart, pow2 is the images exactly 2 MiB apart, pad adds the gap, and blk
 ## How I made sure the numbers hold
 
 - I ran everything three times, rebooting the board in between. In each boot, every benchmark point ran in 8 separate processes and every kernel setting in 5, in random order.
-- The results are medians, with 95% confidence intervals computed by resampling boots and then processes.
+- The results are medians. The intervals come from resampling boots and then processes; with three boots they are about the spread between boots.
 - Every prediction and pass/fail rule was committed and tagged in git before the runs that test it.
 - Every kernel matches a NumPy reference, bit for bit on the integer paths: 52 of 52 checks on every boot.
 - The clock speeds were fixed. Runs where the chip slowed itself down from heat were thrown out: 59 of 4,774 in the first boot, and none after I added a fan.
@@ -97,6 +97,6 @@ python3 python/analyze.py results/rk-a*-boot* --out results/analysis-rk3588   # 
 ## Read more
 
 - [REPORT.md](REPORT.md): the results in plain words
-- [docs/full-results.md](docs/full-results.md): every number with its confidence interval
+- [docs/full-results.md](docs/full-results.md): every number with its interval
 - [results/analysis-rk3588/summary.md](results/analysis-rk3588/summary.md): the board's generated tables
 - [DESIGN.md](DESIGN.md): the plan and the pass/fail rules, written before the experiments

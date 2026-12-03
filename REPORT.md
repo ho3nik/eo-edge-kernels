@@ -1,6 +1,6 @@
 # Report
 
-This is the plain-language write-up. Every number with its 95% confidence interval, and every test, including the ones that failed or came out inconclusive, is in [docs/full-results.md](docs/full-results.md). The board's generated tables are in [results/analysis-rk3588/summary.md](results/analysis-rk3588/summary.md).
+This is the plain-language write-up. Every number with its interval, and every test, including the ones that failed or came out inconclusive, is in [docs/full-results.md](docs/full-results.md). The board's generated tables are in [results/analysis-rk3588/summary.md](results/analysis-rk3588/summary.md).
 
 ## What I was trying to find out
 
@@ -10,7 +10,7 @@ I first studied the problem on an x86 cloud machine. Then I ran the full set of 
 
 In short, storing the images exactly 2 MiB apart makes the real median kernel 2.2 to 2.7 times slower on the board, and a 2.3 KB gap after each image fixes it. The slowdown comes from cache-set conflicts. Linux makes them worse by giving neighboring pages neighboring physical frames, which carries the conflicts into the L2 cache. What remains comes from address bits that no page placement can change.
 
-None of this is a new phenomenon. Power-of-two spacing has been known to cause cache conflicts for a long time, and padding is a standard compiler fix for it (Rivera and Tseng, PLDI 1998). Kessler and Hill described in 1992 how the physical page that data lands on decides which cache sets it uses (ACM TOCS). They also described "page coloring", a placement that copies the program's address bits into the physical frame number. Linux's neighboring frames do the same thing by accident. What I did is measure what this costs the pipeline on a real embedded board and pin down which part of the chip is responsible.
+None of this is a new phenomenon. Power-of-two spacing has been known to cause cache conflicts for a long time, and padding is a standard compiler fix for it (Rivera and Tseng, PLDI 1998). Kessler and Hill showed in 1992 how the physical page that data lands on decides which cache sets it uses (ACM TOCS). They also evaluated "page coloring", an older placement from MIPS systems that gives each page a frame with the same cache-set bits as its virtual address. Linux's neighboring frames can do part of the same thing by accident: in the median kernel's memory every image ended up with the same set bits, and in the read test about a quarter of the images shared the busiest set group, against an eighth with scattered pages. What I did is measure what this costs the pipeline on a real embedded board and pin down which part of the chip is responsible.
 
 ## The board
 
@@ -22,7 +22,7 @@ The Orange Pi 5 Pro has a Rockchip RK3588S chip with four fast Cortex-A76 cores 
 
 The benchmark reads k images at once, 16 bytes from each in turn, the way the median does. The orange line has the images exactly 2 MiB apart. The blue line adds the 2.3 KB gap, which is 37 cache lines of 64 bytes. The chart shows the four fast cores working together.
 
-With one or two images the two lines match. From four images on, the orange line falls behind. At 32 images it reads 7.9 times slower. At the workload's 47 images it reads 7.2 times slower [6.4, 7.8]. Numbers in brackets are 95% confidence intervals across the three boots. The blue line slows down too as k grows, but it stays within 2.7 times of its single-image speed.
+With one or two images the two lines match. From four images on, the orange line falls behind. At 32 images it reads 7.9 times slower. At the workload's 47 images it reads 7.2 times slower [6.4, 7.8]. Numbers in brackets are bootstrap intervals over the three boots; with three boots they are about the spread between boots. The blue line slows down too as k grows, but it stays within 2.7 times of its single-image speed.
 
 ## Why: Linux's page placement
 
@@ -51,7 +51,7 @@ Before the experiments I predicted that the TLB was the cause. I committed that 
 
 ## The real kernels
 
-Table 1. Speedup over the 2 MiB layout, with 95% confidence intervals over three boots.
+Table 1. Speedup over the 2 MiB layout, with bootstrap intervals over three boots.
 
 | Kernel | Cores | Threads | With the gap | Pages scattered, no gap | Each pixel's dates stored together |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ Table 3. Predicted misses per 64-byte line on the Pi 5, 16 KB pages, pages place
 | 47 | 4.00 | 1.00 | 3.83 | 1.00 |
 | 141 | 4.00 | 1.00 | 4.00 | 1.00 |
 
-On the Orange Pi the same model agreed with 71% of the measured fast-core ratios and 68% of the small-core ratios, so the Pi 5 run is still the real test.
+On the Orange Pi the same model agreed with 71% of the measured fast-core ratios and 70% of the small-core ratios, so the Pi 5 run is still the real test.
 
 ## Keeping myself honest
 
@@ -141,14 +141,14 @@ I committed each prediction and its pass/fail rule to git, and tagged it, before
 | `prereg-v62` | ac36b72 | 14:17 | the rule revised for the Pi 5's 16 KB pages |
 | `prereg-v63` | e82f569 | 14:35 | the physical-layout test |
 
-On the board, every benchmark point ran in 8 separate processes and every kernel setting in 5, in a fresh random order, in each of three boots. The confidence intervals come from resampling boots and then processes.
+On the board, every benchmark point ran in 8 separate processes and every kernel setting in 5, in a fresh random order, in each of three boots. The intervals come from resampling boots and then processes. With three boots they are about as wide as the spread between boots, so I read them as that spread, not as 95% confidence intervals.
 
 I also found and fixed eight problems that would have given plausible but wrong results. In one, the metadata of 9 of the 47 scenes wrongly said a reflectance offset was still in the pixels, so the code would have subtracted it twice. The offset is now read from the pixels themselves. The full results list all eight.
 
 ## What's still open
 
 - The Raspberry Pi 5 and the Jetson Nano are still to run. The Pi 5's 16 KB pages leave only 4 colors, so the model predicts the slowdown there even with random pages.
-- The size of the slowdown varied between boots: at 47 images on four fast cores it ranged from 6.4 to 7.8 times. A single boot can be off by about a fifth.
+- The size of the slowdown varied between boots: at 47 images on four fast cores it ranged from 6.4 to 7.8 times, in the same order as the boots' page contiguity (86%, 88% and 90%).
 - The cache model's largest misses are in the L1 between 16 and 32 images, so its account of the L1 is incomplete.
 - The test that builds each physical layout page by page couldn't run on the board, because the vendor kernel lacks transparent huge pages, which the test uses to get its pool of 2 MB pages. On this board the touch-order test and the event counters answer the same question.
 - The benchmark's loop could be rewritten to load ahead on in-order cores, and a short extra run on the small cores would then confirm their benchmark numbers.
