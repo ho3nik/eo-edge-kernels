@@ -64,7 +64,7 @@ Table 1. Speedup over the 2 MiB layout, with bootstrap intervals over three boot
 | | A55 | 1 | 1.91 [1.83, 2.11] | 1.19 [1.14, 1.31] | 3.04 [2.92, 3.34] |
 | | A55 | 4 | 2.18 [2.03, 2.34] | 1.26 [1.18, 1.35] | 3.51 [3.35, 3.76] |
 
-The slowdown survives in the real kernels. On the median kernel, scattering the pages with no gap recovers 82% of the gap's speedup on one fast core and all of it on four. On the small cores it recovers about three quarters. Storing each pixel's dates together avoids the strided reads altogether and is the fastest layout. The fused kernel computes NDVI from three bands for each date, so it reads 141 planes, and it gains less from scattered pages.
+The slowdown survives in the real kernels. On the median kernel, scattering the pages with no gap saves 82% of the time the gap saves on one fast core. On four fast cores the two speedups are the same within the boot spread (2.27 and 2.22 times). On the small cores it saves about three quarters. Storing each pixel's dates together avoids the strided reads altogether and is the fastest layout. The fused kernel computes NDVI from two bands and a cloud mask for each date, so it reads 141 planes, and it gains less from scattered pages.
 
 ![the median and fused kernels for each layout on the fast cores](docs/figures/fig_ladder_rk-a76.png)
 
@@ -72,7 +72,7 @@ In this chart pow2 is the 2 MiB layout, pad adds the gap, blk stores each pixel'
 
 ## The small cores
 
-The A55 cores run instructions strictly in order, and that matters for one of the pre-registered checks. The check compares the benchmark reading a single image with a plain read loop, and requires the two to be within 10% of each other. On the fast cores the check passes with four threads (0.91) and narrowly fails with one (1.11). On the small cores it fails at 0.75.
+The A55 cores run instructions strictly in order, and that matters for one of the pre-registered checks. The check compares the benchmark reading a single image with a plain read loop, and requires the two to be within 10% of each other. On the fast cores the check passes with four threads (0.91) and narrowly fails with one (1.11), for a reason I haven't found. On the small cores it fails at 0.75. The check only gates the slowdown verdicts. The touch-order verdicts compare two slowdowns measured with the same loop, so they stand, and on both kinds of core they call the effect physical at every image count.
 
 The reason is in the machine code. To keep the 16-byte reads from being merged, the benchmark's loop puts each load right before the add that uses its value. An out-of-order core like the A76 hides that. An in-order core waits on every load. The plain loop issues eight loads before it uses any of them. So I report the small cores' benchmark numbers, but I don't count them as confirmed, and their conclusions above rest on the real kernels and the event counters.
 
@@ -153,3 +153,5 @@ I also found and fixed eight problems that would have given plausible but wrong 
 - In the read test I sampled the frames of the first group of images only, which is also the first memory each process writes. There the set bits look random up to 32 images, yet the slowdown with pages in order is still large. The share of images in the busiest set group grows as the sample reaches further into the buffer (0.23 at 47 images, 0.57 at 141), and the median kernel's input, written after about 200 MB of other data, had every image in one group. So the later parts of the read test's buffer probably crowd too. A dump of every page's frame would settle it.
 - The test that builds each physical layout page by page couldn't run on the board, because the vendor kernel lacks transparent huge pages, which the test uses to get its pool of 2 MB pages. On this board the touch-order test and the event counters answer the same question.
 - The benchmark's loop could be rewritten to load ahead on in-order cores, and a short extra run on the small cores would then confirm their benchmark numbers.
+- The random-order kernel runs scattered every large buffer, not only the input stack, and the gap was never combined with random order. A run that scatters only the stack, and one with both the gap and random order, would show how much of the kernel's gain comes from the stack's placement.
+- Every boot ran the same script in the same order, so the three boots repeat one allocation history. A fresh boot and a fragmented system would show how far the effect depends on it.

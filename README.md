@@ -44,7 +44,7 @@ Table 1. How much faster the median kernel runs than with the images exactly 2 M
 | No gap, but pages written in random order | 1.9–2.3× | 1.9× |
 | Each pixel's 47 values stored together | 3.5–4.6× | 5.4–5.7× |
 
-The gap helps the real kernel on both kinds of core. Scattering the pages without any gap gets most of the way there, which shows how much of the cost is page placement. Storing each pixel's 47 values next to each other avoids the strided reads altogether and is fastest. The fused kernel, which also computes NDVI and so reads 141 planes (three bands for each date), gains 1.6 to 2.2 times from the gap.
+The gap helps the real kernel on both kinds of core. Scattering the pages without any gap gets most of the way there, which shows how much of the cost is page placement. Storing each pixel's 47 values next to each other avoids the strided reads altogether and is fastest. The fused kernel, which also computes NDVI and so reads 141 planes (two bands and a cloud mask for each date), gains 1.6 to 2.2 times from the gap.
 
 ![The median kernel's speed for each memory layout on the fast cores](docs/figures/fig_ladder_rk-a76.png)
 
