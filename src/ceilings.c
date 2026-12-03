@@ -28,6 +28,18 @@
  * Usage: ceilings [--threads N] [--cpus 4-7] [--tests read,kstream,...]
  *                 [--mb MiB] [--reps R] [--k 1,47,141] [--g 16,64,1024]
  *                 [--pitch pow2,pad] [--kmb MiB] [--events a,b,...]
+ * Frame maps (DESIGN §2f, v6.4), k-stream only:
+ *   --frames          read the frame of every page of the buffer and report,
+ *                     per point, the over-full shares m2 (L2) and m3 (L3),
+ *                     the first stripe's m2, the frame-offset break share
+ *                     d_share and the pages whose frame moved during the run
+ *   --mlock           lock the buffer before timing (frames cannot move by
+ *                     reclaim; the run script also bars compaction from
+ *                     moving locked pages)
+ *   --stripe-times    one extra untimed pass, timed stripe by stripe (1 thread),
+ *                     reported with each stripe's m2
+ *   --framemap FILE   write the raw frame map (physmap.h format)
+ *   --l2 SETS,WAYS / --l3 SETS,WAYS   cache geometry, if sysfs lacks it
  * Output: one JSON object per line; each test reports the best and the
  * median of `reps` runs (a ceiling is a best case; the median shows spread).
  */
@@ -36,6 +48,7 @@
 #include <string.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <sys/mman.h>
 #include <time.h>
 #include <unistd.h>
 #include "par.h"
@@ -207,6 +220,25 @@ static void kstream_fn(size_t lo, size_t hi, int tid, void *p) {
         }
     }
     c->sink[tid] += v128_first(v128_add(v128_add(a0, a1), v128_add(a2, a3)));
+}
+
+/* --stripe-times: the same reads on one thread, one stripe at a time, with a
+ * clock read between stripes; ms[s] = milliseconds per pass over stripe s */
+static void kstream_stripe_times(ctx_t *c, double *ms) {
+    ctx_t c2 = *c;
+    c2.stripes = 1;
+    c2.passes = 1;
+    c2.nt = 1;
+    for (size_t s = 0; s < c->stripes; s++) ms[s] = 0;
+    for (long p = 0; p < c->passes; p++)
+        for (size_t s = 0; s < c->stripes; s++) {
+            c2.buf = c->buf + s * (size_t)c->k * c->pitch;
+            const double t0 = eok_now();
+            kstream_fn(0, 0, 0, &c2);
+            ms[s] += eok_now() - t0;
+        }
+    for (size_t s = 0; s < c->stripes; s++) ms[s] = ms[s] / (double)c->passes * 1e3;
+    c->sink[0] += c2.sink[0];
 }
 
 /* --------------------------------------------------------- throughput */
@@ -414,6 +446,9 @@ int main(int argc, char **argv) {
     long shuffle = 0;
     double idle_s = 10;
     int touch_shuffle = 0;
+    int frames = 0, do_mlock = 0, stripe_times = 0;      /* DESIGN §2f */
+    const char *framemap = NULL;
+    long l2s = 0, l2w = 0, l3s = 0, l3w = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) nt = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--cpus") && i + 1 < argc) ncpu = eok_parse_cpus(argv[++i], cpus, EOK_MAX_THREADS);
@@ -432,11 +467,18 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--shuffle") && i + 1 < argc) shuffle = atol(argv[++i]);
         else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) idle_s = atof(argv[++i]);
         else if (!strcmp(argv[i], "--touch") && i + 1 < argc) touch_shuffle = !strcmp(argv[++i], "shuffle");
+        else if (!strcmp(argv[i], "--frames")) frames = 1;
+        else if (!strcmp(argv[i], "--mlock")) do_mlock = 1;
+        else if (!strcmp(argv[i], "--stripe-times")) stripe_times = frames = 1;
+        else if (!strcmp(argv[i], "--framemap") && i + 1 < argc) { framemap = argv[++i]; frames = 1; }
+        else if (!strcmp(argv[i], "--l2") && i + 1 < argc && !eok_parse_geom(argv[i + 1], &l2s, &l2w)) i++;
+        else if (!strcmp(argv[i], "--l3") && i + 1 < argc && !eok_parse_geom(argv[i + 1], &l3s, &l3w)) i++;
         else {
             fprintf(stderr, "usage: %s [--threads N] [--cpus LIST] [--tests LIST] [--mb MiB] [--reps R]\n"
                             "          [--k LIST] [--g LIST] [--pitch pow2,pad] [--pads LINES,...] [--pfd BYTES,...]\n"
                             "          [--kmb MiB] [--shuffle SEED] [--seconds S (idle)] [--touch seq|shuffle]\n"
-                            "          [--events LIST] [--min-seconds S]\n",
+                            "          [--events LIST] [--min-seconds S]\n"
+                            "          [--frames] [--mlock] [--stripe-times] [--framemap FILE] [--l2 S,W] [--l3 S,W]\n",
                     argv[0]);
             return 2;
         }
@@ -591,6 +633,22 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i + sizeof(float) <= bytes + 4096; i += sizeof(float)) *(float *)(buf + i) = 1.0f;
         const double contig = phys_contig(buf, bytes);
         const int colors = l2_colors(ncpu ? cpus[0] : 0);
+        /* DESIGN §2f: lock the buffer, then map the frame of every page once */
+        const int locked = do_mlock ? mlock(buf, bytes + 4096) == 0 : 0;
+        const size_t psz = (size_t)sysconf(_SC_PAGESIZE), npg = (bytes + 4096 + psz - 1) / psz;
+        uint64_t *map0 = NULL, *map1 = NULL;
+        size_t mapped = 0;
+        double dsh = -1;
+        if (frames) {
+            map0 = malloc(npg * sizeof *map0);
+            map1 = malloc(npg * sizeof *map1);
+            if (map0 && map1) mapped = eok_pfn_map(buf, npg * psz, map0);
+            if (mapped == npg) dsh = eok_dshare(map0, npg, buf, colors);
+            if (framemap && mapped && eok_write_pfnmap(framemap, buf, npg, map0))
+                fprintf(stderr, "warning: cannot write %s\n", framemap);
+            if (!l2s) eok_cache_geom(ncpu ? cpus[0] : 0, 2, &l2s, &l2w);
+            if (!l3s) eok_cache_geom(ncpu ? cpus[0] : 0, 3, &l3s, &l3w);
+        }
         /* configurations, optionally shuffled (--shuffle SEED) so that order
          * effects are randomized across the processes of one point */
         typedef struct { int k, g, pad, pfd; } kcfg;
@@ -636,18 +694,50 @@ int main(int argc, char **argv) {
             if (cf[ci].pad == 0) snprintf(pitchname, sizeof pitchname, "pow2");
             else if (cf[ci].pad == 37) snprintf(pitchname, sizeof pitchname, "pad");
             else snprintf(pitchname, sizeof pitchname, "pad%d", cf[ci].pad);
-            char extra[2048];
+            /* DESIGN §2f: over-full shares from the whole map, per-stripe times,
+             * and whether any frame moved since the map was read */
+            char fx[8192] = "";
+            if (frames) {
+                double m2 = -1, m3 = -1, m2f = -1, *pst = NULL, *sms = NULL;
+                if (mapped == npg && k >= 2) {
+                    pst = malloc(c.stripes * sizeof *pst);
+                    m2 = eok_overfull(map0, npg, buf, k, c.pitch, S, c.stripes, l2s, l2w, pst);
+                    m3 = eok_overfull(map0, npg, buf, k, c.pitch, S, c.stripes, l3s, l3w, NULL);
+                    if (pst && m2 >= 0) m2f = pst[0];
+                }
+                if (stripe_times && nt == 1 && k >= 2 && c.stripes <= 256 && (sms = malloc(c.stripes * sizeof *sms)))
+                    kstream_stripe_times(&c, sms);
+                const size_t moved = mapped ? eok_frames_moved(buf, npg, map0, map1) : 0;
+                int n = snprintf(fx, sizeof fx,
+                                 "\"m2\":%.4f,\"m3\":%.4f,\"m2_first\":%.4f,\"d_share\":%.4f,\"l2_sets\":%ld,\"l2_ways\":%ld,"
+                                 "\"l3_sets\":%ld,\"l3_ways\":%ld,\"mlocked\":%d,\"pages\":%zu,\"pages_mapped\":%zu,"
+                                 "\"frames_moved\":%zu,",
+                                 m2, m3, m2f, dsh, l2s, l2w, l3s, l3w, locked, npg, mapped, moved);
+                if (stripe_times && pst && m2 >= 0 && c.stripes <= 256) {
+                    n += snprintf(fx + n, sizeof fx - (size_t)n, "\"m2_stripes\":[");
+                    for (size_t q = 0; q < c.stripes; q++) n += snprintf(fx + n, sizeof fx - (size_t)n, "%s%.4f", q ? "," : "", pst[q]);
+                    n += snprintf(fx + n, sizeof fx - (size_t)n, "],");
+                }
+                if (sms) {
+                    n += snprintf(fx + n, sizeof fx - (size_t)n, "\"stripe_ms\":[");
+                    for (size_t q = 0; q < c.stripes; q++) n += snprintf(fx + n, sizeof fx - (size_t)n, "%s%.3f", q ? "," : "", sms[q]);
+                    n += snprintf(fx + n, sizeof fx - (size_t)n, "],");
+                }
+                free(pst);
+                free(sms);
+            }
+            char extra[16384];
             int len = snprintf(extra, sizeof extra,
                                ",\"k\":%zu,\"g\":%zu,\"pitch\":\"%s\",\"pad_lines\":%d,\"pf_bytes\":%zu,"
                                "\"plane_bytes\":%zu,\"stripes\":%zu,\"footprint_mb\":%.0f,\"llc_kb\":%.0f,"
                                "\"bytes_per_rep\":%.0f,\"loop\":\"%s\",\"page\":%ld,\"anon_huge_kb\":%ld,"
                                "\"proc\":\"%s\",\"order\":%d,\"touch\":\"%s\",\"phys_contig\":%.4f,\"same_mod2m\":%.4f,"
-                               "\"l2_colors\":%d,\"color_load\":%.4f,\"pmu_reps\":%d,\"sys\":",
+                               "\"l2_colors\":%d,\"color_load\":%.4f,\"pmu_reps\":%d,%s\"sys\":",
                                k, c.g, pitchname, cf[ci].pad, c.pfd, S, c.stripes,
                                (double)(k * c.pitch * c.stripes) / (1024.0 * 1024.0), llc_mb * 1024, work,
                                c.gen ? "gen" : "generic", sysconf(_SC_PAGESIZE), anon_huge_kb(), procid, ci,
                                touch_shuffle ? "shuffle" : "seq", contig, same_mod2m(buf, k, c.pitch),
-                               colors, color_load(buf, k, c.pitch, S, colors), reps < 5 ? reps : 5);
+                               colors, color_load(buf, k, c.pitch, S, colors), reps < 5 ? reps : 5, fx);
             FILE *mf = fmemopen(extra + len, sizeof extra - (size_t)len, "w");
             if (mf) {
                 eok_snap_json(mf, &s0, &s1);
@@ -659,6 +749,8 @@ int main(int argc, char **argv) {
             emit("kstream", nt, "GB/s", work, s, extra);
         }
         free(cf);
+        free(map0);
+        free(map1);
         free(buf);
     }
 

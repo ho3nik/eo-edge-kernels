@@ -37,6 +37,7 @@ PF_LAYOUTS = ("pow2pf", "pf", "blkpf")
 ORDERS = ("real", "shuf25", "shuf50", "shuf75", "shuffled", "sorted")
 LADDER = ("qs_wirth", "qs_branchy", "qs_branchless", "net_scalar", "net_f32")
 PADS = (1, 8, 32, 37, 64, 65)
+V64_SECTIONS = ("fmap", "fmapcnt", "kstack", "kstackcnt", "place", "calib")
 
 
 def pitch_name(n):
@@ -165,6 +166,8 @@ def index(recs):
     for r in recs:
         sec = r.get("section", "")
         if sec == "tune":                         # tuning runs never pool with measurements
+            continue
+        if sec in V64_SECTIONS:                   # DESIGN §2f runs: python/analyze_v64.py
             continue
         name = r["cluster"]
         c = cl.setdefault(name, Cluster(name))

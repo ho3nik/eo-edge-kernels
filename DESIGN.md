@@ -279,6 +279,131 @@ P(mode) = BW(pad 37) / BW(pow2); k = 47 decides, 141 is reported.
 
 As in §2c, the frames are guest-physical. The boards repeat this section on 4 KB-page kernels (RK3588S, Nano), where the counters can also name the structure.
 
+### 2f. Frame maps, allocator states and the kernel's buffers (v6.4; RK3588S; written before the runs it decides)
+
+#### Why
+
+The 1–3 December board runs found that random first touch removes most of the power-of-two slowdown on both core types (§2c). They left four questions open. Does set crowding, measured over the whole buffer, predict the slowdown and the L2 refills? Does the effect depend on the state of the page allocator when the run starts? Which buffer of the median kernel carries the kernel's gain under random touch? Do the refill counters count what their names say? §2e's placement tool cannot answer the first question on the board, because it needs 2 MB pages and the board's kernel has none, so this version rebuilds it on ordinary pages.
+
+#### What was known when this was written
+
+The §2c results on both core types, the first-stripe color load of every run, and the kernel times with and without random touch. None of the runs below existed. The tools were run once on the development host to check that they work; those runs are not data.
+
+#### Metrics
+
+- **Over-full share M2.** In the read test, plane i's line l of stripe s sits at byte s·k·pitch + i·pitch + 64·l, and the k planes' lines at the same l are read together. Each line maps to a cache set: its physical line number mod the number of sets. M2 is the share of plane lines whose set receives more of the k lines at that l than the cache has ways. At the power-of-two pitch this equals the share of (plane, page) pairs whose page color (frame mod the number of colors) holds more than `ways` of the k pages at the same page index. With the 37-line pad the planes' lines fall in different sets and M2 is about 0.
+- **M3** is the same for the L3.
+- Geometry: A76 L2 1024 sets × 8 ways (16 colors), A55 L2 512 × 4 (8 colors), L3 4096 × 12 (64 colors), from the Cortex-A76 and Cortex-A55 manuals and the RK3588's 3 MB L3. `platform.txt` records what sysfs reports.
+- **D** is the share of pages whose frame offset, (frame − virtual page) mod the L2 colors, differs from the previous page's. Contiguity (§2c) is kept.
+- M2 replaces the first-stripe color load, which looked at one stripe only.
+- `tests/physmap_check.c` checks M2, M3 and D on frame maps with known answers.
+
+#### Rules for every run
+
+- The board, kernel and clocks are those of §4 and §5: Orange Pi 5 Pro, Linux 6.1.43, 4 KB pages, no transparent huge pages.
+- Before every process the run saves `/proc/buddyinfo`, `/proc/pagetypeinfo`, `/proc/meminfo`, `/proc/swaps`, the compaction and migration counters of `/proc/vmstat`, and the uptime (`pre/<n>.txt` in the run directory). Every run line records the state and the uptime.
+- Timing, counters and the frame map come from the same process. Each process locks its large buffers with `mlock`, reads their frame map before timing and again after it, and is discarded if any frame moved. `vm.compact_unevictable_allowed` is 0 during the campaign, so compaction leaves locked pages alone. Throttled processes are discarded as in §5.
+- The raw frame map is kept for at least one process per point and boot (two for experiment 3).
+- The points of each list run in a fresh random order in every pass, as in §2d.
+- Statistics are those of §2: process medians, the hierarchical bootstrap, 95% intervals. "Interval below x" means the whole interval. gap = BW(37-line pad) / BW(power of two). q = gap(random order) / gap(address order), as in §2c. Address order is first touch in address order, the default; random order is `--touch shuffle`.
+- `python/analyze_v64.py` evaluates every mark below, and `tests/test_analyze_v64.py` checks it on synthetic runs with known answers. `tools/run_v64.sh` runs one boot.
+
+#### Experiment 1: the frame map of the read test
+
+A76, one core, k ∈ {1, 16, 24, 32, 47, 64, 141}, both pitches, address and random order. Per order: 8 timing processes, which also time each stripe, and 6 counter processes (3 with the cache group, 3 with the TLB group). Fresh state.
+
+Pass, all of:
+- M2(address) − M2(random) > 0.2 at every k from 16 to 64, in every boot (medians over processes, power-of-two pitch);
+- M2(address) ≥ 0.5 at 47 planes and ≥ 0.3 at 16 and 32 (medians over all boots);
+- M2(random) < 0.05 at 16, 24, 32 and 47 planes;
+- Spearman rank correlation ≥ 0.8 between M2 and L2 refills per data line over the power-of-two cells. A cell is one boot, k and order; its values are the medians of its counter processes, each of which carries its own buffer's M2;
+- in address order at 16, 32 and 47 planes, Spearman ≥ 0.7 between a stripe's M2 and its read time, over all stripes of all timing processes at that k;
+- M3 at 47 planes ≥ 0.1 in address order and < 0.05 in random order.
+
+If it fails, the color explanation is withdrawn for the read test and the frame-map result is reported as measured.
+
+#### Experiment 2: allocator states
+
+Each boot runs four states in this order:
+1. **Fresh**: the first measurement within 5 minutes of boot. Experiments 1 and 3 in one list, then 4 and 5 at all their points, then the counter processes of experiments 1, 3 and 4 (experiment 5 runs its own right after its timing).
+2. **Late**: after the fresh block and the calibration, with no setup.
+3. **Fragmented**: files of about the RAM size are read, to fill the page cache. `tools/fraghelper` then allocates 80% of MemAvailable, writes it in random order, frees a random half page by page with `madvise(MADV_DONTNEED)`, and holds the rest while the state's runs go.
+4. **Compacted**: the helper exits; `echo 3 > /proc/sys/vm/drop_caches`; `echo 1 > /proc/sys/vm/compact_memory`. If the kernel lacks the second file, the run notes it and goes on right after the helper exits.
+
+In the late, fragmented and compacted states the run repeats experiment 1 at 16, 32 and 47 planes (8 timing processes and 3 cache-counter processes per order), experiment 3 at 47 planes, and experiment 4's timing.
+
+Pass, both of:
+- in every state, q at 47 planes has its interval below 0.8, on one A76 core and on four;
+- Spearman ≥ 0.8 between M2 and L2 refills per line over the address-order cells of all states pooled (one cell per boot, state and k ∈ {16, 32, 47}).
+
+Reported with the verdict, because each would change the reading: two states whose address-order gaps at 47 planes have disjoint intervals while their M2 medians differ by less than 0.05; and an address-order gap at 47 planes whose interval reaches below 1.1 in all three new states.
+
+If it fails in some states, the title and abstract say the effect can change with the allocator's state, and the slowdown is reported per state.
+
+#### Experiment 3: write order on four cores
+
+A76, four threads; one thread writes the buffer first, as in every read-test run. k ∈ {1, 16, 32, 47}, both pitches, both orders, 8 timing processes and 3 cache-counter processes per order. The 16-byte read loop runs on the same four cores in the same list. Fresh state; 47 planes also in the other states (experiment 2).
+
+Pass, both of:
+- the instrument check, BW(k = 1, 37-line pad, address order) / the 16-byte read on four cores, within 0.9–1.1 (point estimate, as in §5);
+- q at 47 planes on four cores, fresh state, has its interval below 0.8.
+
+If it fails, the write-order effect is reported as a one-core result.
+
+#### Experiment 4: which buffer carries the kernel's gain
+
+The median kernel with the int16 network (`k2`, `net_i16`) on the A76 and the A55, 1 and 4 threads. 5 timing processes per layout in every state; 3 cache-counter processes per layout in the fresh state. Six layouts:
+1. power of two, address order;
+2. power of two, random order for every large buffer (the §2d rung);
+3. power of two, random order for the input stack only;
+4. power of two, random order for every large buffer except the stack;
+5. padded, address order;
+6. padded, random order for every large buffer.
+
+Each run records every large buffer's M2, contiguity and color load. Write t1 to t6 for the median times, s3 = (t1 − t3) / (t1 − t2) and s4 = (t1 − t4) / (t1 − t2). The marks are evaluated in each state, core type and thread count where layout 2 saves at least 10% of t1 (point estimate); elsewhere the numbers are reported only.
+
+Pass, in every evaluated configuration:
+- s3 ≥ 0.8, with its interval above 0.5;
+- s4 < 0.2;
+- the stack's color load ≤ 0.25 in layout 3 (median over processes);
+- |t6 / t5 − 1| ≤ 0.06.
+
+If it fails, the abstract drops the link between the stack's colors and the speedup, and the text says which buffers carry the gain.
+
+#### Experiment 5: hand-placed frames
+
+`tools/framebench.c` gains a pool of ordinary 4 KB pages. It allocates three times the target, reads every frame from pagemap, sorts the pages by L3 color (the L2 color is the L3 color mod 16), and moves pages into place with `mremap`; `vm.max_map_count` is raised. The built layout is locked and its frames are read again after timing. Page j of a plane takes:
+- `rand4k`: a frame of random color;
+- `samel2`: L2 color j mod 16 in every plane, other frame bits random;
+- `samel3`: L3 color j mod 64 in every plane;
+- `graded`m, m ∈ {6, 8, 12, 24}, 47 planes only: planes 0 to m − 1 share L2 color j mod 16, and the other planes spread evenly over the other 15 colors, at most 3 per color. Only the shared color can be over-full, so M2 = m / 47 when m > 8 and 0 otherwise;
+- anchors: `ordered` and `shuffled`, plain allocation in address and random order, in the same tool.
+
+A76, one core, one stripe per k (k planes of 2 MiB), k ∈ {16, 32, 47} (`graded`: 47), both pitches, 6 timing and 3 cache-counter processes per placement. Fresh state.
+
+Pass, all of:
+- random placement within 20% of the random-order anchor: |BW(rand4k) / BW(shuffled) − 1| ≤ 0.2 at each k and pitch (point estimates);
+- same-L2-color placement slows the read at least 0.8 times as much as the address-order anchor: s(samel2) ≥ 0.8 s(ordered) at each k, with s = gap − 1 (point estimates);
+- the gap rises from m = 8 to m = 12: gap(graded12) / gap(graded8) has its interval above 1.
+
+If same-color placement does not reproduce the slowdown, the color explanation is withdrawn. A missing step between 8 and 12 planes changes one sentence.
+
+#### Experiment 6: counter calibration
+
+`tools/calib.c` on one core of each type, 3 processes per test in every boot, counting L1D accesses, L1D, L2D and L3D refills, and page walks:
+- `randline`: one 16-byte read from a random line of every page of a 512 MiB buffer, pages in random order, with the eight pages that share one 64-byte line of page-table entries kept together. Each read misses every level once. A level that also counts the walk's page-table line sees at most one more refill per eight reads. Expected per read: 1 to 1.125 refills at each level.
+- `l1set`: 12 lines that share one L1D set by virtual and by physical address, read round robin 10⁸ times, with no L2 set holding more of them than its ways minus one. Twelve lines in a 4-way set miss on at least 95% of reads under LRU, pseudo-LRU or random replacement. Expected: about 1 L1 refill per read and about 0 at L2 and L3. On these cores the lines of one L1 set fall in only four L2 sets, so they cannot all sit in different L2 sets. A 5-line version runs too and is reported; with random replacement 5 lines can hit.
+- `l1set` with `--match va` and `--match pa` (reported): lines that share the L1 index bits above the page offset only by virtual or only by physical address. The version that crowds one set shows which address indexes the L1 (bits 12–13 on the A76, bit 12 on the A55).
+- The one-plane sequential read already in the suite (k = 1, 64-byte groups), reported.
+
+Pass, on both core types: `randline` within 10% of the expected range at each level, that is 0.9 to 1.2375 refills per read; `l1set` (12 lines) with 0.9 to 1.1 L1 refills per read and at most 0.1 L2 and L3 refills per read.
+
+If it fails, the counters are used only to show that refills rise, not to name the cache.
+
+#### Schedule
+
+Three boots. `tools/run_v64.sh` runs the four states of one boot, with the calibration between the fresh and late states, in about 1.5 to 2 hours, and runs the correctness check at the end of each boot.
+
 ## 3. Data and kernels
 
 #### Data semantics

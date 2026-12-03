@@ -23,6 +23,14 @@
  *   blocked groups of that size per thread, repeatedly, inside each thread.
  *
  * Inputs are built and pages touched before timing; only the kernel is timed.
+ * --touch seq|shuffle|shuffle-stack|shuffle-other: first-touch order of every
+ *   buffer of 2 MiB or more: address order; random order for all of them; for
+ *   the stacks the timed kernel reads only (the NDVI stack of k2, its padded or
+ *   blocked copy; the band and mask stacks of fused); for all but those stacks.
+ * --frames maps the frame of every page of the stacks and reports their
+ *   over-full shares (DESIGN §2f); --mlock locks the stacks before timing and
+ *   the record says how many frames moved; --framemap FILE writes the main
+ *   stack's raw map.
  * Timing: --warmup calls, then --runs runs of >= --min-seconds each (calls per
  * run calibrated); every run's seconds-per-call is reported for bootstrap CIs.
  * --check compares with the NumPy references in <data>/refs (exact for int16
@@ -30,6 +38,7 @@
  */
 #include <math.h>
 #include <stdint.h>
+#include <sys/mman.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,34 +56,42 @@
 #define PAD_LINES 37
 
 typedef struct {
-    const char *data, *kernel, *variant, *layout, *order, *mask, *events, *k3in;
-    int threads, runs, warmup, radius, pf, check, ncpu, cpus[EOK_MAX_THREADS];
+    const char *data, *kernel, *variant, *layout, *order, *mask, *events, *k3in, *framemap;
+    int threads, runs, warmup, radius, pf, check, ncpu, cpus[EOK_MAX_THREADS], frames, mlock;
     double min_s, incore_kb, synth_cell;
+    long l2s, l2w, l3s, l3w;                 /* cache geometry overrides (DESIGN §2f) */
 } opts_t;
 
-/* --touch shuffle: first-touch the pages of every large buffer in random
- * order, which scatters its physical frames (DESIGN §2c) */
-static int g_touch_shuffle;
+/* --touch: which large buffers are first-touched in random order, which
+ * scatters their physical frames (DESIGN §2c; stack-only and all-but-stack
+ * in §2f) */
+enum { TOUCH_SEQ, TOUCH_ALL, TOUCH_STACK, TOUCH_OTHER };
+static int g_touch;
+static const char *const touch_name[] = {"seq", "shuffle", "shuffle-stack", "shuffle-other"};
 
-static void *xmalloc(size_t n) {
+static void *xalloc(size_t n, int stack) {
     void *p = eok_alloc(n);
     if (!p) { fprintf(stderr, "out of memory (%zu bytes)\n", n); exit(1); }
-    if (g_touch_shuffle && n >= ((size_t)2 << 20)) eok_touch_shuffle(p, n);
+    const int shuf = g_touch == TOUCH_ALL || (stack ? g_touch == TOUCH_STACK : g_touch == TOUCH_OTHER);
+    if (shuf && n >= ((size_t)2 << 20)) eok_touch_shuffle(p, n);
     memset(p, 0, n);                         /* touch every page before timing */
     return p;
 }
+static void *xmalloc(size_t n) { return xalloc(n, 0); }
+static void *xmalloc_stack(size_t n) { return xalloc(n, 1); }   /* a stack the timed kernel reads */
 
-static void *load(const char *dir, const char *name, size_t bytes) {
+static void *load_as(const char *dir, const char *name, size_t bytes, int stack) {
     char path[4096];
     snprintf(path, sizeof path, "%s/%s", dir, name);
     FILE *f = fopen(path, "rb");
     if (!f) { fprintf(stderr, "cannot open %s\n", path); exit(1); }
-    void *p = xmalloc(bytes);
+    void *p = xalloc(bytes, stack);
     size_t got = fread(p, 1, bytes, f);
     fclose(f);
     if (got != bytes) { fprintf(stderr, "%s: expected %zu bytes, got %zu\n", path, bytes, got); exit(1); }
     return p;
 }
+static void *load(const char *dir, const char *name, size_t bytes) { return load_as(dir, name, bytes, 0); }
 
 static long fsize(const char *dir, const char *name) {
     char path[4096];
@@ -191,6 +208,7 @@ typedef struct {
 } dataset;
 
 static void load_stack(const opts_t *o, dataset *s) {
+    const int fz = !strcmp(o->kernel, "fused");    /* fused reads these stacks while timed */
     snprintf(s->sdir, sizeof s->sdir, "%s/stack", o->data);
     snprintf(s->rdir, sizeof s->rdir, "%s/refs", o->data);
     snprintf(s->tdir, sizeof s->tdir, "%s/tile", o->data);
@@ -201,16 +219,16 @@ static void load_stack(const opts_t *o, dataset *s) {
     s->P = (size_t)bb / 2 / (size_t)s->T;
     s->W = (int)lround(sqrt((double)s->P));
     s->H = (int)(s->P / (size_t)s->W);
-    s->b04 = load(s->sdir, "b04.u16", 2 * s->P * s->T);
-    s->b08 = load(s->sdir, "b08.u16", 2 * s->P * s->T);
-    s->scl = load(s->sdir, "scl.u8", s->P / 4 * s->T);
+    s->b04 = load_as(s->sdir, "b04.u16", 2 * s->P * s->T, fz);
+    s->b08 = load_as(s->sdir, "b08.u16", 2 * s->P * s->T, fz);
+    s->scl = load_as(s->sdir, "scl.u8", s->P / 4 * s->T, fz);
     s->off = load(s->sdir, "offsets.i32", sizeof(int) * s->T);
 }
 
 /* NDVI stacks from the raw stack with the K1 kernels (bit-identical to the
  * NumPy reference), date-major with pitch P */
 static float *ndvi_f32(const dataset *s) {
-    float *x = xmalloc(sizeof(float) * s->P * s->T);
+    float *x = xmalloc_stack(sizeof(float) * s->P * s->T);
     for (int t = 0; t < s->T; t++)
         k1_ndvi("auto", s->b04 + s->P * t, s->b08 + s->P * t, s->scl + s->P / 4 * t, s->off[t],
                 s->H, s->W, x + s->P * t, 1);
@@ -218,7 +236,7 @@ static float *ndvi_f32(const dataset *s) {
 }
 
 static int16_t *ndvi_i16(const dataset *s) {
-    int16_t *x = xmalloc(sizeof(int16_t) * s->P * s->T);
+    int16_t *x = xmalloc_stack(sizeof(int16_t) * s->P * s->T);
     for (int t = 0; t < s->T; t++)
         k1_ndvi_i16(s->b04 + s->P * t, s->b08 + s->P * t, s->scl + s->P / 4 * t, s->off[t],
                     s->H, s->W, x + s->P * t, 64, 1);
@@ -326,6 +344,48 @@ static double synth_mask(float *x, const dataset *s, double f, double cell) {
     return (double)dis / (double)pairs;
 }
 
+/* ------------------------------------------------- frame maps (§2f) */
+/* one large buffer the kernel uses: a date-major stack of `planes` planes
+ * (`pitch` bytes apart, `plane` bytes each), or planes = 0 for any other
+ * buffer (contiguity only) */
+typedef struct {
+    const char *name;
+    const void *base;
+    size_t bytes, pitch, plane;
+    int planes;
+    uint64_t *map;
+    size_t npg, mapped;
+    int locked;
+} fbuf;
+
+static void fbuf_map(fbuf *b, int lock) {
+    const size_t ps = (size_t)sysconf(_SC_PAGESIZE);
+    b->npg = (b->bytes + ps - 1) / ps;
+    b->locked = lock ? mlock(b->base, b->bytes) == 0 : 0;
+    b->map = malloc(b->npg * sizeof *b->map);
+    b->mapped = b->map ? eok_pfn_map(b->base, b->npg * ps, b->map) : 0;
+}
+
+static void fbuf_json(FILE *f, const fbuf *b, int colors, long l2s, long l2w, long l3s, long l3w) {
+    const char *x = b->base;
+    const int full = b->map && b->mapped == b->npg;
+    double contig = full ? phys_contig(x, b->bytes) : -1, cl = -1, m2 = -1, m3 = -1;
+    if (full && b->planes >= 2) {
+        cl = color_load(x, (size_t)b->planes, b->pitch, b->plane, colors);
+        m2 = eok_overfull(b->map, b->npg, x, (size_t)b->planes, b->pitch, b->plane, 1, l2s, l2w, NULL);
+        m3 = eok_overfull(b->map, b->npg, x, (size_t)b->planes, b->pitch, b->plane, 1, l3s, l3w, NULL);
+    }
+    size_t moved = 0;
+    if (b->map && b->mapped) {
+        uint64_t *now = malloc(b->npg * sizeof *now);
+        if (now) { moved = eok_frames_moved(x, b->npg, b->map, now); free(now); }
+    }
+    fprintf(f, "\"%s\":{\"mb\":%.2f,\"planes\":%d,\"contig\":%.4f,\"color_load\":%.4f,\"m2\":%.4f,\"m3\":%.4f,"
+               "\"d_share\":%.4f,\"mlocked\":%d,\"pages\":%zu,\"pages_mapped\":%zu,\"frames_moved\":%zu}",
+            b->name, (double)b->bytes / (1 << 20), b->planes, contig, cl, m2, m3,
+            full ? eok_dshare(b->map, b->npg, x, colors) : -1.0, b->locked, b->npg, b->mapped, moved);
+}
+
 /* ------------------------------------------------------------ configs */
 typedef struct {
     const opts_t *o;
@@ -406,7 +466,8 @@ static void usage(const char *a) {
                     "   [--layout pow2|pad|pf|blk|copyin] [--pf N] [--order real|shuffled|sorted]\n"
                     "   [--mask real|synth:F] [--threads N] [--cpus LIST] [--runs R] [--warmup W]\n"
                     "   [--min-seconds S] [--events LIST] [--incore KB] [--k3 30m|10m] [--radius r]\n"
-                    "   [--check]\n", a);
+                    "   [--touch seq|shuffle|shuffle-stack|shuffle-other] [--frames] [--mlock]\n"
+                    "   [--framemap FILE] [--l2 SETS,WAYS] [--l3 SETS,WAYS] [--check]\n", a);
     exit(2);
 }
 
@@ -420,6 +481,8 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (!strcmp(a, "--check")) { o.check = 1; continue; }
+        if (!strcmp(a, "--frames")) { o.frames = 1; continue; }
+        if (!strcmp(a, "--mlock")) { o.mlock = 1; continue; }
         if (!v) usage(argv[0]);
         if (!strcmp(a, "--data")) o.data = v;
         else if (!strcmp(a, "--kernel")) o.kernel = v;
@@ -438,7 +501,14 @@ int main(int argc, char **argv) {
         else if (!strcmp(a, "--min-seconds")) o.min_s = atof(v);
         else if (!strcmp(a, "--incore")) o.incore_kb = atof(v);
         else if (!strcmp(a, "--synth-cell")) o.synth_cell = atof(v);
-        else if (!strcmp(a, "--touch")) g_touch_shuffle = !strcmp(v, "shuffle");
+        else if (!strcmp(a, "--touch")) {
+            g_touch = -1;
+            for (int t = 0; t < 4; t++) if (!strcmp(v, touch_name[t])) g_touch = t;
+            if (g_touch < 0) { fprintf(stderr, "--touch seq|shuffle|shuffle-stack|shuffle-other\n"); return 2; }
+        }
+        else if (!strcmp(a, "--framemap")) { o.framemap = v; o.frames = 1; }
+        else if (!strcmp(a, "--l2")) { if (eok_parse_geom(v, &o.l2s, &o.l2w)) usage(argv[0]); }
+        else if (!strcmp(a, "--l3")) { if (eok_parse_geom(v, &o.l3s, &o.l3w)) usage(argv[0]); }
         else usage(argv[0]);
         i++;
     }
@@ -509,14 +579,14 @@ int main(int argc, char **argv) {
             st.copyin = !strcmp(lay, "copyin");
             st.pf = !strcmp(lay, "pow2pf") ? o.pf : 0;
         } else if (!strcmp(lay, "pad") || !strcmp(lay, "pf")) {
-            void *x = xmalloc((s.P + pad) * es * s.T);
+            void *x = xmalloc_stack((s.P + pad) * es * s.T);
             lay_repitch(dm, s.P, x, s.P + pad, s.T, s.P, es, 1);
             free(dm);
             st.x = x;
             st.tstride = s.P + pad;
             st.pf = !strcmp(lay, "pf") ? o.pf : 0;
         } else if (!strcmp(lay, "blk") || !strcmp(lay, "blkpf")) {
-            void *x = xmalloc(s.P * es * s.T);
+            void *x = xmalloc_stack(s.P * es * s.T);
             lay_to_blocked(dm, s.P, x, s.T, s.P, es, 1);
             free(dm);
             st.x = x;
@@ -561,8 +631,8 @@ int main(int argc, char **argv) {
         k2_raw r = {s.b04, s.b08, s.scl, s.P, s.P / 4, NULL, s.off, s.T, s.H, s.W, 0};
         size_t padw = PAD_LINES * 32, pads = PAD_LINES * 64;
         if (!strcmp(lay, "pad") || !strcmp(lay, "pf")) {
-            uint16_t *b4 = xmalloc((s.P + padw) * 2 * s.T), *b8 = xmalloc((s.P + padw) * 2 * s.T);
-            uint8_t *sc = xmalloc((s.P / 4 + pads) * s.T);
+            uint16_t *b4 = xmalloc_stack((s.P + padw) * 2 * s.T), *b8 = xmalloc_stack((s.P + padw) * 2 * s.T);
+            uint8_t *sc = xmalloc_stack((s.P / 4 + pads) * s.T);
             lay_repitch(s.b04, s.P, b4, s.P + padw, s.T, s.P, 2, 1);
             lay_repitch(s.b08, s.P, b8, s.P + padw, s.T, s.P, 2, 1);
             lay_repitch(s.scl, s.P / 4, sc, s.P / 4 + pads, s.T, s.P / 4, 1, 1);
@@ -571,7 +641,7 @@ int main(int argc, char **argv) {
             r.spitch = s.P / 4 + pads;
             r.pf = !strcmp(lay, "pf") ? o.pf : 0;
         } else if (!strcmp(lay, "blk") || !strcmp(lay, "blkpf")) {
-            uint8_t *blk = xmalloc(s.P / G * k2_blk_bytes(s.T));
+            uint8_t *blk = xmalloc_stack(s.P / G * k2_blk_bytes(s.T));
             lay_raw_to_blocked(s.b04, s.b08, s.scl, s.P, s.P / 4, s.T, s.H, s.W, blk, 1);
             r.blk = blk;
             r.pf = !strcmp(lay, "blkpf") ? o.pf : 0;
@@ -699,6 +769,38 @@ int main(int argc, char **argv) {
         swp_px = (double)ns / (double)c.st.P;
     }
 
+    /* DESIGN §2f: the frames of the stacks the timed kernel reads, mapped
+     * (and locked with --mlock) before timing; "stack" is the main one */
+    fbuf fb[6];
+    int nfb = 0;
+    if ((o.frames || o.mlock) && o.incore_kb <= 0) {
+        const size_t es = is16 ? 2 : 4;
+        if (!strcmp(o.kernel, "k2") || !strcmp(o.kernel, "unfused")) {
+            const int dm = !c.st.copyin && c.st.tstride != G;
+            fb[nfb++] = (fbuf){"stack", c.st.x, (size_t)s.T * (dm ? c.st.tstride : s.P) * es, c.st.tstride * es, s.P * es,
+                               dm ? s.T : 0, NULL, 0, 0, 0};
+            fb[nfb++] = (fbuf){"b04", s.b04, 2 * s.P * s.T, 2 * s.P, 2 * s.P, s.T, NULL, 0, 0, 0};
+            fb[nfb++] = (fbuf){"b08", s.b08, 2 * s.P * s.T, 2 * s.P, 2 * s.P, s.T, NULL, 0, 0, 0};
+            fb[nfb++] = (fbuf){"scl", s.scl, s.P / 4 * s.T, s.P / 4, s.P / 4, s.T, NULL, 0, 0, 0};
+            fb[nfb++] = (fbuf){"out", c.out, npx * 4, 0, 0, 0, NULL, 0, 0, 0};
+        } else if (!strcmp(o.kernel, "fused")) {
+            if (c.raw.blk) {
+                fb[nfb++] = (fbuf){"stack", c.raw.blk, s.P / G * k2_blk_bytes(s.T), 0, 0, 0, NULL, 0, 0, 0};
+            } else {
+                fb[nfb++] = (fbuf){"stack", c.raw.b04, 2 * c.raw.pitch * s.T, 2 * c.raw.pitch, 2 * s.P, s.T, NULL, 0, 0, 0};
+                fb[nfb++] = (fbuf){"b08", c.raw.b08, 2 * c.raw.pitch * s.T, 2 * c.raw.pitch, 2 * s.P, s.T, NULL, 0, 0, 0};
+                fb[nfb++] = (fbuf){"scl", c.raw.scl, c.raw.spitch * s.T, c.raw.spitch, s.P / 4, s.T, NULL, 0, 0, 0};
+            }
+            fb[nfb++] = (fbuf){"out", c.out, npx * 4, 0, 0, 0, NULL, 0, 0, 0};
+        }
+        for (int i = 0; i < nfb; i++) fbuf_map(&fb[i], o.mlock && fb[i].planes);
+        if (o.framemap && nfb && fb[0].mapped && eok_write_pfnmap(o.framemap, fb[0].base, fb[0].npg, fb[0].map))
+            fprintf(stderr, "warning: cannot write %s\n", o.framemap);
+        const int cpu0 = o.ncpu ? o.cpus[0] : 0;
+        if (!o.l2s) eok_cache_geom(cpu0, 2, &o.l2s, &o.l2w);
+        if (!o.l3s) eok_cache_geom(cpu0, 3, &o.l3s, &o.l3w);
+    }
+
     /* correctness first (the check run is not timed) */
     checkres chk = {0, 0, 0, 0, 0, 0, 1, "none"};
     if (o.check && ref) {
@@ -736,7 +838,7 @@ int main(int argc, char **argv) {
            "\"incore_groups\":%d,\"pixels\":%zu,\"bytes_per_px\":%.3f,\"calls_per_run\":%ld,"
            "\"touch\":\"%s\",\"phys_contig\":%.4f,\"color_load\":%.4f,",
            EOK_ISA, EOK_CC, sysconf(_SC_PAGESIZE), s.T, s.W, o.pf, c.pool_groups, npx, bpp, tm.calls,
-           g_touch_shuffle ? "shuffle" : "seq", phys_c, phys_col);
+           touch_name[g_touch], phys_c, phys_col);
     printf("\"t_med\":%.6g,\"t_min\":%.6g,\"t_q1\":%.6g,\"t_q3\":%.6g,\"mpix_s\":%.4f,\"gbs_compulsory\":%.4f,",
            med, srt[0], srt[tm.nruns / 4], srt[(3 * tm.nruns) / 4], npx / med / 1e6, npx * bpp / med / 1e9);
     printf("\"runs\":[");
@@ -746,6 +848,16 @@ int main(int argc, char **argv) {
            chk.rule, chk.ok ? "true" : "false", chk.valid, chk.nan_mismatch, chk.bad, chk.maxerr, chk.maxulp);
     if (dis >= 0) printf(",\"synth_disagreement\":%.5f", dis);
     if (cmp_px >= 0) printf(",\"cmp_per_px\":%.4f,\"swaps_per_px\":%.4f", cmp_px, swp_px);
+    if (nfb) {                                    /* after timing, so frames_moved covers the timed runs */
+        const int colors = l2_colors(o.ncpu ? o.cpus[0] : 0);
+        printf(",\"l2_sets\":%ld,\"l2_ways\":%ld,\"l3_sets\":%ld,\"l3_ways\":%ld,\"frames\":{", o.l2s, o.l2w, o.l3s, o.l3w);
+        for (int i = 0; i < nfb; i++) {
+            if (i) printf(",");
+            fbuf_json(stdout, &fb[i], colors, o.l2s, o.l2w, o.l3s, o.l3w);
+            free(fb[i].map);
+        }
+        printf("}");
+    }
     printf(",\"pmu_calls\":%ld,\"pmu\":", tm.calls * tm.nruns);
     eok_pmu_json(stdout, &tm.pmu);
     printf(",\"sys\":");

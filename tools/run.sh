@@ -12,11 +12,17 @@
 #          --pf N (prefetch distance in groups; default: the value stored by --only tune)
 #          --cluster LABEL (run one cluster, e.g. rk-a55)  --no-clock (skip pinning)
 #          --thp never|always (default never; "always" runs are labelled -thpalways)
+#          --state NAME (DESIGN §2f: the allocator state, recorded in every run line and
+#                        in the directory name; also saves /proc files before each process)
 #
 # SECTIONS: check ceilings kstream knee pads pad2048 framebench phys kernels incore ladder counters dvfs e2e tier2,
 #           and tune, which runs only when named (--only tune): it stores the prefetch
 #           distance in results/pf-<cluster>.txt for every later run, as the design
 #           tunes it once per platform-cluster.
+#           The DESIGN §2f sections also run only when named; tools/run_v64.sh runs them:
+#           fmap (experiments 1 and 3: frame maps of the read test), fmapcnt (their counters),
+#           kstack, kstackcnt (experiment 4: which kernel buffer carries the gain),
+#           place (experiment 5: hand-placed frames), calib (experiment 6: counter calibration).
 #
 # Replication: every k-stream point runs in KPROC separate processes (8) and
 # every kernel configuration in NPROC processes (5), in a fresh random order
@@ -43,6 +49,7 @@ PF=""
 CLUSTER_ONLY=""
 CLOCK=1
 THP=never
+STATE=""
 while [ $# -gt 0 ]; do
   case $1 in
     --data) DATA=$2; shift ;;
@@ -54,6 +61,7 @@ while [ $# -gt 0 ]; do
     --cluster) CLUSTER_ONLY=$2; shift ;;
     --no-clock) CLOCK=0 ;;
     --thp) THP=$2; shift ;;
+    --state) STATE=$2; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -61,7 +69,7 @@ done
 
 want() {   # want SECTION: is this section selected?
   if [ -z "$ONLY" ]; then
-    [ "$1" != tune ] || return 1
+    case $1 in tune|fmap|fmapcnt|kstack|kstackcnt|place|calib) return 1 ;; esac
     [ "$1" != tier2 ] || [ "$TIER" -ge 2 ]
     return
   fi
@@ -240,8 +248,32 @@ SECTION=""
 HAVE_VCG=0
 command -v vcgencmd >/dev/null 2>&1 && vcgencmd get_throttled >/dev/null 2>&1 && HAVE_VCG=1
 throttle_word() { if [ "$HAVE_VCG" = 1 ]; then vcgencmd get_throttled | sed -n 's/.*=\(0x[0-9a-fA-F]*\).*/\1/p'; else echo na; fi; }
+PROC_N=0
+snap() {         # snap FILE: the allocator's state just before a process (DESIGN §2f)
+  {
+    echo "uptime $(cut -d' ' -f1 /proc/uptime)"
+    echo "== buddyinfo"; cat /proc/buddyinfo
+    echo "== pagetypeinfo"; cat /proc/pagetypeinfo
+    echo "== meminfo"; cat /proc/meminfo
+    echo "== swaps"; cat /proc/swaps
+    echo "== vmstat"; grep -E '^(nr_free_pages|nr_mlock|nr_unevictable|compact_|pgmigrate_|pswp)' /proc/vmstat
+  } > "$1" 2>/dev/null
+}
 run() {          # run TOOL ARGS...: one measurement, wrapped with times (and, on a Pi 5,
   tool=$1; shift  # the firmware's throttle word before and after, which cpufreq cannot see)
+  PROC_N=$((PROC_N + 1))
+  n=$#; i=0       # --framemap-auto becomes --framemap $OUT/fmap/<process number>
+  while [ "$i" -lt "$n" ]; do
+    a=$1; shift
+    if [ "$a" = --framemap-auto ]; then mkdir -p "$OUT/fmap"; set -- "$@" --framemap "$OUT/fmap/$PROC_N"
+    else set -- "$@" "$a"; fi
+    i=$((i + 1))
+  done
+  pre=null; up=null
+  if [ -n "$STATE" ]; then
+    mkdir -p "$OUT/pre"; snap "$OUT/pre/$PROC_N.txt"; pre=$PROC_N
+    up=$(cut -d' ' -f1 /proc/uptime)
+  fi
   th0=$(throttle_word)
   t0=$(date +%s.%N)
   res=$("$tool" "$@" 2>>"$OUT/stderr.txt" < /dev/null)
@@ -251,8 +283,8 @@ run() {          # run TOOL ARGS...: one measurement, wrapped with times (and, o
   [ -n "$res" ] || res=null
   echo "$res" | grep -v '^{' >> "$OUT/stderr.txt"
   echo "$res" | grep '^{' | while read -r line; do
-    printf '{"cluster":"%s","boot":"%s","section":"%s","freq_khz":%s,"rc":%s,"t0":%s,"t1":%s,"fw_throttle":["%s","%s"],"result":%s}\n' \
-      "$LABEL" "$BOOT" "$SECTION" "${CUR_KHZ:-0}" "$rc" "$t0" "$t1" "$th0" "$th1" "$line" >> "$OUT/runs.jsonl"
+    printf '{"cluster":"%s","boot":"%s","section":"%s","state":"%s","proc_n":%s,"pre":%s,"uptime":%s,"freq_khz":%s,"rc":%s,"t0":%s,"t1":%s,"fw_throttle":["%s","%s"],"result":%s}\n' \
+      "$LABEL" "$BOOT" "$SECTION" "$STATE" "$PROC_N" "$pre" "$up" "${CUR_KHZ:-0}" "$rc" "$t0" "$t1" "$th0" "$th1" "$line" >> "$OUT/runs.jsonl"
   done
   [ $rc = 0 ] || echo "  rc=$rc: $tool $*" >&2
 }
@@ -272,18 +304,24 @@ shuffled() {     # shuffled FILE: print FILE's lines in a fresh random order
   SEED=$((SEED + 1))
   awk -v s="$SEED" 'BEGIN { srand(s) } { print rand() "\t" $0 }' "$1" | sort -k1,1n | cut -f2-
 }
-replicate() {    # replicate N FILE: N passes over FILE's command lines, each in a new random order
-  rep_n=$1; rep_f=$2; rep_i=0
-  while [ "$rep_i" -lt "$rep_n" ]; do
+FMAPN=0
+replicate() {    # replicate N FILE: N passes over FILE's command lines, each in a new random order.
+  rep_n=$1; rep_f=$2; rep_i=0   # In the first FMAPN passes, lines with --frames (and framebench
+  while [ "$rep_i" -lt "$rep_n" ]; do   # lines) also save their raw frame maps (DESIGN §2f).
     shuffled "$rep_f" > "$OUT/.order"
     while IFS= read -r line; do
       [ -n "$line" ] || continue
-      set -- $line
+      fm=""
+      if [ "$rep_i" -lt "$FMAPN" ]; then
+        case " $line " in *" --frames "*|" FB "*) fm=--framemap-auto ;; esac
+      fi
+      set -- $line $fm
       case $1 in
         CEIL) shift; run "$CEIL" "$@" --shuffle "$SEED" ;;
         BENCH) shift; run "$BENCH" "$@" ;;
         E2E) shift; run "$E2E" "$@" ;;
         FB) shift; run "$FB" "$@" --seed "$SEED" ;;
+        CALIB) shift; run "$CALIB" "$@" ;;
       esac
     done < "$OUT/.order"
     rep_i=$((rep_i + 1))
@@ -339,6 +377,44 @@ pads_list() {    # pads_list [EVENTS]: the pad factorial at 1 thread, g = 16 B (
   ev=""; [ -z "${1:-}" ] || ev="--events $1"
   echo "CEIL --tests kstream --k 1,8,16,24,32,47,64,96,141 --g 16 --pads $PADSET --pfd 0 --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB $ev"
 }
+# DESIGN §2f (v6.4). Cache geometry is given explicitly (Cortex-A76 and -A55 TRMs, RK3588 DSU:
+# 3 MB, 12-way L3); platform.txt records what sysfs says.
+GEOM=""; L1GEOM=""
+G_CAL="cpu_cycles,l1d_cache,l1d_cache_refill,l2d_cache_refill,l3d_cache_refill,dtlb_walk"
+fmap_list() {    # fmap_list [EVENTS]: experiments 1 (one core) and 3 (all cores of the cluster).
+  # Fresh state: every plane count; other states: the state test (1 core at 16, 32, 47; all cores at 47).
+  ev=""; st="--stripe-times"; [ -z "${1:-}" ] || { ev="--events $1"; st=""; }
+  if [ -z "$STATE" ] || [ "$STATE" = fresh ]; then k1="1,16,24,32,47,64,141"; k4="1,16,32,47"; else k1="16,32,47"; k4="47"; fi
+  for t in seq shuffle; do
+    echo "CEIL --tests kstream --k $k1 --g 16 --pads 0,37 --pfd 0 --touch $t --threads 1 --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB --frames --mlock $st $GEOM $ev"
+    echo "CEIL --tests kstream --k $k4 --g 16 --pads 0,37 --pfd 0 --touch $t --threads $NT --cpus $CPUS --reps $KREPS --min-seconds $KMIN --kmb $KMB --frames --mlock $GEOM $ev"
+  done
+  if [ -z "$ev" ]; then          # the instrument check's 16-byte read, in the same list
+    echo "CEIL --tests read16 --threads 1 --cpus $CPUS --reps 5 --min-seconds $KMIN"
+    echo "CEIL --tests read16 --threads $NT --cpus $CPUS --reps 5 --min-seconds $KMIN"
+  fi
+}
+kstack_list() {  # kstack_list THREADS [EVENTS]: experiment 4, the median kernel in six layouts
+  ev=""; [ -z "${2:-}" ] || ev="--events $2"
+  for lt in pow2:seq pow2:shuffle pow2:shuffle-stack pow2:shuffle-other pad:seq pad:shuffle; do
+    echo "BENCH --data $DATA --kernel k2 --variant net_i16 --layout ${lt%%:*} --touch ${lt#*:} $COMMON --threads $1 --frames --mlock $GEOM $ev"
+  done
+}
+place_list() {   # place_list [EVENTS]: experiment 5, hand-placed frames on one core, one stripe per k
+  ev=""; [ -z "${1:-}" ] || ev="--events $1"
+  c="--pads 0,37 --stripes 1 --reps $KREPS --min-seconds $KMIN --cpu ${CPUS%%,*} $GEOM $ev"
+  for m in ordered shuffled rand4k samel2 samel3; do echo "FB --mode $m --k 16,32,47 $c"; done
+  for m in graded6 graded8 graded12 graded24; do echo "FB --mode $m --k 47 $c"; done
+}
+calib_list() {   # experiment 6: refill counters against known miss counts, and the one-plane read
+  c="--cpu ${CPUS%%,*} --events $G_CAL $L1GEOM"
+  echo "CALIB --mode randline $c"
+  echo "CALIB --mode l1set $c"
+  echo "CALIB --mode l1set --lines 5 $c"
+  echo "CALIB --mode l1set --match va $c"
+  echo "CALIB --mode l1set --match pa $c"
+  echo "CEIL --tests kstream --threads 1 --cpus $CPUS --k 1 --g 64 --pads 37 --reps 3 --min-seconds $KMIN --kmb $KMB --events $G_CACHE"
+}
 stream_list() {  # stream_list THREADS: STREAM read and 16-byte read (the k = 1 reference)
   echo "CEIL --tests read,read16 --threads $1 --cpus $CPUS --reps 5 --min-seconds $KMIN"
 }
@@ -359,7 +435,7 @@ for CL in $CLIST; do
   BENCH=$(bin_for "$CORE" bench); CEIL=$(bin_for "$CORE" ceilings); E2E=$(bin_for "$CORE" e2e)
   [ -x "$BENCH" ] || { echo "no $BENCH (run make cross on the dev machine)" >&2; continue; }
   NT=$(echo "$CPUS" | tr ',' '\n' | wc -l | tr -d ' ')
-  OUT="$OUTBASE/$LABEL-boot$BOOT-$STAMP"
+  OUT="$OUTBASE/$LABEL-boot$BOOT-$STAMP${STATE:+-$STATE}"
   mkdir -p "$OUT"
   echo "== $LABEL: cpus $CPUS, binaries $(dirname "$BENCH"), results $OUT" >&2
   "$BENCH" --kernel sysinfo > "$OUT/system.json"
@@ -369,6 +445,13 @@ for CL in $CLIST; do
     cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null
     ls /sys/bus/event_source/devices 2>/dev/null | tr '\n' ' '; echo
     findmnt -T "$DATA" 2>/dev/null; lsblk -o NAME,MODEL,TRAN,ROTA,SIZE 2>/dev/null
+    grep -E '^(MemTotal|SwapTotal)' /proc/meminfo; cat /proc/swaps 2>/dev/null
+    for d in /sys/devices/system/cpu/cpu${CPUS%%,*}/cache/index*; do
+      [ -d "$d" ] && echo "cache $(basename "$d"): L$(cat "$d/level") $(cat "$d/type") $(cat "$d/size")" \
+        "ways $(cat "$d/ways_of_associativity" 2>/dev/null) sets $(cat "$d/number_of_sets" 2>/dev/null)" \
+        "line $(cat "$d/coherency_line_size" 2>/dev/null)"
+    done
+    [ -z "$STATE" ] || echo "state: $STATE; uptime $(cut -d' ' -f1 /proc/uptime) s"
   } > "$OUT/platform.txt"
   pin_board
   cluster_clock "$CPUS" hi
@@ -381,13 +464,24 @@ for CL in $CLIST; do
   echo "prefetch distance: $PFG groups ($PFB B)" >> "$OUT/platform.txt"
 
   L=$OUT/.list
+  case $CORE in
+    a76) GEOM="--l2 1024,8 --l3 4096,12"; L1GEOM="--l1 256,4 --l2 1024,8" ;;
+    a55) GEOM="--l2 512,4 --l3 4096,12"; L1GEOM="--l1 128,4 --l2 512,4" ;;
+    *) GEOM=""; L1GEOM="" ;;    # dev host: the tools read sysfs
+  esac
+  CALIB=$(bin_for "$CORE" calib)
+  if [ -n "$STATE" ] && [ "$IS_ROOT" = 1 ]; then  # DESIGN §2f: mlocked buffers must not migrate
+    save_file /proc/sys/vm/compact_unevictable_allowed
+    echo 0 > /proc/sys/vm/compact_unevictable_allowed 2>/dev/null && note "vm.compact_unevictable_allowed: 0"
+    save_file /proc/sys/vm/max_map_count; echo 4000000 > /proc/sys/vm/max_map_count
+  fi
 
   if want check; then SECTION=check       # day-1 rule: --check must pass on the board first
     out=$(QUICK=1 THREADS="$NT" sh "$ROOT/tests/check_all.sh" "$BENCH" "$DATA" 2>&1)
     passed=$(echo "$out" | tail -1 | sed -n 's/^\([0-9]*\)\/\([0-9]*\) passed$/\1 \2/p')
     ok=false; echo "$out" | grep -q '^FAIL' || ok=true
-    printf '{"cluster":"%s","boot":"%s","section":"check","freq_khz":%s,"rc":0,"t0":0,"t1":0,"result":{"test":"check_all","passed":%s,"total":%s,"ok":%s}}\n' \
-      "$LABEL" "$BOOT" "${CUR_KHZ:-0}" "${passed%% *}" "${passed##* }" "$ok" >> "$OUT/runs.jsonl"
+    printf '{"cluster":"%s","boot":"%s","section":"check","state":"%s","freq_khz":%s,"rc":0,"t0":0,"t1":0,"result":{"test":"check_all","passed":%s,"total":%s,"ok":%s}}\n' \
+      "$LABEL" "$BOOT" "$STATE" "${CUR_KHZ:-0}" "${passed%% *}" "${passed##* }" "$ok" >> "$OUT/runs.jsonl"
     echo "$out" > "$OUT/check.txt"
     if [ "$ok" != true ]; then
       note "correctness check FAILED; see check.txt; skipping $LABEL"
@@ -470,6 +564,41 @@ for CL in $CLIST; do
     phys_list > "$L"
     replicate "$KPROC" "$L"
     if [ "$NOPMU" = 0 ]; then { phys_list "$G_CACHE"; phys_list "$G_TLB"; } > "$L"; replicate 3 "$L"; fi
+  fi
+
+  # ---- DESIGN §2f (v6.4); tools/run_v64.sh names these sections and the state
+  if want fmap; then SECTION=fmap          # experiments 1 and 3 (timing, frame maps, stripe times)
+    fmap_list > "$L"
+    FMAPN=2; replicate "$KPROC" "$L"; FMAPN=0
+  fi
+
+  if want fmapcnt && [ "$NOPMU" = 0 ]; then SECTION=fmapcnt   # their counters, each with its own frame map
+    fmap_list "$G_CACHE" > "$L"
+    if [ -z "$STATE" ] || [ "$STATE" = fresh ]; then fmap_list "$G_TLB" | grep -e "--threads 1 " >> "$L"; fi
+    replicate 3 "$L"
+  fi
+
+  if want kstack; then SECTION=kstack      # experiment 4 (timing)
+    : > "$L"; for th in 1 "$NT"; do kstack_list "$th" >> "$L"; done
+    FMAPN=1; replicate "$NPROC" "$L"; FMAPN=0
+  fi
+
+  if want kstackcnt && [ "$NOPMU" = 0 ]; then SECTION=kstackcnt
+    : > "$L"; for th in 1 "$NT"; do kstack_list "$th" "$G_CACHE" >> "$L"; done
+    replicate 3 "$L"
+  fi
+
+  FB=$(bin_for "$CORE" framebench)
+  if want place && [ -x "$FB" ] && [ "$PAGE" = 4096 ] && [ "$IS_ROOT" = 1 ]; then SECTION=place   # experiment 5
+    save_file /proc/sys/vm/max_map_count; echo 4000000 > /proc/sys/vm/max_map_count
+    place_list > "$L"
+    FMAPN=1; replicate 6 "$L"; FMAPN=0
+    if [ "$NOPMU" = 0 ]; then place_list "$G_CACHE" > "$L"; replicate 3 "$L"; fi
+  fi
+
+  if want calib && [ -x "$CALIB" ] && [ "$NOPMU" = 0 ]; then SECTION=calib   # experiment 6
+    calib_list > "$L"
+    replicate 3 "$L"
   fi
 
   if want kernels; then SECTION=kernels
@@ -581,7 +710,7 @@ for CL in $CLIST; do
   [ -n "$PWRPID" ] && kill "$PWRPID" 2>/dev/null
   rm -f "$L"                                 # the scratch command list
   printf '%s' "$NOTES" > "$OUT/notes.txt"
-  echo "== $LABEL done: $(wc -l < "$OUT/runs.jsonl" 2>/dev/null || echo 0) runs" >&2
+  echo "== $LABEL done: $( { wc -l < "$OUT/runs.jsonl"; } 2>/dev/null || echo 0) runs" >&2
   IFS='
 '
 done

@@ -83,6 +83,8 @@ make                                   # or make cross, for ARM boards
 sh tests/check_all.sh build/gcc/bench  # check every kernel against the reference
 sudo sh tools/run.sh                   # measure; about 9 hours per boot on the Orange Pi 5 Pro
 python3 python/analyze.py results/rk-a*-boot* --out results/analysis-rk3588   # tables and figures
+sudo sh tools/run_v64.sh               # DESIGN §2f: one boot of the frame-map runs; start right after boot
+python3 python/analyze_v64.py results/v64 --out results/analysis-v64
 ```
 
 ## What's in the repository
