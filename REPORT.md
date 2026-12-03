@@ -45,7 +45,7 @@ Even with scattered pages, a 2.3 times slowdown remains on one fast core. Two mo
 - A 1-line gap moves each image to a different cache set but keeps it in the same TLB set. (The TLB is the small cache that remembers where each page lives.)
 - A 64-line gap, exactly one page, moves the images to different pages but keeps the address bits inside the page aligned.
 
-With scattered pages at 47 images, the 1-line gap recovers 93% of what the full gap recovers, and the 64-line gap recovers 4%. So the TLB isn't the cause on the fast cores, and the rest of the slowdown comes from the address bits inside the page (bits 6 to 11). Those bits make up most of the A76's L1 set number and part of its L2 set number, and they are the same for every image wherever Linux puts it. Only a gap changes them.
+With scattered pages at 47 images, the 1-line gap recovers 93% of what the full gap recovers, and the 64-line gap recovers 4%. So at 47 images the TLB isn't the cause on the fast cores, because all 47 pages fit in their 48-entry first-level data TLB, and the rest of the slowdown comes from the address bits inside the page (bits 6 to 11). Those bits make up most of the A76's L1 set number and part of its L2 set number, and they are the same for every image wherever Linux puts it. Only a gap changes them.
 
 Before the experiments I predicted that the TLB was the cause. I committed that prediction to git, and on the fast cores it was wrong. On the small cores, by contrast, the 1-line gap recovers only 32% with scattered pages, so there the TLB does play a part.
 
