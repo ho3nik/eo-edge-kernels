@@ -1,0 +1,273 @@
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 8.38861e+08
+sink 1.73457e+09
+sink 6.89954e+09
+sink 2.66714e+09
+sink 4.36208e+08
+sink 1.64417e+09
+sink 1.54765e+10
+sink 6.06182e+09
+sink 5.89509e+09
+sink 3.03091e+09
+sink 3.84093e+09
+sink 1.43655e+09
+sink 1.56107e+10
+sink 6.06182e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 3.84093e+09
+sink 1.43655e+09
+sink 1.55436e+10
+sink 6.06182e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 3.84093e+09
+sink 1.43655e+09
+sink 1.54765e+10
+sink 6.06182e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 3.84093e+09
+sink 1.43655e+09
+sink 1.56107e+10
+sink 6.06182e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 3.91486e+09
+sink 1.43655e+09
+sink 1.55436e+10
+sink 6.06182e+09
+sink 6.02302e+09
+sink 3.03091e+09
+sink 3.91486e+09
+sink 1.43655e+09
+sink 1.54765e+10
+sink 6.13574e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 3.91486e+09
+sink 1.43655e+09
+sink 1.55415e+10
+sink 6.06182e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 3.91486e+09
+sink 1.43655e+09
+sink 6.13574e+09
+sink 3.91486e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 1.56799e+10
+sink 1.56128e+10
+sink 6.13574e+09
+sink 3.91486e+09
+sink 1.43655e+09
+sink 1.43655e+09
+sink 6.06182e+09
+sink 3.84093e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 6.02302e+09
+sink 3.03091e+09
+sink 1.54765e+10
+sink 1.56107e+10
+sink 6.06182e+09
+sink 3.84093e+09
+sink 1.43655e+09
+sink 1.43655e+09
+sink 6.13574e+09
+sink 3.84093e+09
+sink 5.95591e+09
+sink 3.03091e+09
+sink 6.02302e+09
+sink 3.03091e+09
+sink 1.54765e+10
+sink 1.55436e+10
+sink 6.13574e+09
+sink 3.84093e+09
+sink 1.43655e+09
+sink 1.43655e+09
+sink 1.63913e+10
+sink 1.63913e+10
+sink 1.63913e+10
+sink 1.65743e+10
+sink 1.64333e+10
+sink 1.64584e+10
+sink 1.63913e+10
+sink 1.64584e+10
+sink 1.63913e+10
+sink 1.65277e+10
+sink 1.64333e+10
+sink 1.64584e+10
+sink 1.63913e+10
+sink 1.63913e+10
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+framebench: only 0 huge pages
+null
+sink 1.27617e+10
+sink 1.32472e+10
+sink 1.27549e+10
+sink 1.31733e+10
+sink 1.26878e+10
+sink 1.31733e+10
+sink 1.27549e+10
+sink 1.32472e+10
+sink 1.26878e+10
+sink 1.31733e+10
+sink 1.27549e+10
+sink 1.31733e+10
+sink 1.27549e+10
+sink 1.31733e+10
+sink 1.28241e+10
+sink 1.31733e+10
+sink 1.31733e+10
+sink 1.28241e+10
+sink 1.28288e+10
+sink 1.33211e+10
+sink 1.31733e+10
+sink 1.27549e+10
+sink 1.27549e+10
+sink 1.31733e+10
+sink 1.32472e+10
+sink 1.27549e+10
+sink 1.28288e+10
+sink 1.31733e+10
+sink 3.84093e+09
+sink 8.38861e+08
+sink 2.88306e+09
+sink 8.38861e+08
+sink 1.43655e+09
+sink 1.53286e+10
+sink 5.69219e+09
+sink 5.80649e+09
+sink 3.69308e+09
+sink 8.38861e+08
+sink 2.88306e+09
+sink 8.38861e+08
+sink 1.43655e+09
+sink 1.52547e+10
+sink 5.69219e+09
+sink 5.80649e+09
+sink 3.76701e+09
+sink 8.38861e+08
+sink 2.88306e+09
+sink 8.38861e+08
+sink 1.43655e+09
+sink 1.53286e+10
+sink 5.76612e+09
+sink 5.80649e+09
+sink 3.84093e+09
+sink 8.38861e+08
+sink 2.88306e+09
+sink 8.38861e+08
+sink 1.43655e+09
+sink 1.51231e+10
+sink 5.69219e+09
+sink 5.80649e+09
+sink 3.69308e+09
+sink 8.38861e+08
+sink 2.88306e+09
+sink 8.38861e+08
+sink 1.43655e+09
+sink 1.53286e+10
+sink 5.76612e+09
+sink 5.80649e+09
+sink 2807.43
+sink 11239.9

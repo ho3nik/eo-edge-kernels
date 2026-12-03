@@ -1,0 +1,3136 @@
+{
+ "rk-a55": [
+  {
+   "question": "Correctness check on this machine (tests/check_all.sh, quick)",
+   "where": "",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "passed 52/52, 52/52, 52/52",
+   "ci": null
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blk, 1 thread",
+   "ratio_ci": "-1.76 [-2.94, -1.24]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": -1.7592663477167108,
+    "lo": -2.9422406721433876,
+    "hi": -1.2408470025206484
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blk, all (4) threads",
+   "ratio_ci": "0.49 [-0.32, 0.61]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.4939904146655919,
+    "lo": -0.3224278386524254,
+    "hi": 0.6065343743520243
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blkpf, 1 thread",
+   "ratio_ci": "-1.74 [-2.94, -1.21]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": -1.7434751294817943,
+    "lo": -2.941324714850626,
+    "hi": -1.210765494590129
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blkpf, all (4) threads",
+   "ratio_ci": "0.49 [-0.30, 0.61]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.48749027144374635,
+    "lo": -0.30013886062646283,
+    "hi": 0.6063849835307821
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pad, 1 thread",
+   "ratio_ci": "0.62 [0.61, 0.64]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.6202317633567738,
+    "lo": 0.6051995303683779,
+    "hi": 0.6391371888510187
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pad, all (4) threads",
+   "ratio_ci": "0.61 [0.59, 0.63]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.61463678224135,
+    "lo": 0.5946209601434632,
+    "hi": 0.6312249888901929
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pf, 1 thread",
+   "ratio_ci": "0.36 [0.33, 0.40]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.3630345301894693,
+    "lo": 0.328121663767939,
+    "hi": 0.401866379209883
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pf, all (4) threads",
+   "ratio_ci": "0.56 [0.49, 0.58]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5597937750526607,
+    "lo": 0.48701162745904036,
+    "hi": 0.5849299977163243
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2, 1 thread",
+   "ratio_ci": "0.52 [0.30, 0.61]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5202690308899638,
+    "lo": 0.30274142253645564,
+    "hi": 0.614897602370415
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2, all (4) threads",
+   "ratio_ci": "0.41 [0.28, 0.55]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.4068470280268814,
+    "lo": 0.2806735816994327,
+    "hi": 0.5524654168593893
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2pf, 1 thread",
+   "ratio_ci": "0.46 [0.30, 0.62]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.4640723247556703,
+    "lo": 0.2966115385397553,
+    "hi": 0.6178391859579687
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2pf, all (4) threads",
+   "ratio_ci": "0.52 [0.39, 0.61]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5221140268947116,
+    "lo": 0.3947692153142279,
+    "hi": 0.6131611296580374
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_f32_i16 blk, 1 thread",
+   "ratio_ci": "0.48 [0.25, 0.75]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.4806315101838793,
+    "lo": 0.253253209253451,
+    "hi": 0.7523150146625868
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_f32_i16 blk, all (4) threads",
+   "ratio_ci": "0.90 [0.69, 0.97]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.8991774854930947,
+    "lo": 0.6923340704528931,
+    "hi": 0.9703024370470733
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blk, 1 thread",
+   "ratio_ci": "0.04 [-0.30, 0.38]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.037484172335194986,
+    "lo": -0.29793827433963765,
+    "hi": 0.384694208923975
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blk, all (4) threads",
+   "ratio_ci": "0.79 [0.40, 0.86]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.7886902666613848,
+    "lo": 0.39703610414671364,
+    "hi": 0.8649820155155101
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blkpf, 1 thread",
+   "ratio_ci": "-0.55 [-1.07, -0.23]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": -0.548451283995357,
+    "lo": -1.0654913168381341,
+    "hi": -0.22682555424590212
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blkpf, all (4) threads",
+   "ratio_ci": "0.64 [0.06, 0.73]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.6435544076290871,
+    "lo": 0.06317240870480254,
+    "hi": 0.7269773275632913
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pad, 1 thread",
+   "ratio_ci": "0.46 [0.45, 0.47]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.4613928637624749,
+    "lo": 0.45326542086401445,
+    "hi": 0.4749224838024146
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pad, all (4) threads",
+   "ratio_ci": "0.49 [0.48, 0.51]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.49011307600623205,
+    "lo": 0.48132005017858326,
+    "hi": 0.5111322110624069
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pf, 1 thread",
+   "ratio_ci": "0.76 [0.72, 0.81]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.7620817442280851,
+    "lo": 0.7232370327321646,
+    "hi": 0.8098898131561966
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pf, all (4) threads",
+   "ratio_ci": "0.83 [0.79, 0.86]",
+   "per_boot": "",
+   "verdict": "cache",
+   "ci": {
+    "ratio": 0.8343484440545268,
+    "lo": 0.7936783448006914,
+    "hi": 0.8638387225222655
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2, 1 thread",
+   "ratio_ci": "0.28 [0.12, 0.38]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.2783368998550639,
+    "lo": 0.12180772240604035,
+    "hi": 0.3810156204651552
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2, all (4) threads",
+   "ratio_ci": "0.26 [0.19, 0.33]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.2628680160452909,
+    "lo": 0.18843431358605697,
+    "hi": 0.32548546355019015
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2pf, 1 thread",
+   "ratio_ci": "0.31 [0.12, 0.46]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.3147530484035322,
+    "lo": 0.1220339006828855,
+    "hi": 0.45685610675366195
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2pf, all (4) threads",
+   "ratio_ci": "0.33 [0.18, 0.43]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.32500265980728116,
+    "lo": 0.17835582233685746,
+    "hi": 0.426948117188221
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "unfused net_i16 blk, 1 thread",
+   "ratio_ci": "0.50 [0.14, 0.81]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.49826669633436677,
+    "lo": 0.13915139557298667,
+    "hi": 0.8072819207803562
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "unfused net_i16 blk, all (4) threads",
+   "ratio_ci": "0.88 [0.66, 0.95]",
+   "per_boot": "",
+   "verdict": "uninformative",
+   "ci": {
+    "ratio": 0.8838300497295024,
+    "lo": 0.6576272420799133,
+    "hi": 0.9531274142729448
+   }
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "3.53 [3.47, 3.60]",
+   "per_boot": "3.59, 3.54, 3.48",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 3.5331858407079646,
+    "lo": 3.4669983421870483,
+    "hi": 3.6032983761840325
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "4.32 [4.30, 4.35]",
+   "per_boot": "4.32, 4.34, 4.30",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 4.31759549154665,
+    "lo": 4.297834397604632,
+    "hi": 4.345264726596856
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "0.36 [0.35, 0.36]",
+   "per_boot": "0.36, 0.36, 0.36",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 0.3553842109874704,
+    "lo": 0.35302570580792675,
+    "hi": 0.358730240860994
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "254.65 [254.64, 254.65]",
+   "per_boot": "254.64, 254.65, 254.65",
+   "verdict": "present",
+   "ci": {
+    "ratio": 254.6477776758722,
+    "lo": 254.64391264168114,
+    "hi": 254.6500547091855
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "\u2013",
+   "ci": null
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "3.98 [3.87, 4.01]",
+   "per_boot": "4.00, 3.99, 3.88",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 3.9827758362456316,
+    "lo": 3.8683256547041704,
+    "hi": 4.012066896766261
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "3.91 [3.89, 3.94]",
+   "per_boot": "3.91, 3.94, 3.89",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 3.906424318395487,
+    "lo": 3.8885270541082164,
+    "hi": 3.9420517327975895
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.32 [0.32, 0.32]",
+   "per_boot": "0.32, 0.32, 0.32",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 0.3212384226449714,
+    "lo": 0.31911361896098955,
+    "hi": 0.3249383118881804
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "254.65 [254.64, 254.65]",
+   "per_boot": "254.64, 254.65, 254.65",
+   "verdict": "present",
+   "ci": {
+    "ratio": 254.6477776758722,
+    "lo": 254.64391264168114,
+    "hi": 254.6497102369662
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "\u2013",
+   "ci": null
+  },
+  {
+   "question": "RQ1 knee (smallest k with padded BW \u2264 0.9 \u00d7 BW(1) from there on)",
+   "where": "1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "k = 4",
+   "ci": null
+  },
+  {
+   "question": "Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9\u20131.1, point estimate)",
+   "where": "1 thread",
+   "ratio_ci": "0.75 [0.74, 0.75]",
+   "per_boot": "0.74, 0.75, 0.74",
+   "verdict": "INVALID; the CI extends beyond 0.9\u20131.1",
+   "ci": {
+    "ratio": 0.7463838921630481,
+    "lo": 0.7392159263056418,
+    "hi": 0.750653798977065
+   }
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "3.77 [3.72, 3.87]",
+   "per_boot": "3.87, 3.75, 3.71",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 3.7652245473783212,
+    "lo": 3.716976749244202,
+    "hi": 3.8692675639787546
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "3.55 [3.52, 3.79]",
+   "per_boot": "3.54, 3.77, 3.54",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 3.5465856933212603,
+    "lo": 3.517620365482378,
+    "hi": 3.7865575368781363
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "0.35 [0.32, 0.38]",
+   "per_boot": "0.35, 0.34, 0.36",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 0.3482202939071067,
+    "lo": 0.3181360815727074,
+    "hi": 0.3838323724801466
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "250.06 [249.53, 250.07]",
+   "per_boot": "250.05, 250.06, 250.07",
+   "verdict": "present",
+   "ci": {
+    "ratio": 250.05531334838437,
+    "lo": 249.52550756463853,
+    "hi": 250.0745317523765
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "\u2013",
+   "ci": null
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "4.14 [4.08, 4.19]",
+   "per_boot": "4.19, 4.15, 4.07",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 4.139714471122648,
+    "lo": 4.077073879976992,
+    "hi": 4.188167233959572
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "3.31 [3.29, 3.50]",
+   "per_boot": "3.31, 3.48, 3.31",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 3.308826987287006,
+    "lo": 3.285776914886954,
+    "hi": 3.495419948571666
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "0.32 [0.30, 0.35]",
+   "per_boot": "0.32, 0.31, 0.33",
+   "verdict": "invalid: BW(k=1) is 0.75 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 0.3235522691425129,
+    "lo": 0.29578701379780714,
+    "hi": 0.35157787057094164
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "250.06 [249.53, 250.07]",
+   "per_boot": "250.05, 250.06, 250.07",
+   "verdict": "present",
+   "ci": {
+    "ratio": 250.05531334838437,
+    "lo": 249.52550756463853,
+    "hi": 250.0745317523765
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "\u2013",
+   "ci": null
+  },
+  {
+   "question": "RQ1 knee (smallest k with padded BW \u2264 0.9 \u00d7 BW(1) from there on)",
+   "where": "all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "k = 2",
+   "ci": null
+  },
+  {
+   "question": "Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9\u20131.1, point estimate)",
+   "where": "all (4) threads",
+   "ratio_ci": "0.75 [0.71, 0.83]",
+   "per_boot": "0.75, 0.80, 0.74",
+   "verdict": "INVALID; the CI extends beyond 0.9\u20131.1",
+   "ci": {
+    "ratio": 0.7536162740998302,
+    "lo": 0.7117189953931358,
+    "hi": 0.8263809335335667
+   }
+  },
+  {
+   "question": "RQ1 residual grows from 1 to all threads",
+   "where": "k=47",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "inconclusive (1 thread 0.36 [0.35, 0.36], all 0.35 [0.32, 0.38])",
+   "ci": null
+  },
+  {
+   "question": "RQ1 residual grows from 1 to all threads",
+   "where": "k=141",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "inconclusive (1 thread 0.32 [0.32, 0.32], all 0.32 [0.30, 0.35])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither: both pads recover more than half the gap (f_1 0.69 [0.68, 0.70], f_64 0.79 [0.79, 0.80], f_65 1.05 [1.04, 1.08])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither: both pads recover more than half the gap (f_1 0.67 [0.66, 0.68], f_64 0.79 [0.78, 0.80], f_65 1.05 [1.04, 1.07])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither: both pads recover more than half the gap (f_1 0.62 [0.62, 0.63], f_64 0.75 [0.75, 0.76], f_65 1.05 [1.04, 1.07])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither: both pads recover more than half the gap (f_1 0.59 [0.58, 0.59], f_64 0.73 [0.73, 0.74], f_65 1.04 [1.04, 1.07])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=16, 1 thread",
+   "ratio_ci": "0.71 [0.69, 0.73]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.7117577759992859,
+    "lo": 0.692226374806032,
+    "hi": 0.7285074885968044
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "0.52 [0.50, 0.53]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.5187137538157924,
+    "lo": 0.5010081742685195,
+    "hi": 0.532757294675563
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "0.49 [0.47, 0.50]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.48505253164556966,
+    "lo": 0.4662190628197276,
+    "hi": 0.49667268713413953
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "0.49 [0.47, 0.50]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.48911798852365906,
+    "lo": 0.4670001041383408,
+    "hi": 0.49714032009089015
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "0.51 [0.51, 0.53]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.5138028168857844,
+    "lo": 0.505017571792203,
+    "hi": 0.5255871079009196
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.59 [0.58, 0.60]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.5914507377488486,
+    "lo": 0.578986920588268,
+    "hi": 0.6030563176548175
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "0.52 [0.50, 0.53]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.5187137538157924,
+    "lo": 0.5013392505518012,
+    "hi": 0.532429864774408
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "1.35 [1.35, 1.36]",
+   "per_boot": "1.35, 1.35, 1.36",
+   "verdict": "present (f_1 0.30 [0.28, 0.33], f_64 0.46 [0.45, 0.48])",
+   "ci": {
+    "ratio": 1.353834407872413,
+    "lo": 1.3469857543412878,
+    "hi": 1.3588225646254932
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "1.35 [1.35, 1.36]",
+   "per_boot": "1.35, 1.35, 1.36",
+   "verdict": "absent (f_64 exceeds f_1)",
+   "ci": {
+    "ratio": 1.353834407872413,
+    "lo": 1.3469857543412878,
+    "hi": 1.3588225646254932
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "2.16 [2.14, 2.22]",
+   "per_boot": "2.19, 2.15, 2.16",
+   "verdict": "present",
+   "ci": {
+    "ratio": 2.1618923785907844,
+    "lo": 2.1437725408539494,
+    "hi": 2.216737147953166
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 1.93 [1.88, 1.99], random-frame P_s 1.35 [1.35, 1.36])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "0.49 [0.47, 0.50]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.48505253164556966,
+    "lo": 0.46617053953672927,
+    "hi": 0.4967791989841061
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "1.45 [1.44, 1.45]",
+   "per_boot": "1.44, 1.44, 1.45",
+   "verdict": "present (f_1 0.31 [0.29, 0.32], f_64 0.47 [0.46, 0.48])",
+   "ci": {
+    "ratio": 1.4473779385171792,
+    "lo": 1.4355927626248988,
+    "hi": 1.452405482544849
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "1.45 [1.44, 1.45]",
+   "per_boot": "1.44, 1.44, 1.45",
+   "verdict": "absent (f_64 exceeds f_1)",
+   "ci": {
+    "ratio": 1.4473779385171792,
+    "lo": 1.4355927626248988,
+    "hi": 1.452405482544849
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "3.22 [3.14, 3.29]",
+   "per_boot": "3.19, 3.14, 3.26",
+   "verdict": "present",
+   "ci": {
+    "ratio": 3.21855994883608,
+    "lo": 3.1421575883895954,
+    "hi": 3.28663057898228
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 2.06 [2.01, 2.15], random-frame P_s 1.45 [1.44, 1.45])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "0.49 [0.47, 0.50]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.48911798852365906,
+    "lo": 0.46691010681573486,
+    "hi": 0.49701819835039723
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "1.62 [1.61, 1.63]",
+   "per_boot": "1.61, 1.62, 1.62",
+   "verdict": "present (f_1 0.32 [0.31, 0.34], f_64 0.52 [0.51, 0.53])",
+   "ci": {
+    "ratio": 1.6222919619356144,
+    "lo": 1.6110529732873224,
+    "hi": 1.6299878716169827
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "1.62 [1.61, 1.63]",
+   "per_boot": "1.61, 1.62, 1.62",
+   "verdict": "absent (f_64 exceeds f_1)",
+   "ci": {
+    "ratio": 1.6222919619356144,
+    "lo": 1.6110529732873224,
+    "hi": 1.6299878716169827
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "5.27 [5.22, 5.30]",
+   "per_boot": "5.23, 5.22, 5.30",
+   "verdict": "present",
+   "ci": {
+    "ratio": 5.269470346585827,
+    "lo": 5.215385933717517,
+    "hi": 5.301522771948431
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 2.04 [2.01, 2.14], random-frame P_s 1.62 [1.61, 1.63])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "0.51 [0.51, 0.53]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.5138028168857844,
+    "lo": 0.5050841307343783,
+    "hi": 0.5253560543470412
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "1.77 [1.76, 1.79]",
+   "per_boot": "1.77, 1.78, 1.78",
+   "verdict": "present (f_1 0.34 [0.33, 0.35], f_64 0.54 [0.53, 0.55])",
+   "ci": {
+    "ratio": 1.7748946551341762,
+    "lo": 1.7637046861184793,
+    "hi": 1.7857322041790347
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "1.77 [1.76, 1.79]",
+   "per_boot": "1.77, 1.78, 1.78",
+   "verdict": "absent (f_64 exceeds f_1)",
+   "ci": {
+    "ratio": 1.7748946551341762,
+    "lo": 1.7637046861184793,
+    "hi": 1.7857322041790347
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "6.71 [6.68, 6.79]",
+   "per_boot": "6.73, 6.71, 6.79",
+   "verdict": "present",
+   "ci": {
+    "ratio": 6.70945870519321,
+    "lo": 6.6786614952545165,
+    "hi": 6.789424206815511
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 1.95 [1.90, 1.98], random-frame P_s 1.77 [1.76, 1.79])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.59 [0.58, 0.60]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.5914507377488486,
+    "lo": 0.5789924918039084,
+    "hi": 0.6028924839802376
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "2.29 [2.27, 2.30]",
+   "per_boot": "2.28, 2.29, 2.29",
+   "verdict": "present (f_1 0.32 [0.32, 0.33], f_64 0.55 [0.54, 0.56])",
+   "ci": {
+    "ratio": 2.2861626248216833,
+    "lo": 2.26668205055382,
+    "hi": 2.3042415528396836
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "2.29 [2.27, 2.30]",
+   "per_boot": "2.28, 2.29, 2.29",
+   "verdict": "absent (f_64 exceeds f_1)",
+   "ci": {
+    "ratio": 2.2861626248216833,
+    "lo": 2.26668205055382,
+    "hi": 2.3042415528396836
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "7.85 [7.85, 7.85]",
+   "per_boot": "7.85, 7.85, 7.85",
+   "verdict": "present",
+   "ci": {
+    "ratio": 7.8518369273023225,
+    "lo": 7.850685810327184,
+    "hi": 7.852775700885021
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "random-frame (physical P_o / P_s 1.69 [1.66, 1.73], random-frame P_s 2.29 [2.27, 2.30])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 2 physical structure (counters, ordered / shuffled refills)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "1.13 [1.11, 1.16]",
+   "per_boot": "1.16, 1.13, 1.12",
+   "verdict": "L3 sets (L2D 1.13 [1.11, 1.16], last level 2.87 [2.82, 3.08])",
+   "ci": {
+    "ratio": 1.1289052057891116,
+    "lo": 1.1144636661355545,
+    "hi": 1.1587292742111157
+   }
+  },
+  {
+   "question": "\u00a72d Rule 2 physical structure (counters, ordered / shuffled refills)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.99 [0.99, 0.99]",
+   "per_boot": "0.99, 0.99, 0.99",
+   "verdict": "L3 sets (L2D 0.99 [0.99, 0.99], last level 2.35 [2.26, 2.39])",
+   "ci": {
+    "ratio": 0.9887364269893578,
+    "lo": 0.9881559037333929,
+    "hi": 0.9898908727478999
+   }
+  },
+  {
+   "question": "\u00a72d Rule 3 model agreement",
+   "where": "rk-a55, 4K, L1D index bit 12 physical",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "partial (33/47 comparisons agree); disagreements: l2 k=64: 6.71 vs 3.88; l2 k=141: 7.85 vs 4.00; pad 8 k=24: model does not, measured recovers; pad 32 k=24: model does not, measured recovers; pad 8 k=32: model does not, measured recovers; pad 32 k=32: model does not, measured recovers",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 3 model agreement",
+   "where": "rk-a55, 4K, L1D index bit 12 virtual",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "partial (33/47 comparisons agree); disagreements: l2 k=64: 6.71 vs 3.88; l2 k=141: 7.85 vs 4.00; pad 8 k=24: model does not, measured recovers; pad 32 k=24: model does not, measured recovers; pad 8 k=32: model does not, measured recovers; pad 32 k=32: model does not, measured recovers",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 3 preferred model variant",
+   "where": "rk-a55, 4K",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither (shares 70% and 70% differ by < 20 points)",
+   "ci": null
+  },
+  {
+   "question": "\u00a72e which structure behind the 4 KB ordered-touch penalty",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "3.61 [3.59, 3.67]",
+   "per_boot": "3.66, 3.60, 3.60",
+   "verdict": "void: the anchors do not reproduce \u00a72c (ordered 3.61 [3.59, 3.67], shuffled 1.62 [1.61, 1.63])",
+   "ci": {
+    "ratio": 3.609640190088255,
+    "lo": 3.587006387186364,
+    "hi": 3.666681964203763
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "2.57 [2.44, 2.66]",
+   "per_boot": "2.45, 2.56, 2.65",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 2.568735644515534,
+    "lo": 2.4413954871964925,
+    "hi": 2.6600499363604
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.86 [1.84, 1.87]",
+   "per_boot": "1.86, 1.85, 1.86",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.8553568803085307,
+    "lo": 1.8393119644329714,
+    "hi": 1.8667312944552537
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.14 [1.13, 1.15]",
+   "per_boot": "1.14, 1.14, 1.14",
+   "verdict": "not applicable (no RQ5; start at 0.82 \u00d7 in-core ceiling, above 0.8)",
+   "ci": {
+    "ratio": 1.136420889199638,
+    "lo": 1.1250465782233408,
+    "hi": 1.1477968026219016
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.02 [0.94, 1.12]",
+   "per_boot": "1.03, 1.02, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 1.016318084470084,
+    "lo": 0.9357077087696094,
+    "hi": 1.1158880771586797
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "5.42 [5.13, 5.61]",
+   "per_boot": "5.17, 5.38, 5.59",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 5.416092580406349,
+    "lo": 5.127778416861587,
+    "hi": 5.611288096681413
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "0.95 [0.94, 0.96]",
+   "per_boot": "0.95, 0.95, 0.95",
+   "verdict": "slower (reported)",
+   "ci": {
+    "ratio": 0.9491144990863203,
+    "lo": 0.9430035806721544,
+    "hi": 0.9592052415024201
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.87 [1.77, 1.94]",
+   "per_boot": "1.79, 1.86, 1.93",
+   "verdict": "faster; recovers 0.76 [0.74, 0.78] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.98, pow2 shuffled 0.00, pad 0.99)",
+   "ci": {
+    "ratio": 1.872207669423602,
+    "lo": 1.7727162660643052,
+    "hi": 1.9389359517391862
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "0.08 [0.08, 0.08]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk uninformative-bound)",
+   "ci": {
+    "ratio": 0.08128298452454025,
+    "lo": 0.08028886053243009,
+    "hi": 0.0817856228118126
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "2.74 [2.69, 2.81]",
+   "per_boot": "2.71, 2.74, 2.80",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 2.737674244550473,
+    "lo": 2.6856972750622434,
+    "hi": 2.8127106856285797
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "1.82 [1.80, 1.82]",
+   "per_boot": "1.81, 1.81, 1.82",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.81516007364639,
+    "lo": 1.799692910108925,
+    "hi": 1.818505567346822
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "1.14 [1.13, 1.14]",
+   "per_boot": "1.14, 1.13, 1.14",
+   "verdict": "faster (RQ5: start cache-bound)",
+   "ci": {
+    "ratio": 1.1380648442466625,
+    "lo": 1.1281855478542095,
+    "hi": 1.1447185605774666
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "1.00 [0.94, 1.07]",
+   "per_boot": "1.03, 1.00, 0.98",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 1.0046964390908533,
+    "lo": 0.9427792212261474,
+    "hi": 1.0656997224114981
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "5.66 [5.52, 5.80]",
+   "per_boot": "5.58, 5.61, 5.78",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 5.6554049586776864,
+    "lo": 5.52448844244845,
+    "hi": 5.796077047217025
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "0.94 [0.94, 0.95]",
+   "per_boot": "0.94, 0.95, 0.94",
+   "verdict": "slower (reported)",
+   "ci": {
+    "ratio": 0.9400095805680836,
+    "lo": 0.9362392119922848,
+    "hi": 0.9483027296946971
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "1.90 [1.86, 1.94]",
+   "per_boot": "1.87, 1.89, 1.94",
+   "verdict": "faster; recovers 0.74 [0.73, 0.76] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.98, pow2 shuffled 0.00, pad 0.99)",
+   "ci": {
+    "ratio": 1.8967655878469893,
+    "lo": 1.8576832425463112,
+    "hi": 1.944586477745264
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "0.10 [0.09, 0.10]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk uninformative-bound)",
+   "ci": {
+    "ratio": 0.09662451657264391,
+    "lo": 0.09363185240401117,
+    "hi": 0.0978278898811727
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.91 [1.83, 2.11]",
+   "per_boot": "1.85, 2.10, 1.91",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.9127383701562892,
+    "lo": 1.8306766598729647,
+    "hi": 2.1054133097044168
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.00 [1.00, 1.00]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 0.9990379026482216,
+    "lo": 0.9953621121759563,
+    "hi": 1.0042321672421943
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.59 [1.58, 1.60]",
+   "per_boot": "1.59, 1.58, 1.59",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.5891353655881484,
+    "lo": 1.576219445610578,
+    "hi": 1.5965362725699344
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "0.98 [0.89, 1.12]",
+   "per_boot": "0.99, 0.99, 0.98",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.978160122466603,
+    "lo": 0.886652104182239,
+    "hi": 1.1220867068117422
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "3.04 [2.92, 3.34]",
+   "per_boot": "2.94, 3.32, 3.04",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 3.036675797840364,
+    "lo": 2.9150187483805996,
+    "hi": 3.3447686207674705
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.00 [0.99, 1.01]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 1.0008691911968575,
+    "lo": 0.9895960507030456,
+    "hi": 1.0096179428293484
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.19 [1.14, 1.31]",
+   "per_boot": "1.15, 1.30, 1.19",
+   "verdict": "faster; recovers 0.33 [0.27, 0.45] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.55, pow2 shuffled 0.00, pad 0.98)",
+   "ci": {
+    "ratio": 1.1869347914443935,
+    "lo": 1.1378930263025295,
+    "hi": 1.306650179756066
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "0.05 [0.05, 0.05]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk uninformative-bound)",
+   "ci": {
+    "ratio": 0.05340819137934979,
+    "lo": 0.05286608806486972,
+    "hi": 0.05371830415552548
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "2.18 [2.03, 2.34]",
+   "per_boot": "2.09, 2.31, 2.17",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 2.182079679582486,
+    "lo": 2.0252801087856116,
+    "hi": 2.3392697535782316
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.00 [1.00, 1.00]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 0.999757318367966,
+    "lo": 0.9959144450958232,
+    "hi": 1.0040298516520976
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.61 [1.60, 1.62]",
+   "per_boot": "1.62, 1.60, 1.62",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.6095877033651687,
+    "lo": 1.6017615408785677,
+    "hi": 1.6185395155642666
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.00 [0.92, 1.08]",
+   "per_boot": "0.98, 0.99, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.9987075486196877,
+    "lo": 0.9176228591947699,
+    "hi": 1.079699317800545
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "3.51 [3.35, 3.76]",
+   "per_boot": "3.38, 3.70, 3.51",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 3.511396261791762,
+    "lo": 3.3486906718268363,
+    "hi": 3.7574536088166797
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.00 [0.99, 1.01]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.9995607484845823,
+    "lo": 0.9929983525535423,
+    "hi": 1.0076968813909273
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.26 [1.18, 1.35]",
+   "per_boot": "1.21, 1.33, 1.26",
+   "verdict": "faster; recovers 0.39 [0.30, 0.46] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.56, pow2 shuffled 0.00, pad 0.98)",
+   "ci": {
+    "ratio": 1.2642819219693657,
+    "lo": 1.1756043586885407,
+    "hi": 1.3505658826578621
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "0.06 [0.06, 0.07]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk uninformative-bound)",
+   "ci": {
+    "ratio": 0.06428918529324988,
+    "lo": 0.06252717594167909,
+    "hi": 0.06516760609106642
+   }
+  },
+  {
+   "question": "Thesis 2: int16 network blk vs pad \u2264 1.1\u00d7",
+   "where": "1 thread",
+   "ratio_ci": "2.11 [2.09, 2.12]",
+   "per_boot": "2.11, 2.10, 2.11",
+   "verdict": "refuted",
+   "ci": {
+    "ratio": 2.108466315702887,
+    "lo": 2.092009747141955,
+    "hi": 2.119183957343225
+   }
+  },
+  {
+   "question": "Thesis 2: int16 network on pad is in-core-bound (RQ5)",
+   "where": "1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": null
+  },
+  {
+   "question": "Thesis 2: int16 network blk vs pad \u2264 1.1\u00d7",
+   "where": "all (4) threads",
+   "ratio_ci": "2.07 [2.04, 2.07]",
+   "per_boot": "2.06, 2.05, 2.07",
+   "verdict": "refuted",
+   "ci": {
+    "ratio": 2.0657698664971393,
+    "lo": 2.0378931780376126,
+    "hi": 2.0725916961972617
+   }
+  },
+  {
+   "question": "Thesis 2: int16 network on pad is in-core-bound (RQ5)",
+   "where": "all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": null
+  },
+  {
+   "question": "RQ4a fusion (unfused / fused time)",
+   "where": "1 thread",
+   "ratio_ci": "2.22 [2.21, 2.25]",
+   "per_boot": "2.22, 2.23, 2.23",
+   "verdict": "not applicable (RQ5: unfused uninformative, fused uninformative)",
+   "ci": {
+    "ratio": 2.2220841172819648,
+    "lo": 2.2061451832068406,
+    "hi": 2.2487407198609843
+   }
+  },
+  {
+   "question": "RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time)",
+   "where": "1 thread",
+   "ratio_ci": "1.97 [1.96, 1.99]",
+   "per_boot": "1.98, 1.97, 1.97",
+   "verdict": "mixed (RQ5: int16 uninformative, float32 uninformative), reported",
+   "ci": {
+    "ratio": 1.9705930739491648,
+    "lo": 1.9561718516703548,
+    "hi": 1.9880850734525946
+   }
+  },
+  {
+   "question": "RQ4a fusion (unfused / fused time)",
+   "where": "all (4) threads",
+   "ratio_ci": "2.33 [2.31, 2.35]",
+   "per_boot": "2.33, 2.33, 2.33",
+   "verdict": "not applicable (RQ5: unfused uninformative, fused uninformative)",
+   "ci": {
+    "ratio": 2.32572606003789,
+    "lo": 2.310349186592635,
+    "hi": 2.352535029016573
+   }
+  },
+  {
+   "question": "RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time)",
+   "where": "all (4) threads",
+   "ratio_ci": "1.96 [1.94, 1.98]",
+   "per_boot": "1.96, 1.96, 1.96",
+   "verdict": "mixed (RQ5: int16 uninformative, float32 uninformative), reported",
+   "ci": {
+    "ratio": 1.9611972027972027,
+    "lo": 1.9409358088771929,
+    "hi": 1.9814984332282024
+   }
+  }
+ ],
+ "rk-a76": [
+  {
+   "question": "Correctness check on this machine (tests/check_all.sh, quick)",
+   "where": "",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "passed 52/52, 52/52, 52/52",
+   "ci": null
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blk, 1 thread",
+   "ratio_ci": "0.94 [0.90, 0.98]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.9386818038283126,
+    "lo": 0.898569333975712,
+    "hi": 0.9832328385321193
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blk, all (4) threads",
+   "ratio_ci": "0.96 [0.93, 0.99]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.9558689670543954,
+    "lo": 0.925000514599476,
+    "hi": 0.9872984315698881
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blkpf, 1 thread",
+   "ratio_ci": "0.94 [0.90, 0.98]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.9375941094299065,
+    "lo": 0.9006501050766674,
+    "hi": 0.9831226320761778
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 blkpf, all (4) threads",
+   "ratio_ci": "0.96 [0.93, 0.99]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.95593545082429,
+    "lo": 0.9284387767020346,
+    "hi": 0.9877555729192377
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pad, 1 thread",
+   "ratio_ci": "0.58 [0.57, 0.61]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5815824419067697,
+    "lo": 0.5721720908430378,
+    "hi": 0.6075701798007128
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pad, all (4) threads",
+   "ratio_ci": "0.57 [0.54, 0.60]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5711839182254489,
+    "lo": 0.5350838689550261,
+    "hi": 0.6049218857759533
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pf, 1 thread",
+   "ratio_ci": "0.59 [0.58, 0.62]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5935139874136847,
+    "lo": 0.5760925419524403,
+    "hi": 0.6170204423306632
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pf, all (4) threads",
+   "ratio_ci": "0.58 [0.53, 0.62]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5787858629540458,
+    "lo": 0.533532063598428,
+    "hi": 0.6203473466619507
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2, 1 thread",
+   "ratio_ci": "0.52 [0.43, 0.59]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5180470608321913,
+    "lo": 0.434931850704566,
+    "hi": 0.5937288486193375
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2, all (4) threads",
+   "ratio_ci": "0.42 [0.33, 0.56]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.42202404502849394,
+    "lo": 0.32950737435792643,
+    "hi": 0.5580218648866535
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2pf, 1 thread",
+   "ratio_ci": "0.50 [0.36, 0.57]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.4954411480321744,
+    "lo": 0.35749483609877464,
+    "hi": 0.5661987670869568
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "fused fused_i16 pow2pf, all (4) threads",
+   "ratio_ci": "0.37 [0.27, 0.50]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.371267604824471,
+    "lo": 0.27184742325186956,
+    "hi": 0.49620021629604977
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_f32_i16 blk, 1 thread",
+   "ratio_ci": "0.85 [0.82, 0.92]",
+   "per_boot": "",
+   "verdict": "in-core (cache clause not tested)",
+   "ci": {
+    "ratio": 0.8524581892397379,
+    "lo": 0.8204336170785604,
+    "hi": 0.9191140118014356
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_f32_i16 blk, all (4) threads",
+   "ratio_ci": "0.91 [0.89, 0.93]",
+   "per_boot": "",
+   "verdict": "in-core (cache clause not tested)",
+   "ci": {
+    "ratio": 0.9116365040026765,
+    "lo": 0.893919536929151,
+    "hi": 0.9283659411495053
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blk, 1 thread",
+   "ratio_ci": "0.82 [0.75, 0.91]",
+   "per_boot": "",
+   "verdict": "cache",
+   "ci": {
+    "ratio": 0.815279957913585,
+    "lo": 0.7544827241816389,
+    "hi": 0.9075559272874091
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blk, all (4) threads",
+   "ratio_ci": "0.82 [0.80, 0.85]",
+   "per_boot": "",
+   "verdict": "cache",
+   "ci": {
+    "ratio": 0.8239853305096003,
+    "lo": 0.8036662109248692,
+    "hi": 0.8513496972167603
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blkpf, 1 thread",
+   "ratio_ci": "0.74 [0.71, 0.79]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.7449195651654784,
+    "lo": 0.705553858929006,
+    "hi": 0.7876771140754817
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 blkpf, all (4) threads",
+   "ratio_ci": "0.78 [0.75, 0.81]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.7762374059055686,
+    "lo": 0.7534873746039862,
+    "hi": 0.8059883753181507
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pad, 1 thread",
+   "ratio_ci": "0.54 [0.50, 0.66]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.5412086614911447,
+    "lo": 0.49597042449769546,
+    "hi": 0.6557755185240874
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pad, all (4) threads",
+   "ratio_ci": "0.31 [0.21, 0.42]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.31495452596384255,
+    "lo": 0.2103055236989278,
+    "hi": 0.4211440487263886
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pf, 1 thread",
+   "ratio_ci": "0.60 [0.56, 0.70]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.6007112880729065,
+    "lo": 0.5573458000331015,
+    "hi": 0.6971248407408615
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pf, all (4) threads",
+   "ratio_ci": "0.35 [0.26, 0.45]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.35318652661433825,
+    "lo": 0.26091155073093225,
+    "hi": 0.4463225372384605
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2, 1 thread",
+   "ratio_ci": "0.32 [0.12, 0.56]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.32295103851768076,
+    "lo": 0.12461730358949435,
+    "hi": 0.5602804961500902
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2, all (4) threads",
+   "ratio_ci": "0.17 [-0.09, 0.47]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.17186972138832093,
+    "lo": -0.09460765941557124,
+    "hi": 0.46688381005854496
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2pf, 1 thread",
+   "ratio_ci": "0.33 [0.12, 0.68]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.329393113064789,
+    "lo": 0.12261818109048483,
+    "hi": 0.6798642224983406
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "k2 net_i16 pow2pf, all (4) threads",
+   "ratio_ci": "0.14 [-0.20, 0.55]",
+   "per_boot": "",
+   "verdict": "mixed",
+   "ci": {
+    "ratio": 0.14060806415982596,
+    "lo": -0.19688889375839186,
+    "hi": 0.5476637542907445
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "unfused net_i16 blk, 1 thread",
+   "ratio_ci": "0.96 [0.91, 1.02]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.9604767733053738,
+    "lo": 0.9126630933253705,
+    "hi": 1.020707700880614
+   }
+  },
+  {
+   "question": "RQ5 class",
+   "where": "unfused net_i16 blk, all (4) threads",
+   "ratio_ci": "0.94 [0.91, 0.96]",
+   "per_boot": "",
+   "verdict": "in-core",
+   "ci": {
+    "ratio": 0.9396130465558105,
+    "lo": 0.9065830267441645,
+    "hi": 0.9627498749144261
+   }
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "10.25 [9.27, 11.16]",
+   "per_boot": "9.41, 10.94, 10.56",
+   "verdict": "invalid: BW(k=1) is 1.11 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 10.248607594936708,
+    "lo": 9.268036835025123,
+    "hi": 11.160596260605427
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "1.04 [0.98, 1.11]",
+   "per_boot": "1.04, 1.04, 1.04",
+   "verdict": "invalid: BW(k=1) is 1.11 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 1.0417568301961364,
+    "lo": 0.9801071586078764,
+    "hi": 1.1057061365826941
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "0.30 [0.29, 0.32]",
+   "per_boot": "0.30, 0.31, 0.30",
+   "verdict": "invalid: BW(k=1) is 1.11 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 0.3013898735335147,
+    "lo": 0.29014246674157623,
+    "hi": 0.3187493274112681
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "2.06 [1.25, 2.17]",
+   "per_boot": "2.08, 2.07, 1.98",
+   "verdict": "inconclusive (DTLB refills change with padding: TLB-set effect, see \u00a72b)",
+   "ci": {
+    "ratio": 2.0630301018707864,
+    "lo": 1.2535086088138077,
+    "hi": 2.168428208783937
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "\u2013",
+   "ci": null
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "7.99 [7.48, 8.37]",
+   "per_boot": "7.57, 8.33, 8.03",
+   "verdict": "invalid: BW(k=1) is 1.11 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 7.987456702004828,
+    "lo": 7.478113188780584,
+    "hi": 8.365931568515897
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "1.13 [1.09, 1.19]",
+   "per_boot": "1.13, 1.14, 1.13",
+   "verdict": "invalid: BW(k=1) is 1.11 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 1.1333569875092808,
+    "lo": 1.0903291405950708,
+    "hi": 1.1866850236301778
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.25 [0.24, 0.26]",
+   "per_boot": "0.25, 0.25, 0.24",
+   "verdict": "invalid: BW(k=1) is 1.11 \u00d7 the 16-byte read (needs 0.9\u20131.1)",
+   "ci": {
+    "ratio": 0.2465424680403412,
+    "lo": 0.23717219119850866,
+    "hi": 0.2572602763380176
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "254.89 [254.44, 267.62]",
+   "per_boot": "254.89, 254.89, 254.89",
+   "verdict": "inconclusive",
+   "ci": {
+    "ratio": 254.88836473708156,
+    "lo": 254.44435656564335,
+    "hi": 267.61706659731857
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "\u2013",
+   "ci": null
+  },
+  {
+   "question": "RQ1 knee (smallest k with padded BW \u2264 0.9 \u00d7 BW(1) from there on)",
+   "where": "1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "k = 4",
+   "ci": null
+  },
+  {
+   "question": "Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9\u20131.1, point estimate)",
+   "where": "1 thread",
+   "ratio_ci": "1.11 [1.09, 1.11]",
+   "per_boot": "1.10, 1.11, 1.10",
+   "verdict": "INVALID; the CI extends beyond 0.9\u20131.1",
+   "ci": {
+    "ratio": 1.1056201366633165,
+    "lo": 1.093141118579051,
+    "hi": 1.1125758659438618
+   }
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "7.19 [6.44, 7.81]",
+   "per_boot": "6.44, 7.78, 7.29",
+   "verdict": "supported",
+   "ci": {
+    "ratio": 7.194395235761938,
+    "lo": 6.43513882567137,
+    "hi": 7.809494152763612
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "1.02 [0.95, 1.10]",
+   "per_boot": "1.02, 1.02, 1.02",
+   "verdict": "inconclusive",
+   "ci": {
+    "ratio": 1.0243929912062637,
+    "lo": 0.9493747558605821,
+    "hi": 1.0980256673611604
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "0.44 [0.41, 0.47]",
+   "per_boot": "0.44, 0.44, 0.43",
+   "verdict": "bandwidth clause met; traffic clause not tested (no counters)",
+   "ci": {
+    "ratio": 0.43672496202984007,
+    "lo": 0.40531717367309494,
+    "hi": 0.4676817750123654
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "1.86 [1.82, 1.89]",
+   "per_boot": "1.82, 1.89, 1.86",
+   "verdict": "absent",
+   "ci": {
+    "ratio": 1.8575823450468367,
+    "lo": 1.8202120727467155,
+    "hi": 1.8891685501635798
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=47, all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "power-of-two penalty (split by \u00a72d Rule 1 below)",
+   "ci": null
+  },
+  {
+   "question": "RQ1 power-of-two penalty (pad / pow2; any set effect)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "6.72 [6.30, 7.32]",
+   "per_boot": "6.31, 7.36, 6.77",
+   "verdict": "supported",
+   "ci": {
+    "ratio": 6.718564543752738,
+    "lo": 6.296080291879707,
+    "hi": 7.323819360101319
+   }
+  },
+  {
+   "question": "RQ1 prefetch coverage/MLP (pad+pf / pad)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "1.08 [1.00, 1.16]",
+   "per_boot": "1.08, 1.08, 1.07",
+   "verdict": "inconclusive",
+   "ci": {
+    "ratio": 1.0772691972516497,
+    "lo": 0.9981777692908558,
+    "hi": 1.1590750421564344
+   }
+  },
+  {
+   "question": "RQ1 residual (pad+pf / padded plateau)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "0.41 [0.38, 0.44]",
+   "per_boot": "0.41, 0.41, 0.40",
+   "verdict": "bandwidth clause met; traffic clause not tested (no counters)",
+   "ci": {
+    "ratio": 0.4058719735549004,
+    "lo": 0.376961137463246,
+    "hi": 0.43614524935881566
+   }
+  },
+  {
+   "question": "RQ1 TLB pressure (DTLB refills per KB, k vs 1)",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "248.80 [247.27, 248.88]",
+   "per_boot": "247.27, 248.80, 248.84",
+   "verdict": "inconclusive",
+   "ci": {
+    "ratio": 248.80381271192104,
+    "lo": 247.27019127248727,
+    "hi": 248.88255569896097
+   }
+  },
+  {
+   "question": "RQ1 largest mechanism",
+   "where": "k=141, all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "power-of-two penalty (split by \u00a72d Rule 1 below)",
+   "ci": null
+  },
+  {
+   "question": "RQ1 knee (smallest k with padded BW \u2264 0.9 \u00d7 BW(1) from there on)",
+   "where": "all (4) threads",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "k = 2",
+   "ci": null
+  },
+  {
+   "question": "Harness check: BW(k=1, g=16) / 16-byte STREAM read (valid if 0.9\u20131.1, point estimate)",
+   "where": "all (4) threads",
+   "ratio_ci": "0.91 [0.86, 0.97]",
+   "per_boot": "0.91, 0.92, 0.91",
+   "verdict": "valid; the CI extends beyond 0.9\u20131.1",
+   "ci": {
+    "ratio": 0.9082389026156599,
+    "lo": 0.8574699484831139,
+    "hi": 0.9747258444674286
+   }
+  },
+  {
+   "question": "RQ1 residual grows from 1 to all threads",
+   "where": "k=47",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "no (1 thread 0.30 [0.29, 0.32], all 0.44 [0.41, 0.47])",
+   "ci": null
+  },
+  {
+   "question": "RQ1 residual grows from 1 to all threads",
+   "where": "k=141",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "no (1 thread 0.25 [0.24, 0.26], all 0.41 [0.38, 0.44])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "cache-set dominant (f_1 > f_64) (f_1 0.94 [0.86, 0.99], f_64 0.32 [0.29, 0.34], f_65 1.00 [0.93, 1.06])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "cache-set dominant (f_1 > f_64) (f_1 0.97 [0.89, 1.02], f_64 0.31 [0.28, 0.33], f_65 1.00 [0.94, 1.07])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "cache-set dominant (f_1 > f_64) (f_1 0.90 [0.83, 0.95], f_64 0.39 [0.36, 0.42], f_65 0.95 [0.89, 1.01])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72b pad factorial: which set effect",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "cache-set dominant (f_1 > f_64) (f_1 0.80 [0.74, 0.83], f_64 0.50 [0.46, 0.55], f_65 0.93 [0.86, 0.97])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=16, 1 thread",
+   "ratio_ci": "0.42 [0.39, 0.46]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.42168501385044943,
+    "lo": 0.3922981239982203,
+    "hi": 0.4595030347953618
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "0.45 [0.41, 0.54]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.4473721677893207,
+    "lo": 0.41355648104873244,
+    "hi": 0.540712866824281
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "0.28 [0.25, 0.35]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.2760239423338304,
+    "lo": 0.2503702657400582,
+    "hi": 0.3519659948631665
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "0.24 [0.22, 0.29]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.23883880711570457,
+    "lo": 0.21921847522660953,
+    "hi": 0.2852152410477732
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "0.28 [0.26, 0.33]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.2820675695254674,
+    "lo": 0.26139802926368527,
+    "hi": 0.32656855479325464
+   }
+  },
+  {
+   "question": "\u00a72c physical layout: is the pow2 gap physical or virtual?",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.30 [0.28, 0.35]",
+   "per_boot": "",
+   "verdict": "physical (gap shrinks under shuffled touch)",
+   "ci": {
+    "ratio": 0.2968777348581057,
+    "lo": 0.27783954782749115,
+    "hi": 0.34654198931938945
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "0.45 [0.41, 0.54]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.4473721677893207,
+    "lo": 0.41363292111332955,
+    "hi": 0.538809691836524
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "2.87 [2.81, 3.15]",
+   "per_boot": "2.97, 3.01, 2.84",
+   "verdict": "absent (f_1 exceeds f_64) (f_1 0.99 [0.89, 1.08], f_64 0.13 [0.10, 0.15])",
+   "ci": {
+    "ratio": 2.8728765986527383,
+    "lo": 2.806523626622156,
+    "hi": 3.150898242712016
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "2.87 [2.81, 3.15]",
+   "per_boot": "2.97, 3.01, 2.84",
+   "verdict": "present",
+   "ci": {
+    "ratio": 2.8728765986527383,
+    "lo": 2.806523626622156,
+    "hi": 3.150898242712016
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "2.90 [2.88, 2.93]",
+   "per_boot": "2.91, 2.91, 2.90",
+   "verdict": "present",
+   "ci": {
+    "ratio": 2.898529627277612,
+    "lo": 2.883369035139693,
+    "hi": 2.9323030310996607
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=24, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "random-frame (physical P_o / P_s 2.24 [1.86, 2.42], random-frame P_s 2.87 [2.81, 3.15])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "0.28 [0.25, 0.35]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.2760239423338304,
+    "lo": 0.2500679530803911,
+    "hi": 0.3527554535095009
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "3.07 [2.96, 3.33]",
+   "per_boot": "3.07, 3.18, 3.09",
+   "verdict": "absent (f_1 exceeds f_64) (f_1 1.00 [0.90, 1.11], f_64 0.06 [0.04, 0.09])",
+   "ci": {
+    "ratio": 3.0664540596448884,
+    "lo": 2.9559312272787257,
+    "hi": 3.3282978697259122
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "3.07 [2.96, 3.33]",
+   "per_boot": "3.07, 3.18, 3.09",
+   "verdict": "present",
+   "ci": {
+    "ratio": 3.0664540596448884,
+    "lo": 2.9559312272787257,
+    "hi": 3.3282978697259122
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "3.31 [3.30, 3.37]",
+   "per_boot": "3.31, 3.36, 3.31",
+   "verdict": "present",
+   "ci": {
+    "ratio": 3.313116175510335,
+    "lo": 3.30007382547942,
+    "hi": 3.3659615605438504
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=32, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither ranked first (physical P_o / P_s 3.62 [2.83, 4.00], random-frame P_s 3.07 [2.96, 3.33])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "0.24 [0.22, 0.28]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.23883880711570457,
+    "lo": 0.2183467494993483,
+    "hi": 0.2843731068782217
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "2.34 [2.28, 2.57]",
+   "per_boot": "2.34, 2.43, 2.42",
+   "verdict": "absent (f_1 exceeds f_64) (f_1 0.93 [0.83, 1.05], f_64 0.04 [0.00, 0.10])",
+   "ci": {
+    "ratio": 2.341130079683606,
+    "lo": 2.2811286846536833,
+    "hi": 2.571445869510951
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "2.34 [2.28, 2.57]",
+   "per_boot": "2.34, 2.43, 2.42",
+   "verdict": "present",
+   "ci": {
+    "ratio": 2.341130079683606,
+    "lo": 2.2811286846536833,
+    "hi": 2.571445869510951
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "1.60 [1.57, 1.61]",
+   "per_boot": "1.60, 1.59, 1.60",
+   "verdict": "present",
+   "ci": {
+    "ratio": 1.5971079007233195,
+    "lo": 1.5744029998026445,
+    "hi": 1.6128854104206773
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 4.19 [3.52, 4.58], random-frame P_s 2.34 [2.28, 2.57])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "0.28 [0.26, 0.33]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.2820675695254674,
+    "lo": 0.26079797603744714,
+    "hi": 0.3275618365227209
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "2.01 [1.95, 2.15]",
+   "per_boot": "2.00, 2.08, 2.02",
+   "verdict": "absent (f_1 exceeds f_64) (f_1 0.65 [0.58, 0.72], f_64 0.10 [0.07, 0.19])",
+   "ci": {
+    "ratio": 2.0145464064019145,
+    "lo": 1.94994102034798,
+    "hi": 2.152271623412038
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "2.01 [1.95, 2.15]",
+   "per_boot": "2.00, 2.08, 2.02",
+   "verdict": "present",
+   "ci": {
+    "ratio": 2.0145464064019145,
+    "lo": 1.94994102034798,
+    "hi": 2.152271623412038
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "1.57 [1.52, 1.75]",
+   "per_boot": "1.59, 1.56, 1.60",
+   "verdict": "present",
+   "ci": {
+    "ratio": 1.573508891067797,
+    "lo": 1.515577413633505,
+    "hi": 1.7535766892525242
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=64, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 3.55 [3.05, 3.83], random-frame P_s 2.01 [1.95, 2.15])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 1 physical effect (q = P_s / P_o)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "0.30 [0.28, 0.35]",
+   "per_boot": "",
+   "verdict": "present",
+   "ci": {
+    "ratio": 0.2968777348581057,
+    "lo": 0.2791824559695339,
+    "hi": 0.3488515299901439
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 TLB-set effect",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "2.32 [2.29, 2.50]",
+   "per_boot": "2.31, 2.42, 2.38",
+   "verdict": "absent (f_1 exceeds f_64) (f_1 0.32 [0.29, 0.34], f_64 0.16 [0.14, 0.22])",
+   "ci": {
+    "ratio": 2.3204886509313023,
+    "lo": 2.294039270520611,
+    "hi": 2.4955706976322496
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L1D-set effect",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "2.32 [2.29, 2.50]",
+   "per_boot": "2.31, 2.42, 2.38",
+   "verdict": "present",
+   "ci": {
+    "ratio": 2.3204886509313023,
+    "lo": 2.294039270520611,
+    "hi": 2.4955706976322496
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 page-offset L2 set conflicts (L2D clause)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "5.51 [5.43, 5.70]",
+   "per_boot": "5.51, 5.53, 5.55",
+   "verdict": "present",
+   "ci": {
+    "ratio": 5.511946410961085,
+    "lo": 5.430918511273186,
+    "hi": 5.702732539730083
+   }
+  },
+  {
+   "question": "\u00a72d Rule 1 larger factor",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "physical (physical P_o / P_s 3.37 [2.87, 3.58], random-frame P_s 2.32 [2.29, 2.50])",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 2 physical structure (counters, ordered / shuffled refills)",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "8.72 [8.29, 8.89]",
+   "per_boot": "8.32, 8.81, 8.76",
+   "verdict": "L2 sets (L2D 8.72 [8.29, 8.89], last level 4.20 [3.59, 4.29])",
+   "ci": {
+    "ratio": 8.719795324694493,
+    "lo": 8.286722281430304,
+    "hi": 8.892172074650578
+   }
+  },
+  {
+   "question": "\u00a72d Rule 2 physical structure (counters, ordered / shuffled refills)",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "1.76 [1.68, 1.80]",
+   "per_boot": "1.73, 1.76, 1.78",
+   "verdict": "L2 sets (L2D 1.76 [1.68, 1.80], last level 4.14 [3.59, 4.22])",
+   "ci": {
+    "ratio": 1.7635412101368944,
+    "lo": 1.6835830593238692,
+    "hi": 1.7975861096900154
+   }
+  },
+  {
+   "question": "\u00a72d Rule 3 model agreement",
+   "where": "rk-a76, 4K, L1D index bits 12-13 physical",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "partial (37/52 comparisons agree); disagreements: l1 k=16: 9.14 vs 2.61; l1 k=24: 8.87 vs 3.62; l2 k=24: 2.90 vs 1.00; l1 k=32: 9.02 vs 3.93; l2 k=32: 3.31 vs 1.01; l1 k=47: 8.51 vs 4.00",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 3 model agreement",
+   "where": "rk-a76, 4K, L1D index bits 12-13 virtual",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "partial (35/52 comparisons agree); disagreements: l1 k=16: 9.14 vs 4.00; l1 k=24: 8.87 vs 4.00; l2 k=24: 2.90 vs 1.00; l1 k=32: 9.02 vs 4.00; l2 k=32: 3.31 vs 1.01; l1 k=47: 8.51 vs 4.00",
+   "ci": null
+  },
+  {
+   "question": "\u00a72d Rule 3 preferred model variant",
+   "where": "rk-a76, 4K",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "neither (shares 71% and 67% differ by < 20 points)",
+   "ci": null
+  },
+  {
+   "question": "\u00a72e which structure behind the 4 KB ordered-touch penalty",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "11.74 [11.31, 12.61]",
+   "per_boot": "11.45, 12.33, 11.92",
+   "verdict": "void: the anchors do not reproduce \u00a72c (ordered 11.74 [11.31, 12.61], shuffled 2.25 [2.21, 2.45])",
+   "ci": {
+    "ratio": 11.736224768139662,
+    "lo": 11.314655853388803,
+    "hi": 12.609500446030328
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "2.38 [1.96, 2.55]",
+   "per_boot": "2.07, 2.44, 2.36",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 2.3757827917613614,
+    "lo": 1.964035682583009,
+    "hi": 2.5484544974607206
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.13 [1.07, 1.18]",
+   "per_boot": "1.12, 1.13, 1.14",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.132674906816159,
+    "lo": 1.0749027620007146,
+    "hi": 1.1810225202290736
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.31 [1.25, 1.36]",
+   "per_boot": "1.27, 1.32, 1.31",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.3119738201714266,
+    "lo": 1.2454532488097605,
+    "hi": 1.3588289320858118
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.06 [0.85, 1.41]",
+   "per_boot": "1.14, 1.05, 1.06",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 1.0556018068608797,
+    "lo": 0.8492185921804125,
+    "hi": 1.407929958076977
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "3.53 [2.90, 3.70]",
+   "per_boot": "2.94, 3.63, 3.52",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 3.530507842937968,
+    "lo": 2.895011563579632,
+    "hi": 3.6969440570603784
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "0.94 [0.91, 0.97]",
+   "per_boot": "0.95, 0.93, 0.95",
+   "verdict": "slower (reported)",
+   "ci": {
+    "ratio": 0.9442191885991219,
+    "lo": 0.9056926916178617,
+    "hi": 0.9741798821205505
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "1.91 [1.58, 1.97]",
+   "per_boot": "1.59, 1.97, 1.90",
+   "verdict": "faster; recovers 0.82 [0.72, 0.83] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.95, pow2 shuffled 0.00, pad 0.98)",
+   "ci": {
+    "ratio": 1.9117867103901578,
+    "lo": 1.5762184206034533,
+    "hi": 1.9668061095884586
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "net_i16, 1 thread",
+   "ratio_ci": "0.14 [0.13, 0.14]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk cache-bound)",
+   "ci": {
+    "ratio": 0.13754163257714305,
+    "lo": 0.13323219464569017,
+    "hi": 0.14242948845066308
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "2.22 [1.75, 2.44]",
+   "per_boot": "1.78, 2.46, 2.19",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 2.217034504196456,
+    "lo": 1.754438999127257,
+    "hi": 2.439633230893244
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "1.12 [1.05, 1.17]",
+   "per_boot": "1.12, 1.11, 1.11",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.1192119940421184,
+    "lo": 1.0525127722793441,
+    "hi": 1.1699081522970902
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "1.86 [1.80, 1.91]",
+   "per_boot": "1.86, 1.79, 1.90",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.8631375106851027,
+    "lo": 1.797389092624641,
+    "hi": 1.90655032517176
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "0.98 [0.72, 1.36]",
+   "per_boot": "1.04, 0.94, 0.98",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.975627105312655,
+    "lo": 0.7160815902259042,
+    "hi": 1.356484403695898
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "4.62 [3.63, 4.92]",
+   "per_boot": "3.71, 4.86, 4.62",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 4.6230619958758545,
+    "lo": 3.633330768216432,
+    "hi": 4.916693244582374
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "0.93 [0.93, 0.94]",
+   "per_boot": "0.93, 0.94, 0.93",
+   "verdict": "slower (reported)",
+   "ci": {
+    "ratio": 0.9346669544440783,
+    "lo": 0.9251749948551794,
+    "hi": 0.941393045455586
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "2.27 [1.79, 2.42]",
+   "per_boot": "1.82, 2.43, 2.24",
+   "verdict": "faster; recovers 1.02 [0.97, 1.05] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.95, pow2 shuffled 0.00, pad 0.98)",
+   "ci": {
+    "ratio": 2.2673350539736656,
+    "lo": 1.7942617709023994,
+    "hi": 2.418674391888517
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "net_i16, all (4) threads",
+   "ratio_ci": "0.34 [0.32, 0.34]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk cache-bound)",
+   "ci": {
+    "ratio": 0.3383745230829996,
+    "lo": 0.32135411630695765,
+    "hi": 0.34430223384009134
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.61 [1.55, 1.74]",
+   "per_boot": "1.57, 1.67, 1.63",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.6137112831129103,
+    "lo": 1.5450808249721293,
+    "hi": 1.739422571659658
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.00 [0.99, 1.01]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.0009932190526472,
+    "lo": 0.9945100625330823,
+    "hi": 1.0059652388018867
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.99 [1.95, 2.00]",
+   "per_boot": "2.00, 1.95, 2.00",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.991418085760002,
+    "lo": 1.948588846240686,
+    "hi": 2.001124955593858
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "0.99 [0.89, 1.06]",
+   "per_boot": "0.98, 0.98, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.9916660420587348,
+    "lo": 0.8942037255306888,
+    "hi": 1.0555151914218337
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "3.22 [3.07, 3.40]",
+   "per_boot": "3.15, 3.27, 3.25",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 3.216765617145429,
+    "lo": 3.0681909102889016,
+    "hi": 3.4012091579055874
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.00 [0.98, 1.02]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.999950718847741,
+    "lo": 0.9803675883216947,
+    "hi": 1.0216597231820246
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "1.20 [1.15, 1.29]",
+   "per_boot": "1.18, 1.24, 1.21",
+   "verdict": "faster; recovers 0.44 [0.36, 0.53] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.50, pow2 shuffled 0.00, pad 0.95)",
+   "ci": {
+    "ratio": 1.198708067598722,
+    "lo": 1.1529824389886225,
+    "hi": 1.2904385975632113
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "fused_i16, 1 thread",
+   "ratio_ci": "0.09 [0.09, 0.09]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk in-core-bound)",
+   "ci": {
+    "ratio": 0.08874398119889233,
+    "lo": 0.08647988282398662,
+    "hi": 0.08913959177427525
+   }
+  },
+  {
+   "question": "RQ2 pow2 penalty pow2\u2192pad",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.78 [1.69, 1.93]",
+   "per_boot": "1.76, 1.87, 1.77",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.7778543929207606,
+    "lo": 1.688063129193969,
+    "hi": 1.9253587857258811
+   }
+  },
+  {
+   "question": "RQ2 prefetch pad\u2192pf",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.00 [0.99, 1.01]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 1.0016596576070698,
+    "lo": 0.9907195168974123,
+    "hi": 1.0095967561975088
+   }
+  },
+  {
+   "question": "RQ2 residual pf\u2192blk",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "2.06 [2.01, 2.08]",
+   "per_boot": "2.06, 2.02, 2.07",
+   "verdict": "faster (RQ5: start mixed-bound)",
+   "ci": {
+    "ratio": 2.059110663674689,
+    "lo": 2.0146637666553984,
+    "hi": 2.0783371653309044
+   }
+  },
+  {
+   "question": "RQ2 order check pow2\u2192pow2pf",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "0.98 [0.91, 1.07]",
+   "per_boot": "1.00, 1.00, 0.96",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 0.9757816886276521,
+    "lo": 0.9100205264716595,
+    "hi": 1.0747910598393124
+   }
+  },
+  {
+   "question": "RQ2 total pow2\u2192blk",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "3.67 [3.47, 3.99]",
+   "per_boot": "3.62, 3.78, 3.67",
+   "verdict": "faster (reported)",
+   "ci": {
+    "ratio": 3.6668746117309667,
+    "lo": 3.474184749060088,
+    "hi": 3.9935325407856905
+   }
+  },
+  {
+   "question": "RQ2 blk\u2192blk+pf",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.00 [0.98, 1.02]",
+   "per_boot": "1.00, 1.00, 1.00",
+   "verdict": "no clear difference (reported)",
+   "ci": {
+    "ratio": 1.0004677695082036,
+    "lo": 0.9813151146735524,
+    "hi": 1.0227651712003385
+   }
+  },
+  {
+   "question": "RQ2 physical share: pow2 ordered \u2192 pow2 shuffled touch",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "1.32 [1.25, 1.44]",
+   "per_boot": "1.30, 1.41, 1.32",
+   "verdict": "faster; recovers 0.56 [0.49, 0.64] of the pow2\u2192pad step (reported; interleaved campaigns only; contiguity pow2 ordered 0.50, pow2 shuffled 0.00, pad 0.95)",
+   "ci": {
+    "ratio": 1.3211612727639586,
+    "lo": 1.254435481978875,
+    "hi": 1.4398435189808374
+   }
+  },
+  {
+   "question": "Thesis 1 kernel clause: blk \u2265 0.85 \u00d7 STREAM in pixel units",
+   "where": "fused_i16, all (4) threads",
+   "ratio_ci": "0.23 [0.21, 0.23]",
+   "per_boot": "",
+   "verdict": "not applicable (RQ5: blk in-core-bound)",
+   "ci": {
+    "ratio": 0.22616080150189602,
+    "lo": 0.21137484084120708,
+    "hi": 0.2293830783512304
+   }
+  },
+  {
+   "question": "RQ3 (a) select vs branch, real order",
+   "where": "1 thread",
+   "ratio_ci": "1.35 [1.33, 1.38]",
+   "per_boot": "1.35, 1.35, 1.35",
+   "verdict": "supported",
+   "ci": {
+    "ratio": 1.353552792077973,
+    "lo": 1.3276696269210673,
+    "hi": 1.3782515725071223
+   }
+  },
+  {
+   "question": "RQ3 (b) real vs shuffled, branch variant",
+   "where": "1 thread",
+   "ratio_ci": "1.11 [1.09, 1.13]",
+   "per_boot": "1.11, 1.11, 1.11",
+   "verdict": "inconclusive",
+   "ci": {
+    "ratio": 1.1064033574895225,
+    "lo": 1.0858755291093964,
+    "hi": 1.1268234370127395
+   }
+  },
+  {
+   "question": "RQ3 ladder, algorithm: branch-free QS \u2192 scalar network",
+   "where": "1 thread",
+   "ratio_ci": "1.47 [1.44, 1.50]",
+   "per_boot": "1.47, 1.47, 1.47",
+   "verdict": "reported",
+   "ci": {
+    "ratio": 1.4699621340146538,
+    "lo": 1.442667612974938,
+    "hi": 1.5007350288254124
+   }
+  },
+  {
+   "question": "RQ3 ladder, data parallelism: scalar \u2192 SIMD network",
+   "where": "1 thread",
+   "ratio_ci": "2.98 [2.93, 3.06]",
+   "per_boot": "2.99, 2.99, 3.01",
+   "verdict": "reported",
+   "ci": {
+    "ratio": 2.984549205062841,
+    "lo": 2.9263040446304043,
+    "hi": 3.059744916323308
+   }
+  },
+  {
+   "question": "RQ3 (c) misprediction stall share (real order)",
+   "where": "1 thread",
+   "ratio_ci": "0.40 [0.39, 0.41]",
+   "per_boot": "",
+   "verdict": "supported; fitted p = 18.9 [18.5, 19.2] cycles per mispredict; branch microbenchmark: 10.1 cycles",
+   "ci": {
+    "ratio": 0.39935045681821435,
+    "lo": 0.39218613045125805,
+    "hi": 0.40651478318517065
+   }
+  },
+  {
+   "question": "RQ4a fusion (unfused / fused time)",
+   "where": "1 thread",
+   "ratio_ci": "1.95 [1.90, 2.00]",
+   "per_boot": "1.94, 1.95, 1.95",
+   "verdict": "not applicable (RQ5: unfused in-core, fused in-core)",
+   "ci": {
+    "ratio": 1.9459917663563993,
+    "lo": 1.8965510566844848,
+    "hi": 1.9971875503103225
+   }
+  },
+  {
+   "question": "RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time)",
+   "where": "1 thread",
+   "ratio_ci": "1.93 [1.86, 2.00]",
+   "per_boot": "1.91, 1.94, 1.92",
+   "verdict": "mixed (RQ5: int16 cache, float32 in-core (cache clause not tested)), reported",
+   "ci": {
+    "ratio": 1.925024138631975,
+    "lo": 1.8561335689973357,
+    "hi": 1.9997361769300412
+   }
+  },
+  {
+   "question": "RQ4a fusion (unfused / fused time)",
+   "where": "all (4) threads",
+   "ratio_ci": "2.04 [1.99, 2.09]",
+   "per_boot": "2.03, 2.04, 2.04",
+   "verdict": "not applicable (RQ5: unfused in-core, fused in-core)",
+   "ci": {
+    "ratio": 2.0427698282564783,
+    "lo": 1.9893477051727113,
+    "hi": 2.0899136186755762
+   }
+  },
+  {
+   "question": "RQ4b narrowing, bytes fixed (f32-on-i16 / i16 time)",
+   "where": "all (4) threads",
+   "ratio_ci": "1.84 [1.83, 1.87]",
+   "per_boot": "1.84, 1.84, 1.84",
+   "verdict": "mixed (RQ5: int16 cache, float32 in-core (cache clause not tested)), reported",
+   "ci": {
+    "ratio": 1.842377014977374,
+    "lo": 1.8257974238781407,
+    "hi": 1.8665876702266373
+   }
+  }
+ ],
+ "cross-cluster": [
+  {
+   "question": "Contrast, same memory (RK3588S), different core: power-of-two penalty",
+   "where": "k=47, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "differ (rk-a76 10.25 [9.27, 11.17], rk-a55 3.53 [3.47, 3.59])",
+   "ci": null
+  },
+  {
+   "question": "Contrast, same memory (RK3588S), different core: power-of-two penalty",
+   "where": "k=141, 1 thread",
+   "ratio_ci": "\u2013",
+   "per_boot": "",
+   "verdict": "differ (rk-a76 7.99 [7.51, 8.36], rk-a55 3.98 [3.88, 4.01])",
+   "ci": null
+  },
+  {
+   "question": "Contrast, same memory (RK3588S), different core: single-stream bandwidth (rk-a76 / rk-a55)",
+   "where": "1 thread",
+   "ratio_ci": "3.61 [3.58, 3.63]",
+   "per_boot": "3.62, 3.58, 3.61",
+   "verdict": "reported",
+   "ci": {
+    "ratio": 3.605960179568191,
+    "lo": 3.57861297189405,
+    "hi": 3.6315928683734766
+   }
+  }
+ ]
+}

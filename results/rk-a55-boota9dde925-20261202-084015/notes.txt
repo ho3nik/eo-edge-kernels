@@ -1,0 +1,7 @@
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+correctness check passed: 52/52
+DVFS low point: 816000 kHz
+devfreq dmc at f_lo: 2400000000
+devfreq fb000000.gpu at f_lo: 300000000
+devfreq fdab0000.npu at f_lo: 1000000000
