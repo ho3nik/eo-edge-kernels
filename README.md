@@ -9,7 +9,7 @@ My watershed-monitoring project builds a cloud-free vegetation map for each grow
 This repository rewrites that step in C for small ARM boards and measures it on an Orange Pi 5 Pro. The main results:
 
 - Storing the 47 images exactly 2 MiB apart made the median kernel up to 3.4 times slower than it needed to be. How much slower depended on the state of Linux's free memory when the program started. In the first hour or so after boot the cost was 2.7 to 3.4 times. After free memory had been broken into small pieces it was 1.0 to 1.5 times.
-- A 2.3 KB gap after each image removed the cost in every state, for 0.1% more memory. With the gap, the kernel's time changed by less than 10% between memory states.
+- With a 2.3 KB gap after each image, which costs 0.1% more memory, the kernel's time changed by less than 10% between memory states.
 - The cost came from the input image stack. Writing only that buffer in random order gave the whole gain that writing every buffer in random order gave.
 
 I ran two sets of experiments on the board, each on three separate boots, and committed the pass/fail rules to git before each set. Four of the second set's six tests failed at least one of their marks. [REPORT.md](REPORT.md) says what each failure changes.
@@ -58,7 +58,7 @@ Table 1. The median kernel's time on one core, in milliseconds, in the second se
 | Fragmented | 72–84 | 87 | 68 | 565 | 410 |
 | Released | 87–99 | 195 | 71 | 1059 | 409 |
 
-With the gap the kernel ran at the same speed in every state. Without it, its time on one fast core changed 2.9 times over between states. On four fast cores it took 92 ms without the gap and 27 ms with it in the fresh state, and 25 and 26 ms in the fragmented state.
+With the gap the kernel ran at nearly the same speed in every state. Without it, its time on one fast core changed 2.9 times over between states. On four fast cores it took 92 ms without the gap and 27 ms with it in the fresh state, and 25 and 26 ms in the fragmented state.
 
 The kernel has several large buffers: the stack of 47 images and the arrays it works in and writes to. Writing only the image stack in random order made the kernel as fast as writing every buffer in random order. Writing every buffer except the stack in random order changed nothing. On one fast core, the gap and random order together were 9% faster than the gap alone in the fresh state and just over 6% faster in the late state, beyond the 6% I had registered as a tie.
 
