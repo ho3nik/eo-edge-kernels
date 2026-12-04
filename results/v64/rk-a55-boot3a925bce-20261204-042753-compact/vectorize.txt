@@ -1,0 +1,27 @@
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:259:25: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:402:23: optimized: loop vectorized using 16 byte vectors
+src/k2_median.c:402:23: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:246:31: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:246:31: optimized:  loop versioned for vectorization because of possible aliasing
+src/k3_gistar.c:158:45: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:158:45: optimized: loop vectorized using 8 byte vectors
+src/k3_gistar.c:157:44: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:157:44: optimized: loop vectorized using 8 byte vectors
+src/k3_gistar.c:150:31: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:150:31: optimized: loop vectorized using 8 byte vectors
+src/k3_gistar.c:208:35: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:208:35: optimized: loop vectorized using 8 byte vectors
+src/k3_gistar.c:203:35: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:203:35: optimized: loop vectorized using 8 byte vectors
+src/k3_gistar.c:193:31: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:193:31: optimized: loop vectorized using 8 byte vectors
+src/k3_gistar.c:281:30: optimized: loop vectorized using 16 byte vectors
+src/k3_gistar.c:287:14: optimized: basic block part vectorized using 16 byte vectors
+src/k3_gistar.c:287:14: optimized: basic block part vectorized using 16 byte vectors

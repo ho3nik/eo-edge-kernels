@@ -330,9 +330,10 @@ def exp2(R, L, NT):
             ma = med([x for x in recs if x["res"]["touch"] == "seq"], lambda r: r.get("m2"))
             mb = med([x for x in recs if x["res"]["touch"] == "shuffle"], lambda r: r.get("m2"))
             ca = med([x for x in recs if x["res"]["touch"] == "seq"], lambda r: r.get("phys_contig"))
+            m3a = med([x for x in recs if x["res"]["touch"] == "seq"], lambda r: r.get("m3"))
             per[(st, th)] = (gs, ma)
             up = [x["uptime"] for x in sel(R, section="fmap", state=st) if x["uptime"] is not None]
-            rows.append([st, th, A.fmt(gs), A.fmt(gx), A.fmt(q), fx(ma), fx(mb), fx(ca),
+            rows.append([st, th, A.fmt(gs), A.fmt(gx), A.fmt(q), fx(ma), fx(mb), fx(m3a), fx(ca),
                          f"{min(up) / 60:.1f}" if up else "–"])
             oks.append(L.mark(exp, "q = gap(random) / gap(address) < 0.8 (whole interval)", f"{st}, {th} thread(s), k=47",
                               q, None if q is None else q["hi"] < 0.8))
@@ -359,8 +360,8 @@ def exp2(R, L, NT):
                "q = gap(random order) / gap(address order), gap = BW(37-line pad) / BW(power of two), with 95% "
                "intervals; M2 and contiguity at the power-of-two pitch, medians over processes. First process: minutes "
                "after boot at the state's first measurement (earliest over boots).\n\n"
-               "| state | threads | gap addr | gap rand | q | M2 addr | M2 rand | contig addr | first process (min) |\n"
-               "|---|---|---|---|---|---|---|---|---|\n" +
+               "| state | threads | gap addr | gap rand | q | M2 addr | M2 rand | M3 addr | contig addr | first process (min) |\n"
+               "|---|---|---|---|---|---|---|---|---|---|\n" +
                "\n".join("| " + " | ".join(str(c) for c in r) + " |" for r in rows) +
                f"\n\nPooled cells (boot, state, k = 16, 32, 47; address order): Spearman {fx(rho)} over {n} cells.\n\n" +
                ("Failure patterns named in advance: " + "; ".join(flags) + "." if flags else
@@ -398,7 +399,7 @@ def exp3(R, L, NT):
 # ------------------------------------------------------------------ experiment 4
 def exp4(R, L):
     exp = "4 which kernel buffer carries the gain"
-    oks, rows, evaluated = [], [], 0
+    oks, rows, evaluated, trows = [], [], 0, []
     recs = sel(R, kind="bench", section="kstack", r_kernel="k2", r_variant="net_i16")
     for st in STATES:
         for core in ("a76", "a55", "x86"):
@@ -413,6 +414,8 @@ def exp4(R, L):
                     continue
                 t = [A.point(x) if x else None for x in g]
                 d = [A.dist(x) if x else None for x in g]
+                trows.append([st, core, th, fx(1e3 * t[0], 1), fx(1e3 * t[4], 1) if t[4] else "–"] +
+                             [fx(t[0] / x) if x else "–" for x in t[1:]])
                 save2 = (t[0] - t[1]) / t[0]
                 s3 = A.ci((d[0] - d[2]) / (d[0] - d[1]), (t[0] - t[2]) / (t[0] - t[1])) if t[0] != t[1] else None
                 s4 = A.ci((d[0] - d[3]) / (d[0] - d[1]), (t[0] - t[3]) / (t[0] - t[1])) if t[0] != t[1] else None
@@ -449,7 +452,10 @@ def exp4(R, L):
                "layout 1's time. Stack M2 in layouts 1–6.\n\n| state | core | threads | layout 2 saves | layout 3 share | "
                "layout 4 share | stack color load (3) | t6 / t5 − 1 (%) | stack M2 1–6 | verdict |\n"
                "|---|---|---|---|---|---|---|---|---|---|\n" +
-               "\n".join("| " + " | ".join(str(c) for c in r) + " |" for r in rows) + f"\n\n**Verdict: {v}.**")
+               "\n".join("| " + " | ".join(str(c) for c in r) + " |" for r in rows) +
+               "\n\nMedian times (reported): layouts 1 and 5 in ms, and the speedup t1 / tx of layouts 2 to 6.\n\n"
+               "| state | core | threads | t1 (ms) | t5 (ms) | 2 | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|---|---|---|---|---|\n" +
+               "\n".join("| " + " | ".join(str(c) for c in r) + " |" for r in trows) + f"\n\n**Verdict: {v}.**")
     return v
 
 
@@ -559,6 +565,54 @@ def exp6(R, L):
     return v
 
 
+# ------------------------------------------------------------------ figure
+def fig_states(R, out, core="a76"):
+    """47-plane slowdown on one core by state and write order, and L2 refills per line against M2"""
+    Rc = [x for x in R if x["core"] == core]
+    if not sel(Rc, kind="ks", section="fmap", r_k=47, r_threads=1):
+        return None
+    plt = A._plt()
+    from matplotlib.ticker import FixedLocator, FixedFormatter, NullLocator
+    names = {"fresh": "fresh", "late": "late", "frag": "fragmented", "compact": "released"}
+    states = [s for s in STATES if sel(Rc, kind="ks", section="fmap", state=s, r_k=47)]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.8))
+    x = np.arange(len(states))
+    for touch, col, dx, lab in (("seq", A.C2, -0.08, "address order (default)"),
+                                ("shuffle", A.C1, 0.08, "random order")):
+        y, lo, hi = [], [], []
+        for st in states:
+            gp, g2 = A_G(Rc, st, 47, "pad", touch, 1), A_G(Rc, st, 47, "pow2", touch, 1)
+            r = A.ratio(gp, g2)["ratio"]
+            pb = [np.median([np.median(a) for a in gp[b]]) / np.median([np.median(a) for a in g2[b]]) for b in gp]
+            y.append(r)
+            lo.append(max(r - min(pb), 0))
+            hi.append(max(max(pb) - r, 0))
+        ax1.errorbar(x + dx, y, yerr=[lo, hi], fmt="o", ms=5, color=col, ecolor=col, capsize=2, lw=1.4, label=lab)
+    ax1.set_yscale("log")
+    ax1.yaxis.set_major_locator(FixedLocator([1, 2, 5, 10, 20]))
+    ax1.yaxis.set_major_formatter(FixedFormatter(["1", "2", "5", "10", "20"]))
+    ax1.yaxis.set_minor_locator(NullLocator())
+    ax1.set_ylim(1, 25)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([names[s] for s in states])
+    A._style(ax1, f"{A.pretty('rk-' + core)}: 47 planes, 1 thread, by allocator state", "state",
+             "BW(pad 37) / BW(pow2)")
+    ax1.legend(frameon=False, fontsize=8, labelcolor=A.INK)
+    cells = m2_l2_cells(Rc, states=states, ks=(16, 24, 32, 47, 64, 141), touches=("seq", "shuffle"), th=1)
+    for touch, col in (("seq", A.C2), ("shuffle", A.C1)):
+        ax2.scatter([c[0] for c in cells if c[2][3] == touch], [c[1] for c in cells if c[2][3] == touch], s=16,
+                    color=col, alpha=0.8, linewidths=0)
+    ax2.set_xlim(-0.05, 1.05)
+    ax2.set_ylim(bottom=0)
+    A._style(ax2, "power-of-two pitch, 16 to 141 planes, all states", "over-full share M2",
+             "L2D_CACHE_REFILL per line read")
+    fig.tight_layout()
+    path = os.path.join(out, f"fig_states_rk-{core}.png")
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
 # ------------------------------------------------------------------ main
 def run(paths, out):
     R, info = load(paths)
@@ -578,6 +632,7 @@ def run(paths, out):
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "summary.md"), "w") as f:
         f.write(head + "\n" + "\n\n".join(L.T) + "\n")
+    fig_states(R, out)
     with open(os.path.join(out, "verdicts.json"), "w") as f:
         json.dump({"experiments": res, "marks": L.V, "dropped": {"throttled": len(info["throttled"]),
                                                                   "moved": len(info["moved"])}}, f, indent=1,

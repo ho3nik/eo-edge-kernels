@@ -1,0 +1,2 @@
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)

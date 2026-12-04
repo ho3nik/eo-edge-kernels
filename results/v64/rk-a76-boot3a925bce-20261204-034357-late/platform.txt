@@ -1,0 +1,22 @@
+model: RK3588S OPi 5 Pro
+Linux orangepi5pro 6.1.43-rockchip-rk3588 #1.0.6 SMP Wed Nov 13 00:19:29 CST 2024 aarch64 aarch64 aarch64 GNU/Linux
+page_size: 4096
+armv8_pmuv3 breakpoint software tracepoint uprobe 
+TARGET SOURCE         FSTYPE OPTIONS
+/      /dev/mmcblk1p2 ext4   rw,noatime,errors=remount-ro,commit=600
+NAME        MODEL TRAN ROTA  SIZE
+mmcblk1                   0 57.9G
+├─mmcblk1p1               0    1G
+└─mmcblk1p2               0 56.3G
+zram0                     0  3.9G
+zram1                     0  200M
+MemTotal:        8125432 kB
+SwapTotal:       4062712 kB
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	4062712		0		5
+cache index0: L1 Data 64K ways 4 sets 256 line 64
+cache index1: L1 Instruction 64K ways 4 sets 256 line 64
+cache index2: L2 Unified 512K ways 8 sets 1024 line 64
+cache index3: L3 Unified 3072K ways 12 sets 4096 line 64
+state: late; uptime 2821.05 s
+prefetch distance: 4 groups (512 B)

@@ -1,0 +1,99 @@
+== 07:58:26 uptime 100.52 s: start, RK3588S OPi 5 Pro, boot 3a925bce
+== 07:58:26 uptime 100.53 s: fresh: fmap rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-025826-fresh
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 368 runs
+== 08:11:58 uptime 902.11 s: fresh: kstack,place rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-031158-fresh
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 402 runs
+== 08:23:54 uptime 1617.31 s: fresh: kstack rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-032354-fresh
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a55 done: 60 runs
+== 08:30:26 uptime 2009.37 s: fresh: fmapcnt,kstackcnt rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-033026-fresh
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 252 runs
+== 08:39:21 uptime 2544.73 s: fresh: kstackcnt rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-033921-fresh
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a55 done: 36 runs
+== 08:43:22 uptime 2785.61 s: calib: calib rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-034322-calib
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 18 runs
+== 08:43:32 uptime 2795.75 s: calib: calib rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-034332-calib
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a55 done: 18 runs
+== 08:43:57 uptime 2820.88 s: late: fmap,fmapcnt,kstack rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-034357-late
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 252 runs
+== 08:54:21 uptime 3444.99 s: late: kstack rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-035421-late
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a55 done: 60 runs
+== 09:00:53 uptime 3837.22 s: page cache: 30 files of 256 MB in /var/tmp/eok-fill (RAM 7934 MB)
+== 09:02:58 uptime 3962.07 s: page cache filled: MemFree: 39 MB  MemAvailable: 7321 MB  Cached: 7289 MB  
+== 09:03:02 uptime 3966.16 s: helper holds 2928 MB, freed 2928 MB page by page
+== 09:03:02 uptime 3966.17 s: after the helper: MemFree: 2962 MB  MemAvailable: 4378 MB  SwapFree: 3966 MB  
+== 09:03:02 uptime 3966.18 s: frag: fmap,fmapcnt,kstack rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-040302-frag
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 252 runs
+== 09:12:00 uptime 4504.07 s: frag: kstack rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-041200-frag
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a55 done: 60 runs
+== 09:18:18 uptime 4881.87 s: NOTE: this kernel has no /proc/sys/vm/compact_memory; the compacted state runs right after the helper exits
+== 09:18:18 uptime 4881.88 s: compact: fmap,fmapcnt,kstack rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-041818-compact
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a76 done: 252 runs
+== 09:27:53 uptime 5457.09 s: compact: kstack rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-042753-compact
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+== rk-a55 done: 60 runs
+== 09:34:26 uptime 5849.39 s: end: check rk-a76
+== rk-a76: cpus 4,5,6,7, binaries /home/orangepi/eo-edge-kernels/build/a76, results /home/orangepi/eo-edge-kernels/results/v64/rk-a76-boot3a925bce-20261204-043426-end
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+correctness check passed: 52/52
+== rk-a76 done: 1 runs
+== 09:35:44 uptime 5927.95 s: end: check rk-a55
+== rk-a55: cpus 0,1,2,3, binaries /home/orangepi/eo-edge-kernels/build/a55, results /home/orangepi/eo-edge-kernels/results/v64/rk-a55-boot3a925bce-20261204-043544-end
+/home/orangepi/eo-edge-kernels/tools/run.sh: 194: cannot create /sys/kernel/mm/transparent_hugepage/enabled: Directory nonexistent
+devfreq dmc: performance at 2400000000
+power: no board sensor; use the external USB-C meter log (align by epoch time)
+correctness check passed: 52/52
+== rk-a55 done: 1 runs
+== 09:37:03 uptime 6006.91 s: done; analyze with: python3 python/analyze_v64.py /home/orangepi/eo-edge-kernels/results/v64

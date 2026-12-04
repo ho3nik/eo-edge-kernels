@@ -21,6 +21,22 @@ Reproduce the board's numbers:
 python3 python/analyze.py results/rk-a*-boot* --out results/analysis-rk3588
 ```
 
+Orange Pi 5 Pro, second set (DESIGN §2f, tag `prereg-v64`), three boots on 4 December 2026, each through four memory states:
+
+| Path | What it holds |
+|---|---|
+| `v64/rk-{a76,a55}-boot<id>-<time>-<state>/` | one folder per core type, boot and state (`fresh`, `calib`, `late`, `frag`, `compact`, and `end` for the correctness check). `compact` is the released state: this kernel cannot compact memory, so it is the state after the helper exits and the page cache is dropped |
+| `v64/*/pre.tar.gz` | the allocator snapshot taken before every process: `/proc/buddyinfo`, `/proc/pagetypeinfo`, `/proc/meminfo`, `/proc/swaps`, the compaction and migration counters of `/proc/vmstat`, and the uptime |
+| `v64/framemaps-boot<id>.tar.xz` | the raw frame maps (one file per buffer and k) of the processes that kept them, for each boot |
+| `v64/driver-boot<id>.log` | the log of `tools/run_v64.sh` for each boot, with the uptime at every step |
+| `analysis-v64/` | `summary.md`, `verdicts.json` and `fig_states_rk-a76.png` |
+
+Boot IDs 403f1022, 3a925bce and 6aec7ebb, in that order. The board's clock was about ten hours behind during part of boot 403f1022, so the times in its folder names are wrong; every record's `uptime` gives the true order. Unpack the frame maps with `tar xJf v64/framemaps-boot<id>.tar.xz -C v64`; the analysis does not need them, because each record already carries its buffers' M2, M3, D and contiguity.
+
+```sh
+python3 python/analyze_v64.py results/v64 --out results/analysis-v64
+```
+
 Dev host (x86 VM), the campaigns the report uses:
 
 | Directory | What it holds |

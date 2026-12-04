@@ -1,0 +1,1128 @@
+{
+ "experiments": {
+  "1": "fail",
+  "2": "fail",
+  "3": "pass",
+  "4": "fail",
+  "5": "pass",
+  "6": "fail"
+ },
+ "marks": [
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=16, boot 3a925bce",
+   "value": 0.94215,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=16, boot 403f1022",
+   "value": 0.9332499999999999,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=16, boot 6aec7ebb",
+   "value": 0.9311,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=24, boot 3a925bce",
+   "value": 0.9537000000000001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=24, boot 403f1022",
+   "value": 0.96185,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=24, boot 6aec7ebb",
+   "value": 0.9593,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=32, boot 3a925bce",
+   "value": 0.9633,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=32, boot 403f1022",
+   "value": 0.9567000000000001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=32, boot 6aec7ebb",
+   "value": 0.9514500000000001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=47, boot 3a925bce",
+   "value": 0.9601,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=47, boot 403f1022",
+   "value": 0.9651,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=47, boot 6aec7ebb",
+   "value": 0.9630000000000001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=64, boot 3a925bce",
+   "value": 0.9223999999999999,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=64, boot 403f1022",
+   "value": 0.9273500000000001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2212 M2 random > 0.2",
+   "where": "k=64, boot 6aec7ebb",
+   "value": 0.9307000000000001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2265 0.5",
+   "where": "k=47",
+   "value": 0.97175,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2265 0.3",
+   "where": "k=16",
+   "value": 0.9371499999999999,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 address \u2265 0.3",
+   "where": "k=32",
+   "value": 0.9572499999999999,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 random < 0.05",
+   "where": "k=16",
+   "value": 0.0,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 random < 0.05",
+   "where": "k=24",
+   "value": 0.0001,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 random < 0.05",
+   "where": "k=32",
+   "value": 0.0005,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M2 random < 0.05",
+   "where": "k=47",
+   "value": 0.0072499999999999995,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M3 address \u2265 0.1",
+   "where": "k=47",
+   "value": 0.918,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "M3 random < 0.05",
+   "where": "k=47",
+   "value": 0.0,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "Spearman(M2, L2 refills per line) \u2265 0.8",
+   "where": "36 power-of-two cells",
+   "value": 0.9149227139261943,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "Spearman(stripe M2, stripe time) \u2265 0.7",
+   "where": "k=16, 384 stripes",
+   "value": 0.4289555954303044,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "Spearman(stripe M2, stripe time) \u2265 0.7",
+   "where": "k=32, 192 stripes",
+   "value": 0.594629273090608,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "Spearman(stripe M2, stripe time) \u2265 0.7",
+   "where": "k=47, 144 stripes",
+   "value": 0.44278266928055293,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "1 frame map of the read test",
+   "mark": "experiment verdict",
+   "where": "",
+   "value": null,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "fresh, 1 thread(s), k=47",
+   "value": {
+    "ratio": 0.16630612197664482,
+    "lo": 0.14895595584492027,
+    "hi": 0.1909239115556619,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "fresh, 4 thread(s), k=47",
+   "value": {
+    "ratio": 0.18248133269490557,
+    "lo": 0.16513725848074637,
+    "hi": 0.19887837883932535,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "late, 1 thread(s), k=47",
+   "value": {
+    "ratio": 0.18733795658479202,
+    "lo": 0.1772919052189871,
+    "hi": 0.19780659337619336,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "late, 4 thread(s), k=47",
+   "value": {
+    "ratio": 0.1965161617649916,
+    "lo": 0.19038945922464137,
+    "hi": 0.2062299282905746,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "frag, 1 thread(s), k=47",
+   "value": {
+    "ratio": 0.9960809783440863,
+    "lo": 0.9849554240197177,
+    "hi": 1.011503596142055,
+    "per_boot": []
+   },
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "frag, 4 thread(s), k=47",
+   "value": {
+    "ratio": 1.0061525461909087,
+    "lo": 0.9911864521647727,
+    "hi": 1.0162347255768094,
+    "per_boot": []
+   },
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "compact, 1 thread(s), k=47",
+   "value": {
+    "ratio": 0.3462084017324159,
+    "lo": 0.33060582348921375,
+    "hi": 0.5453770003681391,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "q = gap(random) / gap(address) < 0.8 (whole interval)",
+   "where": "compact, 4 thread(s), k=47",
+   "value": {
+    "ratio": 0.3334148647533258,
+    "lo": 0.32955252981824523,
+    "hi": 0.5320997214404921,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "pooled Spearman(M2, L2 refills per line) \u2265 0.8",
+   "where": "36 address-order cells, all states",
+   "value": 0.8689327286516402,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "2 allocator states",
+   "mark": "experiment verdict",
+   "where": "",
+   "value": null,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "3 four-core write-order test",
+   "mark": "instrument check BW(k=1, pad) / 16-byte read within 0.9\u20131.1 (point)",
+   "where": "4 threads",
+   "value": {
+    "ratio": 0.9056664025740943,
+    "lo": 0.8639889257041636,
+    "hi": 1.0410003718854595,
+    "per_boot": [
+     0.9044309631416309,
+     0.9954600887882167,
+     0.9066532604411929
+    ],
+    "procs": [
+     24,
+     24
+    ]
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "3 four-core write-order test",
+   "mark": "q < 0.8 (whole interval)",
+   "where": "4 threads, k=47, fresh",
+   "value": {
+    "ratio": 0.18248133269490557,
+    "lo": 0.16487274127238014,
+    "hi": 0.198549175253385,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "3 four-core write-order test",
+   "mark": "experiment verdict",
+   "where": "",
+   "value": null,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "fresh, a76, 1 thread(s)",
+   "value": {
+    "ratio": 0.9992651575552283,
+    "lo": 0.9946292080138267,
+    "hi": 1.0041428240452697,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "fresh, a76, 1 thread(s)",
+   "value": {
+    "ratio": 0.022623378253424472,
+    "lo": -0.08123049338785836,
+    "hi": 0.09055523401389193,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "fresh, a76, 1 thread(s)",
+   "value": 0.137,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "fresh, a76, 1 thread(s)",
+   "value": -0.08867141041862459,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "fresh, a76, 4 thread(s)",
+   "value": {
+    "ratio": 1.0002543300059745,
+    "lo": 0.9976971404126694,
+    "hi": 1.0019326579411278,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "fresh, a76, 4 thread(s)",
+   "value": {
+    "ratio": 0.010353789592334496,
+    "lo": -0.07753965716740877,
+    "hi": 0.07865962076555062,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "fresh, a76, 4 thread(s)",
+   "value": 0.133,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "fresh, a76, 4 thread(s)",
+   "value": -0.04598266851397159,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "fresh, a55, 1 thread(s)",
+   "value": {
+    "ratio": 0.9977790026587122,
+    "lo": 0.9856188734043886,
+    "hi": 1.0045441468896985,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "fresh, a55, 1 thread(s)",
+   "value": {
+    "ratio": -0.0015941465101701588,
+    "lo": -0.011356802951270617,
+    "hi": 0.012558968634088289,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "fresh, a55, 1 thread(s)",
+   "value": 0.2048,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "fresh, a55, 1 thread(s)",
+   "value": -0.004536959338594881,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "fresh, a55, 4 thread(s)",
+   "value": {
+    "ratio": 1.0040017229640539,
+    "lo": 0.9918311042085524,
+    "hi": 1.0090524053751802,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "fresh, a55, 4 thread(s)",
+   "value": {
+    "ratio": -0.0005488474204170944,
+    "lo": -0.016587769195947368,
+    "hi": 0.014960517167009864,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "fresh, a55, 4 thread(s)",
+   "value": 0.2021,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "fresh, a55, 4 thread(s)",
+   "value": -0.0011400883568477571,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "late, a76, 1 thread(s)",
+   "value": {
+    "ratio": 0.9997998162551852,
+    "lo": 0.9972172770728723,
+    "hi": 1.0028109338994695,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "late, a76, 1 thread(s)",
+   "value": {
+    "ratio": -0.01878214042823405,
+    "lo": -0.04337094510972372,
+    "hi": 0.01321296335380558,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "late, a76, 1 thread(s)",
+   "value": 0.1316,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "late, a76, 1 thread(s)",
+   "value": -0.06042868988852845,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "late, a76, 4 thread(s)",
+   "value": {
+    "ratio": 1.0007078695976717,
+    "lo": 0.9988532942388922,
+    "hi": 1.002277064988183,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "late, a76, 4 thread(s)",
+   "value": {
+    "ratio": 0.0008739337923861977,
+    "lo": -0.029846893552952253,
+    "hi": 0.02533389208676129,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "late, a76, 4 thread(s)",
+   "value": 0.129,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "late, a76, 4 thread(s)",
+   "value": -0.03439667857893636,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "late, a55, 1 thread(s)",
+   "value": {
+    "ratio": 1.0027882398120618,
+    "lo": 0.9956239169479941,
+    "hi": 1.0096087626037653,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "late, a55, 1 thread(s)",
+   "value": {
+    "ratio": -0.0009465411583141628,
+    "lo": -0.019890307995376357,
+    "hi": 0.01279314755492197,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "late, a55, 1 thread(s)",
+   "value": 0.2021,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "late, a55, 1 thread(s)",
+   "value": 0.0004594468114147432,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "late, a55, 4 thread(s)",
+   "value": {
+    "ratio": 0.9993089364878076,
+    "lo": 0.9905113597602923,
+    "hi": 1.0067981221946165,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "late, a55, 4 thread(s)",
+   "value": {
+    "ratio": 0.005286635868269581,
+    "lo": -0.023954009425679584,
+    "hi": 0.02592506967259442,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "late, a55, 4 thread(s)",
+   "value": 0.2035,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "late, a55, 4 thread(s)",
+   "value": 0.0015366960050828826,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "compact, a76, 1 thread(s)",
+   "value": {
+    "ratio": 1.0012389401924287,
+    "lo": 0.9918146804047684,
+    "hi": 1.0112318998890182,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "compact, a76, 1 thread(s)",
+   "value": {
+    "ratio": 0.004393240081970093,
+    "lo": -0.9274582219664368,
+    "hi": 0.47155931198146556,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "compact, a76, 1 thread(s)",
+   "value": 0.1343,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "compact, a76, 1 thread(s)",
+   "value": -0.057545997138360616,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "compact, a76, 4 thread(s)",
+   "value": {
+    "ratio": 0.9992471722924741,
+    "lo": 0.9947640923093553,
+    "hi": 1.0017214177760434,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "compact, a76, 4 thread(s)",
+   "value": {
+    "ratio": -0.02286971422876875,
+    "lo": -1.2751946597191108,
+    "hi": 0.563701648534917,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "compact, a76, 4 thread(s)",
+   "value": 0.1343,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "compact, a76, 4 thread(s)",
+   "value": -0.013756741435312803,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "compact, a55, 1 thread(s)",
+   "value": {
+    "ratio": 0.9998240908580829,
+    "lo": 0.9785567960769589,
+    "hi": 1.0168259887329554,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "compact, a55, 1 thread(s)",
+   "value": {
+    "ratio": 0.009038090395057508,
+    "lo": -1.1269120475228682,
+    "hi": 0.5121787618027882,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "compact, a55, 1 thread(s)",
+   "value": 0.2035,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "compact, a55, 1 thread(s)",
+   "value": 0.0014251920711936261,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 3 saves \u2265 80% of layout 2's saving, interval above 50%",
+   "where": "compact, a55, 4 thread(s)",
+   "value": {
+    "ratio": 0.9987608102509359,
+    "lo": 0.9858021652368206,
+    "hi": 1.0032309150790923,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layout 4 saves < 20% of it",
+   "where": "compact, a55, 4 thread(s)",
+   "value": {
+    "ratio": 0.012287387511803888,
+    "lo": -0.46742055436008767,
+    "hi": 0.3427837639061836,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "stack color load \u2264 0.25 in layout 3",
+   "where": "compact, a55, 4 thread(s)",
+   "value": 0.1968,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "layouts 5 and 6 within 6%",
+   "where": "compact, a55, 4 thread(s)",
+   "value": -0.00017218393179552205,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "4 which kernel buffer carries the gain",
+   "mark": "experiment verdict",
+   "where": "",
+   "value": null,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "random placement within 20% of the random-order anchor",
+   "where": "k=16, pad 0",
+   "value": -0.0037865625574883266,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "random placement within 20% of the random-order anchor",
+   "where": "k=16, pad 37",
+   "value": -0.000896909090367215,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "same-L2-color slowdown \u2265 0.8 \u00d7 the address-order anchor's",
+   "where": "k=16",
+   "value": {
+    "samel2": 3.5883628035064277,
+    "ordered": 0.8403355843815801
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "random placement within 20% of the random-order anchor",
+   "where": "k=32, pad 0",
+   "value": -0.0009054670332704351,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "random placement within 20% of the random-order anchor",
+   "where": "k=32, pad 37",
+   "value": -0.0020873462596404657,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "same-L2-color slowdown \u2265 0.8 \u00d7 the address-order anchor's",
+   "where": "k=32",
+   "value": {
+    "samel2": 4.50353466451693,
+    "ordered": 2.598964233694773
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "random placement within 20% of the random-order anchor",
+   "where": "k=47, pad 0",
+   "value": -0.001392351779296308,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "random placement within 20% of the random-order anchor",
+   "where": "k=47, pad 37",
+   "value": 0.001150726188728468,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "same-L2-color slowdown \u2265 0.8 \u00d7 the address-order anchor's",
+   "where": "k=47",
+   "value": {
+    "samel2": 4.11716239398845,
+    "ordered": 2.1273940587655993
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "gap rises from m = 8 to m = 12 (gap12 / gap8, interval above 1)",
+   "where": "k=47",
+   "value": {
+    "ratio": 1.0552072107831438,
+    "lo": 1.039400503080281,
+    "hi": 1.0757491581904743,
+    "per_boot": []
+   },
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "5 hand-placed frames",
+   "mark": "experiment verdict",
+   "where": "",
+   "value": null,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l1d_cache_refill per read within [0.9, 1.2375]",
+   "where": "a55, randline",
+   "value": 1.0000343322753906,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l2d_cache_refill per read within [0.9, 1.2375]",
+   "where": "a55, randline",
+   "value": 1.1256637573242188,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l3d_cache_refill per read within [0.9, 1.2375]",
+   "where": "a55, randline",
+   "value": 1.0858268737792969,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l1d_cache_refill per read within [0.9, 1.1]",
+   "where": "a55, l1set (both, 12 lines)",
+   "value": 0.8619570344782814,
+   "verdict": "fail",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l2d_cache_refill per read within [0.0, 0.1]",
+   "where": "a55, l1set (both, 12 lines)",
+   "value": 5.7900002316000095e-06,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l3d_cache_refill per read within [0.0, 0.1]",
+   "where": "a55, l1set (both, 12 lines)",
+   "value": 2.500000100000004e-07,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l1d_cache_refill per read within [0.9, 1.2375]",
+   "where": "a76, randline",
+   "value": 1.0000019073486328,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l2d_cache_refill per read within [0.9, 1.2375]",
+   "where": "a76, randline",
+   "value": 1.1581974029541016,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l3d_cache_refill per read within [0.9, 1.2375]",
+   "where": "a76, randline",
+   "value": 1.1762714385986328,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l1d_cache_refill per read within [0.9, 1.1]",
+   "where": "a76, l1set (both, 12 lines)",
+   "value": 0.9839770393590815,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l2d_cache_refill per read within [0.0, 0.1]",
+   "where": "a76, l1set (both, 12 lines)",
+   "value": 4.000000160000006e-07,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "l3d_cache_refill per read within [0.0, 0.1]",
+   "where": "a76, l1set (both, 12 lines)",
+   "value": 4.400000176000007e-07,
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "experiment": "6 counter calibration",
+   "mark": "experiment verdict",
+   "where": "",
+   "value": null,
+   "verdict": "fail",
+   "detail": ""
+  }
+ ],
+ "dropped": {
+  "throttled": 0,
+  "moved": 0
+ }
+}
