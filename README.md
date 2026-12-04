@@ -22,7 +22,7 @@ The kernel reads the same pixel from every image, so it reads many images at onc
 
 ## It depends on the state of memory
 
-![Slowdown at 47 images in four memory states, and cache refills against cache crowding](docs/figures/board_states_a76.png)
+![Slowdown at 47 images in four memory states](docs/figures/board_states_a76.png)
 
 In the second set of runs, each boot put the memory through four states, one after the other:
 
@@ -31,7 +31,7 @@ In the second set of runs, each boot put the memory through four states, one aft
 - fragmented: the page cache was filled with files, then a helper program took 80% of the free memory, wrote it, and gave back a random half of it page by page, so free memory was left in small pieces;
 - released: the helper exited and the page cache was dropped.
 
-The left panel shows the slowdown at 47 images. On the four fast cores, memory written front to back read 9.6 times slower without the gap in the fresh state, 9.0 times in the late state, 1.8 times in the fragmented state and 5.3 times after release. Written in random order, it read 1.8 times slower in every state. One fast core gave larger numbers (14.7, 13.1, 2.5 and 7.1 times, and 2.45 in random order), but one core fails a check that compares the benchmark with a plain read loop, so the four-core numbers are the safer ones. Because every boot went through the states in the same order, the state is mixed up with time since boot and with what ran before.
+The figure shows the slowdown at 47 images; points pool the three boots and bars span the boots. On the four fast cores, memory written front to back read 9.6 times slower without the gap in the fresh state, 9.0 times in the late state, 1.8 times in the fragmented state and 5.3 times after release. Written in random order, it read 1.8 times slower in every state. One fast core gave larger numbers (14.7, 13.1, 2.5 and 7.1 times, and 2.45 in random order), but one core fails a check that compares the benchmark with a plain read loop, so the four-core numbers are the safer ones. Because every boot went through the states in the same order, the state is mixed up with time since boot and with what ran before.
 
 ## Why it happens
 
@@ -39,7 +39,7 @@ A cache is a small, fast memory next to the processor. Think of it as a wall of 
 
 The larger caches pick the row from the physical address, the actual location in the memory chips. A program only sees virtual addresses. The operating system decides which physical frame holds each 4 KB page of the program, and Linux doesn't try to spread pages over the rows. Soon after boot, a program that fills its memory front to back mostly gets neighboring frames: 99% of the read test's pages sat right after the previous one. Then images 2 MiB apart keep the same row bits physically too.
 
-I measured the crowding directly. Each process read the frame of every page from `/proc/self/pagemap` and computed M2, the share of image lines whose row in the L2 cache receives more of the images' lines than it has places (8 on the fast cores). M3 is the same for the shared L3 cache. In the fresh state's timing runs, at 47 images, writing front to back gave M2 = 0.98 and M3 = 0.94, and writing in random order gave 0.01 and 0.00. In the fragmented state, writing front to back gave 0.01 and 0.00 too, and the slowdown was the same as with random order. After release M2 was 0.81, M3 0.42 and the slowdown 7.1 times. The right panel shows that the L2 cache's refill counter rose with M2 (rank correlation 0.87 over the front-to-back runs of all states).
+I measured the crowding directly. Each process read the frame of every page from `/proc/self/pagemap` and computed M2, the share of image lines whose row in the L2 cache receives more of the images' lines than it has places (8 on the fast cores). M3 is the same for the shared L3 cache. In the fresh state's timing runs, at 47 images, writing front to back gave M2 = 0.98 and M3 = 0.94, and writing in random order gave 0.01 and 0.00. In the fragmented state, writing front to back gave 0.01 and 0.00 too, and the slowdown was the same as with random order. After release M2 was 0.81, M3 0.42 and the slowdown 7.1 times. The L2 cache's refill counter rose with M2 (rank correlation 0.87 over the front-to-back runs of all states, 0.70 without the fragmented state).
 
 The benchmark can also place each page by hand in a frame of a chosen row group, using the `mremap` system call. With every image's pages in the same L2 and L3 row groups, the read at 47 images was 14.7 times slower, as slow as front-to-back writing in the fresh state. With only the L2 row groups shared it was 5.1 times slower. With random frames it was 2.3 times slower, the same as random-order writing in the same tool. So crowding the rows is enough to cause a slowdown of this size, at least in this one-stripe test, which I had not registered.
 

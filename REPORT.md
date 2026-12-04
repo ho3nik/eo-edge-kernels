@@ -116,7 +116,7 @@ One fast core and four fast cores, 47 images:
 | Fragmented | 66–73 | 1% | 2.47 | 2.46 | 0.01 | 0.00 | 1.77 | 1.78 |
 | Released | 81–88 | 72% | 7.10 | 2.46 | 0.81 | 0.42 | 5.31 | 1.77 |
 
-![the slowdown in four memory states, and refills against crowding](docs/figures/board_states_a76.png)
+![the slowdown in four memory states](docs/figures/board_states_a76.png)
 
 Fragmented free memory took away the whole difference between the two write orders. Front-to-back writing got scattered frames (contiguity 0.02) and read as fast as random order. After release, contiguity came back to 0.81 and the slowdown to 7.1 times, with a wide spread between boots (4.5, 7.2 and 7.4 times in boot order). M2 was 0.79 to 0.82 in every boot, but M3 was 0.23, 0.42 and 0.46, in the same order as the slowdown. Across states and boots the slowdown followed M3 more closely than M2; I did not register this, so it is an observation, not a result. Within one buffer in the released state, the stripe written first got scattered frames (M2 0.05, 49 ms to read), and M2 reached 1.00 by the fourth stripe while read time kept rising, from 70 ms in the third stripe to 301 ms in the sixth: the allocator hands out its smallest free blocks first, and M2 alone does not set the time. The first boot, 403f1022, also stood out right after boot, where its padded read ran 7 to 10% faster than in the other two boots, and after release, where it had the most free memory in small blocks (354 MiB in the Normal zone, which held the buffers, against 266 to 275 MiB). Random order gave the same slowdown in every state, and so did the gap: with it, one fast core read 47 images at about 5.1 GB/s in every state and both orders (medians pooled over the three boots).
 

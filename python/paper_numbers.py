@@ -233,15 +233,29 @@ def fresh_k(R, out):
                table(["k", "records", "M2", "M3", "contiguity"], crows))
 
 
+def correlation(R, out):
+    cells = V.m2_l2_cells(R, states=V.STATES, ks=(16, 32, 47), touches=("seq",), th=1)
+    rho, n = V.spearman([c[0] for c in cells], [c[1] for c in cells])
+    hi = [c for c in cells if c[2][1] != "frag"]
+    rho2, n2 = V.spearman([c[0] for c in hi], [c[1] for c in hi])
+    out.append(f"## M2 against L2 refills (experiment 2's second mark)\n\nRank correlation over the one-core "
+               f"address-order cells of all states: {f(rho)} over {n} cells; without the fragmented state: "
+               f"{f(rho2)} over {n2} cells.\n")
+
+
 def instrument(R, out):
     rows = []
     for th in (1, 4):
         k1 = V.A_G(R, "fresh", 1, "pad", "seq", th)
         rd = V.G(V.sel(R, kind="read16", section="fmap", state="fresh", r_threads=th), V.reps)
-        rows.append([th, ratio_txt(A.ratio(k1, rd), 3)])
+        R2 = [x for x in R if x["boot"] != "403f1022"]
+        k2 = V.A_G(R2, "fresh", 1, "pad", "seq", th)
+        rd2 = V.G(V.sel(R2, kind="read16", section="fmap", state="fresh", r_threads=th), V.reps)
+        c2 = A.ratio(k2, rd2)
+        rows.append([th, ratio_txt(A.ratio(k1, rd), 3), f(c2["ratio"], 3) if c2 else "–"])
     out.append("## Instrument check, second campaign\n\nBW(k = 1, 37-line pad, address order) / the 16-byte read "
                "loop on the same cores; valid if the point estimate is within 0.9–1.1.\n\n" +
-               table(["threads", "check; per boot"], rows))
+               table(["threads", "check; per boot", "without boot 403f1022"], rows))
 
 
 def fresh_free(R, pre, S, out):
@@ -390,6 +404,20 @@ def placement(R, out):
                f"{', '.join(f'{v:.3f}' for v in step)}.\n")
 
 
+def without_first_boot(R, out, boot="403f1022"):
+    """the registered analysis on the second and third boots alone"""
+    R2 = [x for x in R if x["boot"] != boot]
+    A.RNG = np.random.default_rng(20261129)          # as a fresh run of analyze_v64.py on these boots
+    L = V.Log()
+    NT = V.nthreads(R2)
+    res = {"1": V.exp1(R2, L), "2": V.exp2(R2, L, NT), "3": V.exp3(R2, L, NT), "4": V.exp4(R2, L),
+           "5": V.exp5(R2, L), "6": V.exp6(R2, L)}
+    out.append(f"## The registered analysis without boot {boot}\n\nVerdicts: " +
+               ", ".join(f"experiment {k} {v}" for k, v in res.items()) + ".\n\n" +
+               L.T[1].replace("## Experiment 2", "### Experiment 2") + "\n\n" +
+               L.T[2].replace("## Experiment 3", "### Experiment 3") + "\n")
+
+
 def first_campaign(path, out):
     recs = A.load(sorted(glob.glob(os.path.join(path, "rk-a*-boot*"))))
     if not recs:
@@ -457,12 +485,14 @@ def main():
            f"{a.path} and the first campaign in {a.first}.\n"]
     read_test(R, pre, S, out)
     fresh_k(R, out)
+    correlation(R, out)
     instrument(R, out)
     fresh_free(R, pre, S, out)
     orders(R, pre, S, out)
     counters(R, pre, S, a.path, out)
     kernels(R, out)
     placement(R, out)
+    without_first_boot(R, out)
     first_campaign(a.first, out)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w") as fh:

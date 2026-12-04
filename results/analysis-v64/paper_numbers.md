@@ -123,14 +123,18 @@ Counter processes of the fresh state (32–40 minutes after boot), one core, add
 | 64 | 18 | 0.95 | 0.82 | 0.96 |
 | 141 | 18 | 0.96 | 0.88 | 0.96 |
 
+## M2 against L2 refills (experiment 2's second mark)
+
+Rank correlation over the one-core address-order cells of all states: 0.87 over 36 cells; without the fragmented state: 0.70 over 27 cells.
+
 ## Instrument check, second campaign
 
 BW(k = 1, 37-line pad, address order) / the 16-byte read loop on the same cores; valid if the point estimate is within 0.9–1.1.
 
-| threads | check; per boot |
-|---|---|
-| 1 | 1.122; per boot 1.124, 1.097, 1.123 |
-| 4 | 0.906; per boot 0.904, 0.995, 0.907 |
+| threads | check; per boot | without boot 403f1022 |
+|---|---|---|
+| 1 | 1.122; per boot 1.124, 1.097, 1.123 | 1.123 |
+| 4 | 0.906; per boot 0.904, 0.995, 0.907 | 0.903 |
 
 ## Small free memory through the fresh state
 
@@ -230,6 +234,46 @@ Spread over the four states, max / min of the pooled medians: A76 1 thread(s): t
 ## Hand-placed frames
 
 Slowdown at 47 planes, m = 8 and m = 12 planes sharing an L2 color: 2.30; per boot 2.31, 2.30, 2.29 and 2.42; per boot 2.42, 2.43, 2.44; step gap(12) / gap(8) per boot: 1.049, 1.057, 1.063.
+
+## The registered analysis without boot 403f1022
+
+Verdicts: experiment 1 fail, experiment 2 fail, experiment 3 pass, experiment 4 fail, experiment 5 pass, experiment 6 fail.
+
+### Experiment 2: allocator states (A76, 47 planes)
+
+q = gap(random order) / gap(address order), gap = BW(37-line pad) / BW(power of two), with 95% intervals; M2 and contiguity at the power-of-two pitch, medians over processes. First process: minutes after boot at the state's first measurement (earliest over boots).
+
+| state | threads | gap addr | gap rand | q | M2 addr | M2 rand | M3 addr | contig addr | first process (min) |
+|---|---|---|---|---|---|---|---|---|---|
+| fresh | 1 | 14.91 [14.29, 15.59] | 2.45 [2.44, 2.50] | 0.16 [0.16, 0.17] | 0.97 | 0.01 | 0.92 | 0.99 | 1.5 |
+| fresh | 4 | 9.79 [9.17, 10.11] | 1.76 [1.75, 1.78] | 0.18 [0.17, 0.19] | 0.97 | 0.01 | 0.94 | 0.99 | 1.5 |
+| late | 1 | 12.90 [12.20, 13.83] | 2.46 [2.44, 2.48] | 0.19 [0.18, 0.20] | 0.96 | 0.01 | 0.81 | 0.96 | 46.9 |
+| late | 4 | 8.91 [8.50, 9.18] | 1.76 [1.75, 1.77] | 0.20 [0.19, 0.21] | 0.96 | 0.01 | 0.82 | 0.96 | 46.9 |
+| frag | 1 | 2.47 [2.45, 2.50] | 2.47 [2.44, 2.52] | 1.00 [0.98, 1.02] | 0.01 | 0.01 | 0.00 | 0.02 | 65.8 |
+| frag | 4 | 1.76 [1.75, 1.79] | 1.78 [1.76, 1.79] | 1.01 [0.99, 1.02] | 0.01 | 0.01 | 0.00 | 0.02 | 65.8 |
+| compact | 1 | 7.20 [7.09, 7.50] | 2.46 [2.45, 2.48] | 0.34 [0.33, 0.35] | 0.81 | 0.01 | 0.43 | 0.81 | 81.1 |
+| compact | 4 | 5.34 [5.29, 5.37] | 1.77 [1.76, 1.79] | 0.33 [0.33, 0.34] | 0.81 | 0.01 | 0.45 | 0.81 | 81.1 |
+
+Pooled cells (boot, state, k = 16, 32, 47; address order): Spearman 0.86 over 24 cells.
+
+Failure patterns named in advance: 1 thread(s): the 47-plane address-order gap differs between fresh and late while M2 does not (0.97 vs 0.96).
+
+**Verdict: fail.**
+
+### Experiment 3: write order on 4 A76 cores (fresh state)
+
+Instrument check: BW(k = 1, 37-line pad, address order) / the 16-byte read loop on the same cores (valid if 0.9–1.1). One-core rows for comparison.
+
+| threads | k | instrument check | gap addr | gap rand | q |
+|---|---|---|---|---|---|
+| 1 | 16 | 1.12 [1.12, 1.13] | 4.78 [4.31, 5.05] | 1.71 [1.71, 1.71] | 0.36 [0.34, 0.40] |
+| 1 | 32 | 1.12 [1.12, 1.13] | 20.13 [18.11, 21.22] | 2.98 [2.96, 3.00] | 0.15 [0.14, 0.16] |
+| 1 | 47 | 1.12 [1.12, 1.13] | 14.91 [14.26, 15.57] | 2.45 [2.44, 2.50] | 0.16 [0.16, 0.17] |
+| 4 | 16 | 0.90 [0.90, 0.91] | 4.51 [4.24, 4.98] | 1.57 [1.56, 1.57] | 0.35 [0.31, 0.37] |
+| 4 | 32 | 0.90 [0.90, 0.91] | 12.35 [11.69, 12.87] | 1.95 [1.95, 1.96] | 0.16 [0.15, 0.17] |
+| 4 | 47 | 0.90 [0.90, 0.91] | 9.79 [9.17, 10.12] | 1.76 [1.75, 1.78] | 0.18 [0.17, 0.19] |
+
+**Verdict: pass.**
 
 ## First campaign (results/rk-*)
 
