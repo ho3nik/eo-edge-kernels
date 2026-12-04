@@ -471,8 +471,10 @@ for CL in $CLIST; do
   esac
   CALIB=$(bin_for "$CORE" calib)
   if [ -n "$STATE" ] && [ "$IS_ROOT" = 1 ]; then  # DESIGN §2f: mlocked buffers must not migrate
-    save_file /proc/sys/vm/compact_unevictable_allowed
-    echo 0 > /proc/sys/vm/compact_unevictable_allowed 2>/dev/null && note "vm.compact_unevictable_allowed: 0"
+    if [ -e /proc/sys/vm/compact_unevictable_allowed ]; then   # absent without compaction (RK3588 vendor kernel)
+      save_file /proc/sys/vm/compact_unevictable_allowed
+      echo 0 > /proc/sys/vm/compact_unevictable_allowed && note "vm.compact_unevictable_allowed: 0"
+    fi
     save_file /proc/sys/vm/max_map_count; echo 4000000 > /proc/sys/vm/max_map_count
   fi
 

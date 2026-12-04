@@ -125,7 +125,11 @@ int main(int argc, char **argv) {
         char *buf = mmap(NULL, region + (2UL << 20), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         if (buf == MAP_FAILED) { perror("mmap"); return 1; }
         buf = (char *)(((uintptr_t)buf + (2UL << 20) - 1) & ~((uintptr_t)(2UL << 20) - 1));
-        memset(buf, 1, region);
+        /* First touch in random order, so every value of the virtual index bits
+           meets every value of the physical ones. Touched in address order, the
+           frames can come in a few long runs, and a run's fixed offset can leave
+           some pairings without a single page. */
+        eok_touch_shuffle(buf, region);
         uint64_t *pf = malloc(np * sizeof *pf);
         if (!pf || eok_pfn_map(buf, region, pf) < np) { fprintf(stderr, "calib: frames unreadable (root?)\n"); return 2; }
         /* the pointer array sits at line 16 of an aligned page, so its own cache
