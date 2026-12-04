@@ -37,15 +37,15 @@ The left panel shows the slowdown at 47 images. On the four fast cores, memory w
 
 A cache is a small, fast memory next to the processor. Think of it as a wall of lockers where each piece of data may only go into one row, picked by a few bits of its memory address. Data whose addresses are exactly a large power of two apart, such as 2 MiB, get the same bits and land in the same row. A row holds only a few items, so the 47 images keep throwing each other out while most of the cache sits empty. These are called conflict misses.
 
-The larger caches pick the row from the physical address, the actual location in the memory chips. A program only sees virtual addresses. The operating system decides which physical frame holds each 4 KB page of the program, and Linux doesn't try to spread pages over the rows. Soon after boot, a program that fills its memory front to back mostly gets neighboring frames: 98% of the read test's pages sat right after the previous one. Then images 2 MiB apart keep the same row bits physically too.
+The larger caches pick the row from the physical address, the actual location in the memory chips. A program only sees virtual addresses. The operating system decides which physical frame holds each 4 KB page of the program, and Linux doesn't try to spread pages over the rows. Soon after boot, a program that fills its memory front to back mostly gets neighboring frames: 99% of the read test's pages sat right after the previous one. Then images 2 MiB apart keep the same row bits physically too.
 
-I measured the crowding directly. Each process read the frame of every page from `/proc/self/pagemap` and computed M2, the share of image lines whose row in the L2 cache receives more of the images' lines than it has places (8 on the fast cores). M3 is the same for the shared L3 cache. In the fresh state, at 47 images, writing front to back gave M2 = 0.97 and M3 = 0.92, and writing in random order gave 0.01 and 0.00. In the fragmented state, writing front to back gave 0.01 and 0.00 too, and the slowdown was the same as with random order. After release M2 was 0.81, M3 0.42 and the slowdown 7.1 times. The right panel shows that the L2 cache's refill counter rose with M2 (rank correlation 0.87 over the front-to-back runs of all states).
+I measured the crowding directly. Each process read the frame of every page from `/proc/self/pagemap` and computed M2, the share of image lines whose row in the L2 cache receives more of the images' lines than it has places (8 on the fast cores). M3 is the same for the shared L3 cache. In the fresh state's timing runs, at 47 images, writing front to back gave M2 = 0.98 and M3 = 0.94, and writing in random order gave 0.01 and 0.00. In the fragmented state, writing front to back gave 0.01 and 0.00 too, and the slowdown was the same as with random order. After release M2 was 0.81, M3 0.42 and the slowdown 7.1 times. The right panel shows that the L2 cache's refill counter rose with M2 (rank correlation 0.87 over the front-to-back runs of all states).
 
-The benchmark can also place each page by hand in a frame of a chosen row group, using the `mremap` system call. With every image's pages in the same L2 and L3 row groups, the read at 47 images was 14.7 times slower, as slow as front-to-back writing in the fresh state. With only the L2 row groups shared it was 5.1 times slower. With random frames it was 2.3 times slower, the same as random-order writing in the same tool. So crowding the rows is enough to cause a slowdown of this size, at least in this one-stripe test.
+The benchmark can also place each page by hand in a frame of a chosen row group, using the `mremap` system call. With every image's pages in the same L2 and L3 row groups, the read at 47 images was 14.7 times slower, as slow as front-to-back writing in the fresh state. With only the L2 row groups shared it was 5.1 times slower. With random frames it was 2.3 times slower, the same as random-order writing in the same tool. So crowding the rows is enough to cause a slowdown of this size, at least in this one-stripe test, which I had not registered.
 
 Two registered checks failed here. Across the stripes of each buffer, the stripes with more crowding should have read slower, and the rank correlation was 0.43 to 0.59, below the mark of 0.7. As registered, I withdraw crowding as the explanation of the read test's slowdown and report the frame maps as measurements. And the calibration of the event counters failed on the small cores, so I use the counters only to show that refills rise, not to say which cache refills.
 
-The slowdown that remains with random order fits the address bits inside each 4 KB page, which every image shares wherever Linux puts it. In the first set of runs, a gap of a single 64-byte line recovered 93% of what the full gap recovered with random order, and a gap of exactly one page recovered 4%. Only a gap changes those bits.
+My reading of the slowdown that remains with random order, which I did not register as a test: it fits the address bits inside each 4 KB page, which every image shares wherever Linux puts it. In the first set of runs, a gap of a single 64-byte line recovered 93% of what the full gap recovered with random order, and a gap of exactly one page recovered 4%. Only a gap changes those bits.
 
 ## What it means for the real code
 
@@ -67,7 +67,7 @@ In the first set of runs, storing each pixel's 47 values next to each other was 
 ## How I made sure the numbers hold
 
 - Two sets of runs, each on three boots of the board: 1 to 3 December, about 9 hours per boot, and 4 December, about 1.7 hours per boot starting right after boot. Within each boot, every benchmark point ran in 6 to 8 separate processes and every kernel setting in 5, in random order.
-- The results are medians. The intervals come from resampling boots and then processes; with three boots they are about the spread between boots.
+- The results are medians. The intervals come from resampling boots and then processes; with three boots they are not confidence intervals and can be wider than the spread between boots, so I also give the per-boot values.
 - Every prediction and pass/fail rule was committed and tagged in git before the runs that test it: `prereg-v63` for the first set and `prereg-v64` for the second.
 - Every kernel matches a NumPy reference, bit for bit on the integer paths: 52 of 52 checks on every boot of both sets.
 - The clock speeds were fixed. Runs where the chip slowed itself down from heat were thrown out: 59 of 4,774 in the first boot, and none after I added a fan. In the second set, each process also locked its memory and read its frames before and after timing. No frame moved.
@@ -82,7 +82,7 @@ The Orange Pi 5 Pro has a Rockchip RK3588S chip with four Cortex-A76 cores at 2.
 - Don't make the distance between images a power of two. A gap of 37 cache lines (2.3 KB) worked here in every memory state; I tested too few other gap sizes to give a general rule.
 - Or store each pixel's values next to each other.
 - Don't count on the operating system to spread your pages, or to crowd them. The same program ran almost three times faster or slower depending on what had run before it.
-- When you benchmark, note whether your buffers were filled front to back and the state of free memory (`/proc/buddyinfo`, or your buffer's contiguity). Either can change the result several times over.
+- When you benchmark, note whether your buffers were filled front to back and which frames they got (for example their contiguity). `/proc/buddyinfo` helps but does not show the order of the free lists. Either can change the result several times over.
 
 ## Run it
 
@@ -95,6 +95,7 @@ sudo sh tools/run.sh                   # first set: about 9 hours per boot on th
 python3 python/analyze.py results/rk-a*-boot* --out results/analysis-rk3588   # its tables and figures
 sudo sh tools/run_v64.sh               # second set: one boot; start it within 5 minutes of booting
 python3 python/analyze_v64.py results/v64 --out results/analysis-v64          # its tables and figure
+python3 python/paper_numbers.py                                                # per-boot values and the rest
 ```
 
 ## What's in the repository
@@ -110,5 +111,5 @@ python3 python/analyze_v64.py results/v64 --out results/analysis-v64          # 
 
 - [REPORT.md](REPORT.md): the results in plain words, including the first experiments on an x86 cloud machine
 - [docs/full-results.md](docs/full-results.md): every number of the first set with its interval
-- [results/analysis-rk3588/summary.md](results/analysis-rk3588/summary.md) and [results/analysis-v64/summary.md](results/analysis-v64/summary.md): the board's generated tables
+- [results/analysis-rk3588/summary.md](results/analysis-rk3588/summary.md) and [results/analysis-v64/summary.md](results/analysis-v64/summary.md): the board's generated tables, and [results/analysis-v64/paper_numbers.md](results/analysis-v64/paper_numbers.md): per-boot values, free memory and the other numbers they leave out
 - [DESIGN.md](DESIGN.md): the plan and the pass/fail rules, written before the experiments
