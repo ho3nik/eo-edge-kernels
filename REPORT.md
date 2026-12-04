@@ -88,20 +88,20 @@ To measure crowding I use two numbers. M2 is the share of image lines whose L2 s
 
 ### Experiment 1: the read test's frame map
 
-One fast core, fresh state, both write orders:
+One fast core, fresh state, both write orders, timing runs (the counter runs came later, from 32 minutes after boot, and their buffers had lower M3, 0.69 to 0.88):
 
 | Images | M2, in order | M2, random | M3, in order | Slowdown, in order | Slowdown, random |
 |---|---|---|---|---|---|
-| 16 | 0.94 | 0.00 | 0.88 | 4.77 | 1.71 |
-| 24 | 0.96 | 0.00 | 0.89 | 9.75 | 2.94 |
-| 32 | 0.96 | 0.00 | 0.88 | 19.34 | 2.98 |
-| 47 | 0.97 | 0.01 | 0.92 | 14.71 | 2.45 |
-| 64 | 0.97 | 0.04 | 0.91 | 10.45 | 2.07 |
-| 141 | 0.97 | 0.65 | 0.92 | 11.09 | 2.36 |
+| 16 | 0.96 | 0.00 | 0.91 | 4.77 | 1.71 |
+| 24 | 0.97 | 0.00 | 0.91 | 9.75 | 2.94 |
+| 32 | 0.97 | 0.00 | 0.93 | 19.34 | 2.98 |
+| 47 | 0.98 | 0.01 | 0.94 | 14.71 | 2.45 |
+| 64 | 0.97 | 0.04 | 0.94 | 10.45 | 2.07 |
+| 141 | 0.98 | 0.65 | 0.94 | 11.09 | 2.36 |
 
-Written front to back, 98% of pages followed the previous one, and almost every image line sat in an over-full set at every image count. Written in random order, almost none did. The exception is 141 images: 141 lines spread over the L2's 16 page colors overfill its sets even at random, while M3 stayed at 0. Across runs, M2 and the L2 refill counter moved together (rank correlation 0.92 over 36 runs).
+Written front to back, 99% of pages followed the previous one, and almost every image line sat in an over-full set at every image count. Written in random order, almost none did. The exception is 141 images: 141 lines spread over the L2's 16 page colors overfill its sets even at random, while M3 stayed at 0. Across runs, M2 and the L2 refill counter moved together (rank correlation 0.92 over 36 runs).
 
-The experiment failed one mark. Within a buffer, the stripes with more crowding should have read slower, with a rank correlation of at least 0.7 between a stripe's M2 and its read time. It was 0.43, 0.59 and 0.44 at 16, 32 and 47 images. In front-to-back order the stripes' M2 varied little (standard deviations 0.05 to 0.15). As registered, I withdraw page colors as the explanation of the read test's slowdown and report the frame maps as measurements.
+The experiment failed one mark. Within a buffer, the stripes with more crowding should have read slower, with a rank correlation of at least 0.7 between a stripe's M2 and its read time. It was 0.43, 0.59 and 0.44 at 16, 32 and 47 images. In the fresh state the stripes' M2 varied little (standard deviations 0.05 to 0.15). As registered, I withdraw page colors as the explanation of the read test's slowdown and report the frame maps as measurements.
 
 ### Experiment 2: memory states
 
@@ -111,14 +111,14 @@ One fast core and four fast cores, 47 images:
 
 | State | Minutes after boot | Free memory in blocks of 2 MiB or more | Slowdown, in order (1 core) | Slowdown, random (1 core) | M2, in order | M3, in order | Slowdown, in order (4 cores) | Slowdown, random (4 cores) |
 |---|---|---|---|---|---|---|---|---|
-| Fresh | 1–15 | 98% | 14.71 | 2.45 | 0.97 | 0.92 | 9.64 | 1.76 |
+| Fresh | 1–15 | 98% | 14.71 | 2.45 | 0.98 | 0.94 | 9.64 | 1.76 |
 | Late | 46–53 | 94% | 13.10 | 2.45 | 0.96 | 0.82 | 8.95 | 1.76 |
 | Fragmented | 66–73 | 1% | 2.47 | 2.46 | 0.01 | 0.00 | 1.77 | 1.78 |
 | Released | 81–88 | 72% | 7.10 | 2.46 | 0.81 | 0.42 | 5.31 | 1.77 |
 
 ![the slowdown in four memory states, and refills against crowding](docs/figures/board_states_a76.png)
 
-Fragmented free memory took away the whole difference between the two write orders. Front-to-back writing got scattered frames (contiguity 0.02) and read as fast as random order. After release, contiguity came back to 0.81 and the slowdown to 7.1 times, with a wide spread between boots (4.5, 7.2 and 7.4 times in boot order). M2 was 0.79 to 0.82 in every boot, but M3 was 0.23, 0.42 and 0.46, in the same order as the slowdown. Across states and boots the slowdown followed M3 more closely than M2; I did not register this, so it is an observation, not a result. The first boot, 403f1022, also stood out right after boot, where its padded read ran 7 to 10% faster than in the other two boots, and after release, where it had the most free memory in small blocks (360 MiB against 283 to 286 MiB). Random order gave the same slowdown in every state, and so did the gap: with it, one fast core read 47 images at about 5.1 GB/s in every state and both orders (medians pooled over the three boots).
+Fragmented free memory took away the whole difference between the two write orders. Front-to-back writing got scattered frames (contiguity 0.02) and read as fast as random order. After release, contiguity came back to 0.81 and the slowdown to 7.1 times, with a wide spread between boots (4.5, 7.2 and 7.4 times in boot order). M2 was 0.79 to 0.82 in every boot, but M3 was 0.23, 0.42 and 0.46, in the same order as the slowdown. Across states and boots the slowdown followed M3 more closely than M2; I did not register this, so it is an observation, not a result. Within one buffer in the released state, the stripe written first got scattered frames (M2 0.05, 49 ms to read), and M2 reached 1.00 by the fourth stripe while read time kept rising, from 70 ms in the third stripe to 301 ms in the sixth: the allocator hands out its smallest free blocks first, and M2 alone does not set the time. The first boot, 403f1022, also stood out right after boot, where its padded read ran 7 to 10% faster than in the other two boots, and after release, where it had the most free memory in small blocks (354 MiB in the Normal zone, which held the buffers, against 266 to 275 MiB). Random order gave the same slowdown in every state, and so did the gap: with it, one fast core read 47 images at about 5.1 GB/s in every state and both orders (medians pooled over the three boots).
 
 The experiment failed its first mark, which needed random order to beat front-to-back writing in every state; in the fragmented state the two were equal. So, as registered, the slowdown is reported per state, and the title and abstract of anything I write about it say that the effect can change with the allocator's state. The second mark passed: M2 and the L2 refill counter went together over the front-to-back runs of all states (rank correlation 0.87 over 36 runs).
 

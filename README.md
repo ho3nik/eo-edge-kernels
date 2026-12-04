@@ -96,6 +96,7 @@ python3 python/analyze.py results/rk-a*-boot* --out results/analysis-rk3588   # 
 sudo sh tools/run_v64.sh               # second set: one boot; start it within 5 minutes of booting
 python3 python/analyze_v64.py results/v64 --out results/analysis-v64          # its tables and figure
 python3 python/paper_numbers.py                                                # per-boot values and the rest
+python3 python/paper_figure.py                                                 # the states figure below
 ```
 
 ## What's in the repository

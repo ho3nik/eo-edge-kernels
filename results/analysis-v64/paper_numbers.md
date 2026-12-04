@@ -6,14 +6,14 @@ Boots, in the order of the per-boot lists: 3a925bce, 403f1022, 6aec7ebb. They ra
 
 ## Read test at 47 planes by state (Table I)
 
-Timing runs: minutes after boot of every timing process of the state. Small free memory: median over the 47-plane timing processes, then per boot. M2 / M3 / contiguity: power-of-two pitch, address order, 47-plane timing records (the counter processes ran later and are in summary.md's pooled values).
+Timing runs: minutes after boot of every timing process of the state. Small free memory: in the Normal zone, which supplied the buffers, median over the 47-plane timing processes, then per boot; the next column sums both zones, and the DMA zone's free memory shows it was not used outside the fragmented state. M2 / M3 / contiguity: power-of-two pitch, address order, 47-plane timing records (the counter processes ran later and are in summary.md's pooled values).
 
-| state | timing runs (min) | small free (MiB) | per boot | M2 / M3 / contig, 1 core | M2 / M3 / contig, 4 cores | M2 random order |
-|---|---|---|---|---|---|---|
-| fresh | 1.2–14.6 | 20.5 | 20.1, 22.3, 20.1 | 0.98 / 0.94 / 0.99 | 0.98 / 0.95 / 0.99 | 0.01 |
-| late | 45.8–52.5 | 63.6 | 63.6, 58.8, 72.8 | 0.96 / 0.82 / 0.96 | 0.96 / 0.82 / 0.96 | 0.01 |
-| fragmented | 65.9–72.9 | 2922.2 | 2915.0, 2921.4, 2923.0 | 0.01 / 0.00 / 0.02 | 0.01 / 0.00 / 0.02 | 0.01 |
-| released | 81.1–88.2 | 286.2 | 286.2, 359.7, 283.0 | 0.81 / 0.42 / 0.81 | 0.81 / 0.42 / 0.81 | 0.01 |
+| state | timing runs (min) | small free, Normal (MiB) | per boot | small free, both zones | DMA free (MiB) | M2 / M3 / contig, 1 core | M2 / M3 / contig, 4 cores | M2 random order |
+|---|---|---|---|---|---|---|---|---|
+| fresh | 1.2–14.6 | 20.2 | 19.8, 22.0, 19.7 | 20.5 | 3734–3734 | 0.98 / 0.94 / 0.99 | 0.98 / 0.95 / 0.99 | 0.01 |
+| late | 45.8–52.5 | 63.3 | 63.3, 58.6, 72.5 | 63.6 | 3734–3734 | 0.96 / 0.82 / 0.96 | 0.96 / 0.82 / 0.96 | 0.01 |
+| fragmented | 65.9–72.9 | 1070.1 | 1064.8, 1080.6, 1069.8 | 2922.2 | 1863–1875 | 0.01 / 0.00 / 0.02 | 0.01 / 0.00 / 0.02 | 0.01 |
+| released | 81.1–88.2 | 274.7 | 274.7, 353.5, 266.0 | 286.2 | 3732–3733 | 0.81 / 0.42 / 0.81 | 0.81 / 0.42 / 0.81 | 0.01 |
 
 Per boot, one core, address order (M2, M3, contiguity; boots in the order above):
 
@@ -23,6 +23,28 @@ Per boot, one core, address order (M2, M3, contiguity; boots in the order above)
 | late | 0.96 / 0.95 / 0.96 | 0.83 / 0.82 / 0.81 | 0.96 / 0.96 / 0.95 |
 | fragmented | 0.01 / 0.01 / 0.01 | 0.00 / 0.00 / 0.00 | 0.02 / 0.01 / 0.02 |
 | released | 0.82 / 0.79 / 0.81 | 0.42 / 0.23 / 0.46 | 0.81 / 0.77 / 0.81 |
+
+Per stripe, one core, address order, 47 planes (stripes in the order they were written and read; medians over processes):
+
+| state | processes | M2 by stripe | read time by stripe (ms) |
+|---|---|---|---|
+| fresh | 24 | 0.86 / 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 246 / 293 / 288 / 281 / 303 / 291 |
+| late | 24 | 0.74 / 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 61 / 234 / 312 / 302 / 308 / 284 |
+| fragmented | 24 | 0.01 / 0.01 / 0.01 / 0.01 / 0.01 / 0.01 | 48 / 48 / 48 / 48 / 48 / 48 |
+| released | 24 | 0.05 / 0.82 / 0.99 / 1.00 / 1.00 / 1.00 | 49 / 56 / 70 / 122 / 213 / 301 |
+
+M2 of the timing processes within each boot and state (min–max), 47 planes, address order:
+
+| state | threads | 3a925bce | 403f1022 | 6aec7ebb |
+|---|---|---|---|---|
+| fresh | 1 | 0.961–0.986 | 0.970–0.986 | 0.965–0.988 |
+| fresh | 4 | 0.968–0.979 | 0.973–0.984 | 0.953–0.986 |
+| late | 1 | 0.927–0.960 | 0.919–0.959 | 0.915–0.958 |
+| late | 4 | 0.918–0.960 | 0.943–0.967 | 0.909–0.958 |
+| fragmented | 1 | 0.007–0.009 | 0.007–0.009 | 0.007–0.010 |
+| fragmented | 4 | 0.008–0.009 | 0.006–0.008 | 0.006–0.010 |
+| released | 1 | 0.814–0.819 | 0.787–0.791 | 0.753–0.813 |
+| released | 4 | 0.813–0.819 | 0.784–0.791 | 0.804–0.815 |
 
 Slowdown BW(37-line pad) / BW(power of two) at 47 planes:
 
@@ -191,6 +213,15 @@ Layouts as in summary.md (1 power of two, address order; 3 random order for the 
 | released | A55 | 4 | 280.7 (285.2, 241.6, 280.7) | 101.6 (101.6, 101.8, 101.7) | 1.91 (1.94, 1.64, 1.91) | 1.01 (1.00, 1.02, 1.01) | 2.76 (2.81, 2.37, 2.76) | -0.02 | 0.48 | 1.00, 0.99, 1.00 | -0.01, 0.05, 0.01 |
 
 Shares s3 = (t1 − t3) / (t1 − t2) and s4 = (t1 − t4) / (t1 − t2), per boot; they mean little where layout 2 saves under 10% (the fragmented state).
+
+The stack's M2 by layout, fresh state (medians over records):
+
+| core | threads | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| A76 | 1 | 1.00 | 0.01 | 0.01 | 1.00 | 0.00 | 0.00 |
+| A76 | 4 | 1.00 | 0.01 | 0.01 | 1.00 | 0.00 | 0.00 |
+| A55 | 1 | 1.00 | 0.84 | 0.84 | 1.00 | 0.00 | 0.00 |
+| A55 | 4 | 1.00 | 0.84 | 0.84 | 1.00 | 0.00 | 0.00 |
 
 Layout 3's per-boot speedup outside the fragmented state: 1.43 (A55, 1 thread(s), released, boot 403f1022) to 3.67 (A76, 4 thread(s), fresh, boot 403f1022).
 

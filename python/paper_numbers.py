@@ -53,8 +53,27 @@ def free_by_order(txt):
     return tot * 4 / 1024
 
 
-def small(txt):
-    return float(free_by_order(txt)[:4].sum())
+def small(txt, zone=None):
+    """MiB free in blocks under 64 KiB (orders 0-3), in one zone or (zone=None) in all"""
+    if zone is None:
+        return float(free_by_order(txt)[:4].sum())
+    sec = txt.split("== buddyinfo")[1].split("==")[0]
+    for line in sec.strip().splitlines():
+        w = line.replace(",", " ").split()
+        if w[3] == zone:
+            cnt = np.array([int(v) for v in w[4:]], float)
+            return float((cnt[:4] * 2.0 ** np.arange(4)).sum()) * 4 / 1024
+    return None
+
+
+def zone_free(txt, zone):
+    sec = txt.split("== buddyinfo")[1].split("==")[0]
+    for line in sec.strip().splitlines():
+        w = line.replace(",", " ").split()
+        if w[3] == zone:
+            cnt = np.array([int(v) for v in w[4:]], float)
+            return float((cnt * 2.0 ** np.arange(len(cnt))).sum()) * 4 / 1024
+    return None
 
 
 def zones(txt):
@@ -119,10 +138,13 @@ def read_test(R, pre, S, out):
         t47 = [x for x in tim if x["res"].get("k") == 47]
         sm = {}
         for x in t47:
-            sm.setdefault(x["pid"], (x["boot"], small(S[(x["pid"][0], pre[x["pid"]])])))
-        allv = [v for _, v in sm.values()]
+            t = S[(x["pid"][0], pre[x["pid"]])]
+            sm.setdefault(x["pid"], (x["boot"], small(t, "Normal"), small(t), zone_free(t, "DMA")))
+        allv = [v for _, v, _, _ in sm.values()]
+        allz = [v for _, _, v, _ in sm.values()]
+        dma = [v for _, _, _, v in sm.values()]
         byb = collections.defaultdict(list)
-        for b, v in sm.values():
+        for b, v, _, _ in sm.values():
             byb[b].append(v)
         fr = []
         for th in (1, 4):
@@ -130,19 +152,41 @@ def read_test(R, pre, S, out):
             fr.append(" / ".join(f(V.med(a, lambda r, m=m: r.get(m))) for m in ("m2", "m3", "phys_contig")))
         rnd = V.sel(R, kind="ks", section="fmap", state=st, r_k=47, r_pitch="pow2", r_touch="shuffle")
         rows.append([NAMES[st], f"{min(up):.1f}–{max(up):.1f}", f"{np.median(allv):.1f}",
-                     ", ".join(f"{np.median(byb[b]):.1f}" for b in boots), fr[0], fr[1],
-                     f(V.med(rnd, lambda r: r.get("m2")))])
+                     ", ".join(f"{np.median(byb[b]):.1f}" for b in boots), f"{np.median(allz):.1f}",
+                     f"{min(dma):.0f}–{max(dma):.0f}", fr[0], fr[1], f(V.med(rnd, lambda r: r.get("m2")))])
         a1 = V.sel(R, kind="ks", section="fmap", state=st, r_k=47, r_pitch="pow2", r_touch="seq", r_threads=1)
         frows.append([NAMES[st]] + [" / ".join(f(v) for v in per_boot_med(a1, lambda r, m=m: r.get(m)).values())
                                     for m in ("m2", "m3", "phys_contig")])
     out.append("## Read test at 47 planes by state (Table I)\n\nTiming runs: minutes after boot of every timing "
-               "process of the state. Small free memory: median over the 47-plane timing processes, then per boot. "
-               "M2 / M3 / contiguity: power-of-two pitch, address order, 47-plane timing records (the counter "
-               "processes ran later and are in summary.md's pooled values).\n\n" +
-               table(["state", "timing runs (min)", "small free (MiB)", "per boot", "M2 / M3 / contig, 1 core",
-                      "M2 / M3 / contig, 4 cores", "M2 random order"], rows))
+               "process of the state. Small free memory: in the Normal zone, which supplied the buffers, median over "
+               "the 47-plane timing processes, then per boot; the next column sums both zones, and the DMA zone's "
+               "free memory shows it was not used outside the fragmented state. M2 / M3 / contiguity: power-of-two "
+               "pitch, address order, 47-plane timing records (the counter processes ran later and are in "
+               "summary.md's pooled values).\n\n" +
+               table(["state", "timing runs (min)", "small free, Normal (MiB)", "per boot", "small free, both zones",
+                      "DMA free (MiB)", "M2 / M3 / contig, 1 core", "M2 / M3 / contig, 4 cores", "M2 random order"],
+                     rows))
     out.append("Per boot, one core, address order (M2, M3, contiguity; boots in the order above):\n\n" +
                table(["state", "M2", "M3", "contiguity"], frows))
+    srows, wrows = [], []
+    for st in V.STATES:
+        xs = V.sel(R, kind="ks", section="fmap", state=st, r_k=47, r_pitch="pow2", r_touch="seq", r_threads=1)
+        M = [x["res"]["m2_stripes"] for x in xs if x["res"].get("m2_stripes")]
+        T = [x["res"]["stripe_ms"] for x in xs if x["res"].get("stripe_ms")]
+        if M and T:
+            srows.append([NAMES[st], len(M), " / ".join(f"{v:.2f}" for v in np.median(np.array(M), axis=0)),
+                          " / ".join(f"{v:.0f}" for v in np.median(np.array(T), axis=0))])
+        for th in (1, 4):
+            by = collections.defaultdict(list)
+            for x in V.sel(R, kind="ks", section="fmap", state=st, r_k=47, r_pitch="pow2", r_touch="seq",
+                           r_threads=th):
+                by[x["boot"]].append(x["res"].get("m2"))
+            wrows.append([NAMES[st], th] + [f"{min(by[b]):.3f}–{max(by[b]):.3f}" for b in boots])
+    out.append("Per stripe, one core, address order, 47 planes (stripes in the order they were written and read; "
+               "medians over processes):\n\n" + table(["state", "processes", "M2 by stripe", "read time by stripe (ms)"],
+                                                         srows))
+    out.append("M2 of the timing processes within each boot and state (min–max), 47 planes, address order:\n\n" +
+               table(["state", "threads"] + boots, wrows))
     srows = []
     for st in V.STATES:
         for th in (4, 1):
@@ -312,6 +356,17 @@ def kernels(R, out):
                       "t6 / t5 − 1 (%)", "layout 2 saves", "share s3 per boot", "share s4 per boot"], rows) +
                "\nShares s3 = (t1 − t3) / (t1 − t2) and s4 = (t1 − t4) / (t1 − t2), per boot; they mean little where "
                "layout 2 saves under 10% (the fragmented state).\n")
+    srow = []
+    for core in ("a76", "a55"):
+        for th in (1, 4):
+            v = []
+            for lay, tch in V.LAYOUTS4:
+                xs = [x for x in recs if x["core"] == core and x["state"] == "fresh" and x["res"]["threads"] == th and
+                      x["res"]["layout"] == lay and x["res"].get("touch") == tch]
+                v.append(f(V.med(xs, lambda r: ((r.get("frames") or {}).get("stack") or {}).get("m2"))))
+            srow.append([core.upper(), th] + v)
+    out.append("The stack's M2 by layout, fresh state (medians over records):\n\n" +
+               table(["core", "threads", "1", "2", "3", "4", "5", "6"], srow))
     lo, hi = min(s3all), max(s3all)
     out.append(f"Layout 3's per-boot speedup outside the fragmented state: {lo[0]:.2f} ({lo[1].upper()}, {lo[2]} "
                f"thread(s), {NAMES[lo[3]]}, boot {lo[4]}) to {hi[0]:.2f} ({hi[1].upper()}, {hi[2]} thread(s), "
