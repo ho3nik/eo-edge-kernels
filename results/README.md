@@ -31,7 +31,7 @@ Orange Pi 5 Pro, second set (DESIGN §2f, tag `prereg-v64`), three boots on 4 De
 | `v64/driver-boot<id>.log` | the log of `tools/run_v64.sh` for each boot, with the uptime at every step |
 | `analysis-v64/` | `summary.md`, `verdicts.json` and `fig_states_rk-a76.png` |
 
-Boot IDs 403f1022, 3a925bce and 6aec7ebb, in that order. The board's clock was about ten hours behind during part of boot 403f1022, so the times in its folder names are wrong; every record's `uptime` gives the true order. Unpack the frame maps with `tar xJf v64/framemaps-boot<id>.tar.xz -C v64`; the analysis does not need them, because each record already carries its buffers' M2, M3, D and contiguity.
+Boot IDs 403f1022, 3a925bce and 6aec7ebb, in that order. Folder names use the board's local clock (UTC−5). In boot 403f1022 that clock was 10 h 13 min slow until it synchronized, partway through the released (`compact`) state: most of its folders and record times read 3 December, but the driver log's clock step and every record's `uptime` put the boot at 05:22 UTC on 4 December, after the `prereg-v64` tag (3 December, 20:45 UTC). Boots 3a925bce and 6aec7ebb started at 07:57 and 09:39 UTC. Unpack the frame maps with `tar xJf v64/framemaps-boot<id>.tar.xz -C v64`; the analysis does not need them, because each record already carries its buffers' M2, M3, D and contiguity.
 
 ```sh
 python3 python/analyze_v64.py results/v64 --out results/analysis-v64
