@@ -105,7 +105,7 @@ The experiment failed one mark. Within a buffer, the stripes with more crowding 
 
 ### Experiment 2: memory states
 
-Each boot ran four states in a fixed order. Fresh: the first measurements, 1 to 2 minutes after boot. Late: after the fresh runs and the counter tests, with nothing else changed. Fragmented: files of about the size of memory were read to fill the page cache, then a helper program took 80% of the available memory, wrote it in random order, and gave back a random half of it page by page, keeping the rest while the state's runs went. Released: the helper exited and the page cache was dropped. The registered plan also asked the kernel to compact its free memory at that point, but this kernel can't, so the released state is the fallback the plan named.
+Each boot ran four states in a fixed order. Fresh: the first measurements, 1 to 2 minutes after boot. Late: after the fresh runs and the counter tests. Fragmented: files of about the size of memory were read to fill the page cache, then a helper program took 80% of the available memory, wrote it in random order, and gave back a random half of it page by page, keeping the rest while the state's runs went. Released: the helper exited and the page cache was dropped. The registered plan also asked the kernel to compact its free memory at that point, but this kernel can't, so the released state is the fallback the plan named. The fragmented state is a constructed extreme: only 1% of free memory was left in blocks of 64 KB or more. And because every boot ran the states in the same order, a state is mixed up with the time since boot and with what ran before it.
 
 One fast core and four fast cores, 47 images:
 
@@ -118,7 +118,7 @@ One fast core and four fast cores, 47 images:
 
 ![the slowdown in four memory states, and refills against crowding](docs/figures/board_states_a76.png)
 
-Fragmented free memory took away the whole difference between the two write orders. Front-to-back writing got scattered frames (contiguity 0.02) and read as fast as random order. After release, contiguity came back to 0.81 and the slowdown to 7.1 times, with a wide spread between boots (4.5 to 7.4 times). The boot with the lowest slowdown had the lowest M3 (0.23). Random order gave the same slowdown in every state, and so did the gap: with it, one fast core read 47 images at 5.1 GB/s in every state and both orders.
+Fragmented free memory took away the whole difference between the two write orders. Front-to-back writing got scattered frames (contiguity 0.02) and read as fast as random order. After release, contiguity came back to 0.81 and the slowdown to 7.1 times, with a wide spread between boots (4.5, 7.2 and 7.4 times in boot order). M2 was 0.79 to 0.82 in every boot, but M3 was 0.23, 0.42 and 0.46, in the same order as the slowdown. Across states and boots the slowdown followed M3 more closely than M2; I did not register this, so it is an observation, not a result. The first boot, 403f1022, also stood out right after boot, where its padded read ran 7 to 10% faster than in the other two boots, and after release, where it had the most free memory in small blocks (360 MB against 283 to 286 MB). Random order gave the same slowdown in every state, and so did the gap: with it, one fast core read 47 images at about 5.1 GB/s in every state and both orders (medians pooled over the three boots).
 
 The experiment failed its first mark, which needed random order to beat front-to-back writing in every state; in the fragmented state the two were equal. So, as registered, the slowdown is reported per state, and the title and abstract of anything I write about it say that the effect can change with the allocator's state. The second mark passed: M2 and the L2 refill counter went together over the front-to-back runs of all states (rank correlation 0.87 over 36 runs).
 
@@ -126,7 +126,7 @@ One pattern I had named in advance turned up. On four cores, the slowdown at 47 
 
 ### Experiment 3: four cores
 
-In the first set, the check that compares the benchmark with a plain read loop failed narrowly on one fast core and passed on four. So this experiment repeated the write-order test on four fast cores. The check passed again (0.91), and random order cut the slowdown at 47 images from 9.6 to 1.8 times. The ratio of the two slowdowns was 0.18 [0.16, 0.20], below the mark of 0.8. Passed.
+In the first set, the check that compares the benchmark with a plain read loop failed narrowly on one fast core and passed on four. So this experiment repeated the write-order test on four fast cores. The check passed again on its point estimate (0.91), as the rule requires, although its interval reached 0.86. Random order cut the slowdown at 47 images from 9.6 to 1.8 times. The ratio of the two slowdowns was 0.18 [0.16, 0.20], below the mark of 0.8. Passed.
 
 ### Experiment 4: which of the kernel's buffers carries the gain
 
@@ -170,7 +170,7 @@ The x86 placement test needed 2 MB pages, which the board's kernel lacks, so I r
 
 Random frames read like random order, within 0.4%. Giving page j of every image the same L2 color made the read 5.1 times slower at 47 images. Giving it the same L3 color made it 14.7 times slower, as slow as front-to-back writing in the read test's fresh state. In this tool, plain front-to-back allocation gave only 3.1 times, with little L3 crowding (M3 0.03).
 
-A graded version put only m of the 47 images on one shared L2 color and spread the rest. The slowdown rose once m passed the L2's 8 ways: 2.30 at m = 8, 2.42 at m = 12 and 2.83 at m = 24. The step from 8 to 12 was 1.055 times [1.039, 1.076]. All three marks passed, so crowding the sets is enough to cause a slowdown of this size.
+A graded version put only m of the 47 images on one shared L2 color and spread the rest. The slowdown rose once m passed the L2's 8 ways: 2.30 at m = 8, 2.42 at m = 12 and 2.83 at m = 24. The step from 8 to 12 was 1.055 times [1.039, 1.076]. All three marks passed, so crowding the sets is enough to cause a slowdown of this size in a one-stripe test. At 16 and 32 images the same L3 color gave 5.48 and 21.4 times, against 4.77 and 19.3 times for front-to-back writing in the read test.
 
 ### Experiment 6: the counters
 
@@ -267,7 +267,8 @@ I also found and fixed eight problems that would have given plausible but wrong 
 - Within a buffer, crowding didn't track stripe read time (experiment 1). I don't know why.
 - On one fast core, the gap with random order beat the gap alone by 9% soon after boot (experiment 4). I don't know what random order adds once the gap is in place.
 - The A55's L1 test gave 0.86 refills per read where about 1 was expected. Its replacement policy may keep some lines that the test assumes are evicted; I haven't checked.
-- Every boot ran the four memory states in the same order, on one board and one Linux build. Other ways of loading the system, other kernels and other boards could give other states.
+- Every boot ran the four memory states in the same order, on one board and one Linux build. Other ways of loading the system, other kernels and other boards could give other states. A boot with the states in another order would separate the state from the time since boot.
+- Why the first boot of the second set read faster right after boot and kept more free memory in small blocks after release.
 - The cache model's largest misses are in the L1 between 16 and 32 images, so its account of the L1 is incomplete.
 - The benchmark's loop could be rewritten to load ahead on in-order cores, and a short extra run on the small cores would then confirm their benchmark numbers.
 
